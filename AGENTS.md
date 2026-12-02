@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Portfolio content (achievements, stats, projects, links) lives in `src/data/portfolio.ts`; components only render it. Why: keeps facts editable in one place and accurate.
+- Social and repo links render only when a real URL is set; never add placeholder URLs. Why: the owner asked for no invented links.
+- Motion is CSS keyframes/transitions plus IntersectionObserver, no animation libraries, with `prefers-reduced-motion` respected. Why: brief requirement and performance.

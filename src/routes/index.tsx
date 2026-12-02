@@ -1,23 +1,48 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Navigation } from "@/components/portfolio/Navigation";
+import { Hero } from "@/components/portfolio/Hero";
+import { About, Achievements, Beyond, Chess, Footer, Leadership, Olympiads, Projects } from "@/components/portfolio/Sections";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+const title = "Sion Thomas Samuel | Student Developer, Chess & Leadership";
+const description =
+  "The personal portfolio of Sion Thomas Samuel, showcasing software development, AI, competitive chess, academic achievements and community leadership.";
+
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title },
+      { name: "description", content: description },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="relative min-h-screen overflow-x-clip">
+      <div className="atmosphere" aria-hidden>
+        <div className="grid-bg" />
+        <div className="glow glow-a" />
+        <div className="glow glow-b" />
+        <div className="noise" />
+      </div>
+      <a href="#about" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground">
+        Skip to content
+      </a>
+      <Navigation />
+      <main className="relative z-10 lg:pl-[272px]">
+        <Hero />
+        <About />
+        <Achievements />
+        <Olympiads />
+        <Chess />
+        <Leadership />
+        <Projects />
+        <Beyond />
+        <Footer />
+      </main>
     </div>
   );
 }
