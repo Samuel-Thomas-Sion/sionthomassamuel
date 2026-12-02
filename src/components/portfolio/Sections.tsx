@@ -1,13 +1,11 @@
-import { ArrowUpRight, Award, Crown, Medal, Trophy, Users } from "lucide-react";
+import { Award, Medal, Plus, Trophy, Users } from "lucide-react";
 import {
   achievements,
-  chessCommunities,
   chessResults,
   chessStats,
   leadership,
   olympiadTimeline,
   profile,
-  projects,
   techStack,
 } from "@/data/portfolio";
 import { CountUp, Pill, Reveal, Section, SectionHeading, toneStyle, toneVar } from "./shared";
@@ -55,7 +53,7 @@ export function About() {
                   </div>
                   <ul className="flex flex-wrap gap-2">
                     {g.items.map((it) => (
-                      <li key={it} className="rounded-md border border-border bg-background px-3 py-1.5 font-mono text-xs">{it}</li>
+                      <li key={it} className="cursor-default rounded-md border border-border bg-background px-3 py-1.5 font-mono text-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/60 hover:text-primary">{it}</li>
                     ))}
                   </ul>
                 </div>
@@ -141,12 +139,12 @@ export function Olympiads() {
       <ol className="relative ml-3 border-l border-border md:ml-0 md:border-l-0">
         <span className="absolute bottom-0 left-[calc(9rem+0.5px)] top-0 hidden w-px bg-border md:block" aria-hidden />
         {olympiadTimeline.map((o, i) => (
-          <Reveal as="li" key={o.title + o.when} delay={i * 80} className="relative pb-12 pl-8 last:pb-0 md:grid md:grid-cols-[9rem_1fr] md:gap-10 md:pl-0">
-            <span className="absolute -left-[7px] top-1.5 size-3.5 rotate-45 border-2 bg-background md:left-[calc(9rem-6px)]" style={{ borderColor: toneVar(o.tone) }} aria-hidden />
+          <Reveal as="li" key={o.title + o.when} delay={i * 80} className="group relative pb-12 pl-8 last:pb-0 md:grid md:grid-cols-[9rem_1fr] md:gap-10 md:pl-0">
+            <span className="absolute -left-[7px] top-1.5 size-3.5 rotate-45 border-2 bg-background transition-transform duration-500 group-hover:rotate-[225deg] group-hover:scale-150 md:left-[calc(9rem-6px)]" style={{ borderColor: toneVar(o.tone) }} aria-hidden />
             <p className="mb-2 font-mono text-sm md:mb-0 md:pr-6 md:pt-0.5 md:text-right" style={{ color: toneVar(o.tone) }}>{o.when}</p>
             <div className="md:pl-6">
               <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                <h3 className="text-2xl font-bold md:text-3xl">{o.title}</h3>
+                <h3 className="text-2xl font-bold transition-colors duration-300 group-hover:text-primary md:text-3xl">{o.title}</h3>
                 <span className="font-mono text-sm uppercase tracking-wider" style={{ color: toneVar(o.tone) }}>{o.medal}</span>
               </div>
               <p className="mt-2 max-w-xl text-muted-foreground">{o.body}</p>
@@ -176,11 +174,11 @@ export function Olympiads() {
 /* ---------- Chess ---------- */
 function Board() {
   return (
-    <div className="grid aspect-square w-full max-w-[280px] grid-cols-8 overflow-hidden rounded-md border border-border" aria-hidden>
+    <div className="grid aspect-square w-full max-w-[280px] grid-cols-8 overflow-hidden rounded-md border border-border" >
       {Array.from({ length: 64 }).map((_, i) => {
         const dark = (Math.floor(i / 8) + i) % 2 === 1;
         const hl = [27, 36, 18, 45].includes(i);
-        return <span key={i} className={dark ? "bg-accent" : "bg-surface"} style={hl ? { background: "color-mix(in oklab, var(--orange) 35%, transparent)" } : undefined} />;
+        return <span key={i} className={`transition-all duration-300 hover:scale-110 hover:bg-primary/40 hover:shadow-[0_0_14px_var(--green)] ${dark ? "bg-accent" : "bg-surface"}`} style={hl ? { background: "color-mix(in oklab, var(--orange) 35%, transparent)" } : undefined} />;
       })}
     </div>
   );
@@ -194,8 +192,8 @@ export function Chess() {
 
       <div className="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
         {chessStats.map((s, i) => (
-          <Reveal key={s.label} delay={i * 70} className="bg-background p-6 md:p-8">
-            <p className="font-mono text-[clamp(1.75rem,2.8vw,2.5rem)] font-semibold"><CountUp value={s.value} suffix={s.suffix} /></p>
+          <Reveal key={s.label} delay={i * 70} className="group bg-background p-6 transition-colors duration-300 hover:bg-surface md:p-8">
+            <p className="font-mono text-[clamp(1.75rem,2.8vw,2.5rem)] font-semibold transition-all duration-300 group-hover:-translate-y-1 group-hover:text-orange"><CountUp value={s.value} suffix={s.suffix} /></p>
             <p className="mt-2 font-medium">{s.label}</p>
             <p className="text-xs text-faint">{s.note}</p>
           </Reveal>
@@ -208,12 +206,12 @@ export function Chess() {
           <h3 className="mb-5 font-mono text-[11px] uppercase tracking-[0.25em] text-faint">Tournament results</h3>
           <ul className="divide-y divide-border border-y border-border">
             {chessResults.map((r) => (
-              <li key={r.title + r.result} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-4">
+              <li key={r.title + r.result} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-4 transition-all duration-300 hover:pl-3 hover:bg-surface/50">
                 <div className="min-w-0">
                   <p className="font-display text-lg font-semibold">{r.title}</p>
                   <p className="text-sm text-muted-foreground">{r.result}</p>
                 </div>
-                <span className="font-mono text-2xl text-orange">{r.count}</span>
+                <span className="font-mono text-2xl text-orange transition-transform duration-300 group-hover:scale-125">{r.count}</span>
               </li>
             ))}
           </ul>
@@ -224,22 +222,6 @@ export function Chess() {
         </Reveal>
       </div>
 
-      <h3 className="mb-5 mt-20 font-mono text-[11px] uppercase tracking-[0.25em] text-faint">Organising the game</h3>
-      <div className="grid gap-4 md:grid-cols-3">
-        {chessCommunities.map((c, i) => (
-          <Reveal key={c.name} delay={i * 80}>
-            <article style={toneStyle("orange")} className="lift h-full rounded-lg border border-border bg-card/60 p-6">
-              <div className="flex items-center justify-between">
-                <Pill tone="orange">{c.role}</Pill>
-                <Crown className="lift-icon size-4 text-orange" aria-hidden />
-              </div>
-              <h4 className="mt-6 font-display text-xl font-semibold">{c.name}</h4>
-              <p className="mt-4 font-mono text-4xl font-semibold">{c.stat}<span className="ml-2 text-sm font-normal text-faint">{c.statLabel}</span></p>
-              <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{c.body}</p>
-            </article>
-          </Reveal>
-        ))}
-      </div>
     </Section>
   );
 }
@@ -252,15 +234,16 @@ export function Leadership() {
       <ol className="border-t border-border">
         {leadership.map((l, i) => (
           <Reveal as="li" key={l.name} delay={i * 60}>
-            <article className="group grid gap-4 border-b border-border py-10 md:grid-cols-[5rem_1.2fr_1fr] md:gap-10">
+            <article className="group relative grid gap-4 border-b border-border py-10 transition-all duration-500 hover:bg-surface/40 md:grid-cols-[5rem_1.2fr_1fr] md:gap-10 md:px-4 md:hover:px-8">
+              <span className="absolute bottom-[-1px] left-0 h-px w-0 transition-all duration-700 group-hover:w-full" style={{ background: toneVar(l.tone) }} aria-hidden />
               <span className="font-mono text-sm text-faint">{l.no}</span>
               <div>
                 <p className="font-mono text-[11px] uppercase tracking-[0.25em]" style={{ color: toneVar(l.tone) }}>{l.role}</p>
-                <h3 className="mt-2 text-3xl font-bold transition-colors md:text-4xl">{l.name}</h3>
+                <h3 className="mt-2 text-3xl font-bold transition-transform duration-500 group-hover:translate-x-2 md:text-4xl">{l.name}</h3>
                 <p className="mt-4 max-w-lg leading-relaxed text-muted-foreground">{l.body}</p>
               </div>
               <div className="md:text-right">
-                <p className="font-display text-[clamp(2.75rem,6vw,4.5rem)] font-bold leading-none" style={{ color: toneVar(l.tone) }}>{l.metric}</p>
+                <p className="font-display text-[clamp(2.75rem,6vw,4.5rem)] font-bold leading-none transition-transform duration-500 group-hover:scale-110 md:origin-right" style={{ color: toneVar(l.tone) }}>{l.metric}</p>
                 <p className="mt-2 text-sm text-faint">{l.metricLabel}</p>
               </div>
             </article>
@@ -271,59 +254,21 @@ export function Leadership() {
   );
 }
 
-/* ---------- Projects ---------- */
+/* ---------- Future Projects ---------- */
 export function Projects() {
   return (
     <Section id="projects">
-      <SectionHeading id="projects" index="07" eyebrow="Projects" title="Things built, shipped and used." intro="What each project set out to do, what I contributed and what came of it." />
-      <div className="space-y-6">
-        {projects.map((p, i) => (
-          <Reveal key={p.title} delay={60}>
-            <article style={toneStyle(p.tone)} className="lift grid overflow-hidden rounded-lg border border-border bg-card/60 lg:grid-cols-[1fr_1.4fr]">
-              <div className="relative flex flex-col justify-between gap-10 border-b border-border p-7 md:p-10 lg:border-b-0 lg:border-r" style={{ background: `linear-gradient(160deg, color-mix(in oklab, ${toneVar(p.tone)} 10%, transparent), transparent 60%)` }}>
-                <div>
-                  <span className="font-mono text-sm" style={{ color: toneVar(p.tone) }}>{p.no} / {String(projects.length).padStart(2, "0")}</span>
-                  <h3 className="mt-4 text-3xl font-bold leading-tight md:text-4xl">{p.title}</h3>
-                  <p className="mt-2 font-mono text-xs uppercase tracking-widest text-faint">{p.tag}</p>
-                </div>
-                <div>
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-faint">Outcome</p>
-                  <p className="mt-1 font-display text-lg font-semibold" style={{ color: toneVar(p.tone) }}>{p.outcome}</p>
-                  {p.repoUrl && (
-                    <a href={p.repoUrl} target="_blank" rel="noreferrer" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-md border border-border px-4 text-sm hover:border-primary/50">
-                      View repository <ArrowUpRight className="size-4" />
-                    </a>
-                  )}
-                </div>
-              </div>
-              <div className="grid gap-7 p-7 md:p-10 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-faint">Overview</p>
-                  <p className="mt-2 text-lg font-light leading-relaxed">{p.overview}</p>
-                </div>
-                <div>
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-faint">Objective</p>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{p.objective}</p>
-                </div>
-                <div>
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-faint">My contribution</p>
-                  <ul className="mt-2 space-y-1.5 text-sm text-muted-foreground">
-                    {p.contribution.map((c) => <li key={c} className="flex gap-2"><span style={{ color: toneVar(p.tone) }}>›</span>{c}</li>)}
-                  </ul>
-                </div>
-                {p.tech.length > 0 && (
-                  <div className="sm:col-span-2">
-                    <p className="font-mono text-[10px] uppercase tracking-widest text-faint">Built with</p>
-                    <ul className="mt-3 flex flex-wrap gap-2">
-                      {p.tech.map((t) => <li key={t} className="rounded-md border border-border bg-background px-3 py-1 font-mono text-xs">{t}</li>)}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            </article>
-          </Reveal>
-        ))}
-      </div>
+      <SectionHeading id="projects" index="07" eyebrow="Future Projects" title="What's next is still being built." intro="New projects will appear here as they ship." />
+      <Reveal>
+        <div className="group relative grid place-items-center overflow-hidden rounded-lg border border-dashed border-border bg-surface/40 px-6 py-24 text-center transition-colors hover:border-primary/50">
+          <div className="absolute inset-0 opacity-0 transition-opacity duration-700 group-hover:opacity-100" style={{ background: "radial-gradient(600px circle at 50% 50%, color-mix(in oklab, var(--green) 10%, transparent), transparent 70%)" }} aria-hidden />
+          <span className="relative grid size-16 place-items-center rounded-full border border-border transition-transform duration-700 group-hover:rotate-180 group-hover:scale-110">
+            <Plus className="size-6 text-primary" aria-hidden />
+          </span>
+          <p className="relative mt-6 font-display text-xl font-semibold">Coming soon</p>
+          <p className="relative mt-2 font-mono text-xs uppercase tracking-widest text-faint">Empty slot · reserved</p>
+        </div>
+      </Reveal>
     </Section>
   );
 }
@@ -373,7 +318,7 @@ export function Footer() {
         </div>
         <div className="flex items-center gap-4 text-sm text-faint">
           <Award className="size-4" aria-hidden /><Medal className="size-4" aria-hidden />
-          <a href="#home" className="hover:text-foreground">Back to top ↑</a>
+          <a href="#home" className="ripple transition-colors hover:text-primary">Back to top ↑</a>
         </div>
       </div>
     </footer>

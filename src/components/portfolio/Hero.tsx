@@ -10,7 +10,7 @@ function OrbitVisual() {
     { t: "Competition", c: "bottom-[4%] right-[10%]", tone: "cyan" },
   ] as const;
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[520px]" aria-hidden>
+    <div data-tilt className="relative mx-auto aspect-square w-full max-w-[520px] transition-transform duration-300 ease-out" aria-hidden>
       <div className="absolute inset-[12%] rounded-full opacity-40 blur-3xl" style={{ background: "radial-gradient(circle, color-mix(in oklab, var(--green) 45%, transparent), color-mix(in oklab, var(--purple) 25%, transparent) 50%, transparent 70%)" }} />
       <div className="orbit-ring spin-slow h-[96%] w-[96%] border-dashed opacity-60">
         <span className="absolute left-1/2 top-0 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary shadow-[0_0_16px_var(--green)]" />
@@ -50,7 +50,7 @@ function OrbitVisual() {
       </svg>
 
       {labels.map((l) => (
-        <span key={l.t} className={`absolute ${l.c} rounded-full border border-border bg-background/80 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] backdrop-blur-sm`} style={{ color: toneVar(l.tone) }}>
+        <span key={l.t} className={`absolute ${l.c} float-y rounded-full border border-border bg-background/80 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] backdrop-blur-sm`} style={{ color: toneVar(l.tone) }}>
           {l.t}
         </span>
       ))}
@@ -85,16 +85,16 @@ export function Hero() {
             <Reveal delay={220}>
               <ul className="mt-7 flex flex-wrap gap-2" aria-label="Areas of focus">
                 {profile.identities.map((t) => (
-                  <li key={t} className="rounded-full border border-border bg-surface/60 px-3 py-1.5 text-xs text-muted-foreground">{t}</li>
+                  <li key={t} className="cursor-default rounded-full border border-border bg-surface/60 px-3 py-1.5 text-xs text-muted-foreground transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/60 hover:text-foreground">{t}</li>
                 ))}
               </ul>
             </Reveal>
             <Reveal delay={280}>
               <div className="mt-9 flex flex-wrap gap-3">
-                <a href="#projects" className="inline-flex min-h-12 items-center gap-2 rounded-md bg-primary px-6 font-medium text-primary-foreground transition-transform hover:-translate-y-0.5">
+                <a href="#about" className="ripple magnetic inline-flex min-h-12 items-center gap-2 rounded-md bg-primary px-6 font-medium text-primary-foreground transition-transform hover:-translate-y-0.5">
                   Explore My Work <ArrowDown className="size-4" />
                 </a>
-                <a href="#achievements" className="inline-flex min-h-12 items-center gap-2 rounded-md border border-border bg-surface/60 px-6 font-medium transition-all hover:-translate-y-0.5 hover:border-primary/50">
+                <a href="#achievements" className="ripple magnetic inline-flex min-h-12 items-center gap-2 rounded-md border border-border bg-surface/60 px-6 font-medium transition-all hover:-translate-y-0.5 hover:border-primary/50">
                   View Achievements
                 </a>
               </div>
@@ -108,8 +108,8 @@ export function Hero() {
         <Reveal>
           <div className="mt-6 grid grid-cols-2 border-y border-border md:grid-cols-4">
             {heroStats.map((s, i) => (
-              <div key={s.label} className={`p-5 md:p-7 ${i % 2 === 1 ? "border-l" : ""} ${i >= 2 ? "border-t md:border-t-0" : ""} ${i === 2 ? "md:border-l" : ""} border-border`}>
-                <p className="font-mono text-[clamp(1.8rem,3.6vw,2.75rem)] font-semibold text-foreground">
+              <div key={s.label} className={`group cursor-default p-5 transition-colors duration-300 hover:bg-surface/60 md:p-7 ${i % 2 === 1 ? "border-l" : ""} ${i >= 2 ? "border-t md:border-t-0" : ""} ${i === 2 ? "md:border-l" : ""} border-border`}>
+                <p className="font-mono text-[clamp(1.8rem,3.6vw,2.75rem)] font-semibold text-foreground transition-colors duration-300 group-hover:text-primary">
                   <CountUp value={s.value} prefix={s.prefix} suffix={s.suffix} />
                 </p>
                 <p className="mt-1 text-sm font-medium">{s.label}</p>
@@ -122,7 +122,7 @@ export function Hero() {
         <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {featured.map((f, i) => (
             <Reveal key={f.title} delay={i * 70}>
-              <a href={`#${f.target}`} style={toneStyle(f.tone)} className="lift group flex h-full flex-col justify-between rounded-lg border border-border bg-card/60 p-5">
+              <a href={`#${f.target}`} style={toneStyle(f.tone)} className="lift ripple group flex h-full flex-col justify-between rounded-lg border border-border bg-card/60 p-5">
                 <div className="flex items-start justify-between gap-3">
                   <span className="font-mono text-[10px] uppercase tracking-widest" style={{ color: toneVar(f.tone) }}>{f.kicker}</span>
                   <ArrowUpRight className="lift-icon size-4 shrink-0 text-muted-foreground" />

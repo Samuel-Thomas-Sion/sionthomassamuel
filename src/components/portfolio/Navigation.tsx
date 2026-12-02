@@ -46,11 +46,11 @@ function NavList({ active, onNavigate }: { active: string; onNavigate?: () => vo
               href={`#${n.id}`}
               onClick={onNavigate}
               aria-current={isActive ? "true" : undefined}
-              className={`group relative flex min-h-11 items-center gap-4 rounded-md px-3 text-sm transition-colors ${isActive ? "bg-accent/60 text-foreground" : "text-muted-foreground hover:bg-accent/30 hover:text-foreground"}`}
+              className={`ripple group relative flex min-h-11 items-center gap-4 rounded-md px-3 text-sm transition-colors ${isActive ? "bg-accent/60 text-foreground" : "text-muted-foreground hover:bg-accent/30 hover:text-foreground"}`}
             >
               <span className={`absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-primary transition-opacity ${isActive ? "opacity-100" : "opacity-0"}`} aria-hidden />
               <span className={`font-mono text-[11px] ${isActive ? "text-primary" : "text-faint"}`}>{String(i + 1).padStart(2, "0")}</span>
-              <span className="font-medium">{n.label}</span>
+              <span className="font-medium transition-transform duration-300 group-hover:translate-x-1.5">{n.label}</span>
             </a>
           </li>
         );

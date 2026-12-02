@@ -33,7 +33,7 @@ export const navigation = [
   { id: "olympiads", label: "Olympiads" },
   { id: "chess", label: "Chess" },
   { id: "leadership", label: "Leadership" },
-  { id: "projects", label: "Projects" },
+  { id: "projects", label: "Future Projects" },
   { id: "beyond", label: "Beyond Academics" },
 ] as const;
 
@@ -45,7 +45,7 @@ export const heroStats = [
 ];
 
 export const featured = [
-  { tone: "green" as Tone, kicker: "Technology · 2026", title: "HridhAi Hackathon", result: "First Place", target: "projects" },
+  { tone: "green" as Tone, kicker: "Technology · 2026", title: "HridhAi Hackathon", result: "First Place", target: "achievements" },
   { tone: "cyan" as Tone, kicker: "Olympiad · 2024", title: "LogiQuids", result: "89th, Final Round", target: "olympiads" },
   { tone: "purple" as Tone, kicker: "Olympiad · 2025", title: "ISOCSEA", result: "Silver Medal", target: "olympiads" },
   { tone: "gold" as Tone, kicker: "Community", title: "The Codex", result: "208 Members", target: "leadership" },
@@ -119,12 +119,6 @@ export const chessResults = [
   { title: "Inter-house Chess", result: "Runner-up", count: "×1" },
 ];
 
-export const chessCommunities = [
-  { name: "The Codex", role: "Founder", stat: "208", statLabel: "members", body: "Originally named Protectors of the Codex. Grown from zero to 208 members in under three months, under the handle codex-ss." },
-  { name: "FTJL", role: "Co-founder", stat: "60+", statLabel: "clubs", body: "Four Trials of June League, a Chess.com league with more than 60 participating clubs." },
-  { name: "Club Leadership", role: "Leader / Coordinator", stat: "19", statLabel: "clubs", body: "Major leader or coordinator across 19 separate Chess.com clubs." },
-];
-
 export const leadership = [
   {
     no: "01", role: "Founder", name: "The Codex", tone: "green" as Tone,
@@ -148,45 +142,3 @@ export const leadership = [
   },
 ];
 
-export type Project = {
-  no: string;
-  title: string;
-  tag: string;
-  tone: Tone;
-  overview: string;
-  objective: string;
-  contribution: string[];
-  tech: string[];
-  outcome: string;
-  repoUrl?: string;
-};
-
-export const projects: Project[] = [
-  {
-    no: "01", title: "HridhAi Hackathon Platform", tag: "AI · Backend", tone: "green",
-    overview: "A website built for the HridhAi Hackathon 2026 in the “AI Makes Life Better” category.",
-    objective: "Build an AI-assisted website capable of answering from its own knowledge base.",
-    contribution: ["Led the four-member team", "Engineered the full backend", "Built the RAG-SQLite knowledge base"],
-    tech: ["Python", "FastAPI", "SQLite", "RAG", "AI integration"],
-    outcome: "1st Place · ₹50,000 team prize",
-    repoUrl: "",
-  },
-  {
-    no: "02", title: "Chess.com Club Automation", tag: "Early entrepreneurship", tone: "purple",
-    overview: "Club management and decoration software custom-tailored for Chess.com clubs.",
-    objective: "Help club leaders manage and present their clubs with less manual work.",
-    contribution: ["Designed and built the software", "Launched and onboarded clients", "Paused operations to focus on academics"],
-    tech: [],
-    outcome: "18 clients in 48 hours · non-cash benefits",
-    repoUrl: "",
-  },
-  {
-    no: "03", title: "This Portfolio", tag: "Frontend", tone: "cyan",
-    overview: "The site you're reading: a single-page portfolio with a chess-inspired visual identity.",
-    objective: "Present technology, strategy and leadership as one clear story.",
-    contribution: ["Structured content data", "Scroll-aware navigation", "CSS-only motion with reduced-motion support"],
-    tech: ["React", "TypeScript", "Tailwind CSS", "TanStack Start"],
-    outcome: "Live portfolio",
-    repoUrl: "",
-  },
-];

@@ -125,7 +125,7 @@
 .lift { position: relative; transition: transform .35s ease, border-color .35s ease, background-color .35s ease; }
 .lift::before {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .35s ease;
-  background: radial-gradient(400px circle at 50% 0%, color-mix(in oklab, var(--tone, var(--green)) 12%, transparent), transparent 70%);
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), color-mix(in oklab, var(--tone, var(--green)) 12%, transparent), transparent 70%);
 }
 .lift::after {
   content: ""; position: absolute; left: 1.5rem; right: 1.5rem; top: -1px; height: 1px; opacity: .0; transition: opacity .35s ease;
@@ -134,13 +134,27 @@
 .lift:hover { transform: translateY(-4px); border-color: color-mix(in oklab, var(--tone, var(--green)) 40%, var(--border)); }
 .lift:hover::before { opacity: 1; }
 .lift:hover::after { opacity: .9; }
-.lift:hover .lift-icon { transform: translate(2px, -2px); }
+.lift:hover .lift-icon { transform: translate(3px, -3px) rotate(-8deg); }
+.lift:active { transform: translateY(-1px) scale(0.985); }
+.lift { overflow: hidden; }
 .lift-icon { transition: transform .35s ease; }
 
+@layer components { .ripple { position: relative; overflow: hidden; isolation: isolate; } }
+.ripple-dot { position: absolute; border-radius: 9999px; pointer-events: none; z-index: -1;
+  background: color-mix(in oklab, var(--green) 35%, transparent); transform: scale(0); animation: ripple .65s ease-out forwards; }
+@keyframes ripple { to { transform: scale(1); opacity: 0; } }
+.magnetic { transition: transform .25s cubic-bezier(.2,.7,.2,1), background-color .3s, border-color .3s, box-shadow .3s; }
+.magnetic:hover { box-shadow: 0 10px 30px -10px color-mix(in oklab, var(--green) 55%, transparent); }
+.magnetic:active { scale: .96; }
+.cursor-glow { background: radial-gradient(circle, color-mix(in oklab, var(--green) 9%, transparent), transparent 65%); transition: transform .18s ease-out; }
+.reveal { filter: blur(6px); transition-property: opacity, transform, filter; }
+.reveal.is-in { filter: none; }
+.text-stroke { transition: color .5s ease, -webkit-text-stroke-color .5s ease; }
+h1:hover .text-stroke { color: color-mix(in oklab, var(--foreground) 92%, transparent); }
 .text-stroke { -webkit-text-stroke: 1px color-mix(in oklab, var(--foreground) 35%, transparent); color: transparent; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
-  .reveal { opacity: 1; transform: none; }
+  .reveal { opacity: 1; transform: none; filter: none; }
 }

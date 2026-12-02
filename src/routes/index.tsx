@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Navigation } from "@/components/portfolio/Navigation";
+import { Effects } from "@/components/portfolio/Effects";
 import { Hero } from "@/components/portfolio/Hero";
 import { About, Achievements, Beyond, Chess, Footer, Leadership, Olympiads, Projects } from "@/components/portfolio/Sections";
 
@@ -31,6 +32,7 @@ function Index() {
       <a href="#about" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground">
         Skip to content
       </a>
+      <Effects />
       <Navigation />
       <main className="relative z-10 lg:pl-[272px]">
         <Hero />
