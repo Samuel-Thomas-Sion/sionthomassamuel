@@ -38,6 +38,8 @@
   --color-cyan: var(--cyan);
   --color-gold: var(--gold);
   --color-orange: var(--orange);
+  --color-brand-paper: var(--brand-paper);
+  --color-brand-ink: var(--brand-ink);
 }
 
 :root {
@@ -69,7 +71,51 @@
   --cyan: oklch(0.85 0.15 205);
   --gold: oklch(0.89 0.18 95);
   --orange: oklch(0.7 0.19 40);
+  --brand-paper: oklch(0.98 0.002 285);
+  --brand-ink: oklch(0.15 0.008 285);
+  --brand-light-green: oklch(0.5 0.12 155);
+  --brand-light-cyan: oklch(0.5 0.08 205);
+  --brand-light-purple: oklch(0.5 0.18 305);
 }
+
+/* Personal identity studio */
+.brand-studio h1, .brand-studio h2, .brand-studio h3 { letter-spacing: 0; }
+.brand-section { padding: 48px 0; scroll-margin-top: 24px; }
+.brand-eyebrow { font-family: var(--font-mono); font-size: 10px; letter-spacing: .15em; color: var(--green); }
+.brand-caption { font-family: var(--font-mono); font-size: 10px; color: var(--muted-foreground); margin-bottom: 14px; }
+.brand-logo svg { display: block; width: 100%; height: auto; }
+.brand-paper { background: var(--brand-paper); color: var(--brand-ink); color-scheme: light; }
+.brand-concept { background: var(--surface); overflow: hidden; transition: border-color .3s, transform .3s; }
+.brand-concept:hover { transform: translateY(-3px); }
+.brand-concept .brand-logo { transition: transform .4s; }
+.brand-concept:hover .brand-logo { transform: scale(1.035); }
+.brand-selected { transition: background .35s; }
+.brand-loader { position: relative; display: grid; place-items: center; overflow: hidden; min-height: 470px; background: var(--background); border: 1px solid var(--border); text-align: center; }
+.loader-content { position: relative; z-index: 1; padding: 50px 20px; }
+.loader-emblem { position: relative; display: flex; justify-content: center; }
+.loader-orbit { position: absolute; width: 190px; height: 190px; border: 1px solid var(--border); border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-30deg) scaleY(.65); }
+.loader-orbit::after { content: ''; position: absolute; top: 14px; left: 30px; width: 5px; height: 5px; background: var(--cyan); border-radius: 50%; }
+.loader-progress { width: 120px; height: 2px; margin-inline: auto; background: var(--border); overflow: hidden; }
+.loader-progress span { display: block; height: 100%; width: 100%; background: var(--green); }
+.loader-corner { position: absolute; width: 22px; height: 22px; border-color: var(--green); opacity: .6; }
+.corner-tl { top: 24px; left: 24px; border-left: 1px solid; border-top: 1px solid; }
+.corner-br { bottom: 24px; right: 24px; border-right: 1px solid; border-bottom: 1px solid; }
+.is-playing .loader-content { animation: brand-sequence 3.6s both; }
+.is-playing .loader-emblem .brand-logo { animation: brand-emblem 3.6s both; }
+.is-playing .loader-orbit { animation: brand-orbit 3.6s both; }
+.is-playing .loader-name { animation: brand-reveal 1s .65s both; }
+.is-playing .loader-tagline { animation: brand-reveal 1s 1s both; }
+.is-playing .loader-progress span { animation: brand-progress 2.5s .6s both; }
+.brand-cover-lines { position: absolute; right: -70px; top: -20px; width: 300px; height: 370px; border: 1px solid var(--border); transform: rotate(35deg); }
+.brand-cover-lines::before, .brand-cover-lines::after { content: ''; position: absolute; inset: 35px; border: 1px solid var(--border); }
+.brand-cover-lines::after { inset: 70px; border-color: color-mix(in oklab, var(--green) 30%, var(--border)); }
+.favicon-16 { width: 16px; }.favicon-32 { width: 32px; }.favicon-48 { width: 48px; }.favicon-64 { width: 64px; }
+@keyframes brand-sequence { 0% { opacity: 0; } 12%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes brand-emblem { 0% { opacity: 0; transform: scale(.88); } 25%, 100% { opacity: 1; transform: scale(1); } 50% { filter: drop-shadow(0 0 10px color-mix(in oklab, var(--green) 30%, transparent)); } }
+@keyframes brand-reveal { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes brand-orbit { from { transform: translate(-50%, -50%) rotate(-30deg) scaleY(.65); } to { transform: translate(-50%, -50%) rotate(35deg) scaleY(.65); } }
+@keyframes brand-progress { from { width: 0; } to { width: 100%; } }
+@media (min-width: 768px) { .brand-section { padding: 64px 0; } }
 
 @layer base {
   * { border-color: var(--color-border); }

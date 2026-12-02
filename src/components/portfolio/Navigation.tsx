@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Menu, X, ArrowUpRight } from "lucide-react";
 import { navigation, profile, socialLinks } from "@/data/portfolio";
+import { Link } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
 
 function useActiveSection() {
   const [active, setActive] = useState<string>("home");
@@ -105,6 +107,7 @@ export function Navigation() {
           </nav>
         </div>
         <div className="space-y-4">
+          <Button asChild variant="outline" className="w-full"><Link to="/brand-preview">Brand identity <ArrowUpRight /></Link></Button>
           <Socials />
           <p className="font-mono text-[10px] uppercase leading-relaxed tracking-widest text-faint">
             Technology · Strategy · Leadership
@@ -152,7 +155,7 @@ export function Navigation() {
               <NavList active={active} onNavigate={() => setOpen(false)} />
             </nav>
           </div>
-          <Socials />
+          <div className="space-y-4" inert={!open}><Button asChild variant="outline" className="w-full"><Link to="/brand-preview" onClick={() => setOpen(false)}>Brand identity <ArrowUpRight /></Link></Button><Socials /></div>
         </div>
       </div>
     </>
