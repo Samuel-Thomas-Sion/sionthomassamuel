@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { featured, heroStats, profile } from "@/data/portfolio";
+import { Constellation } from "./Constellation";
 import { CountUp, Reveal, toneStyle, toneVar } from "./shared";
 
 function OrbitVisual() {
@@ -61,8 +62,9 @@ function OrbitVisual() {
 export function Hero() {
   const [first, ...rest] = profile.name.split(" ");
   return (
-    <section id="home" aria-labelledby="home-h" className="relative px-5 pb-20 pt-28 sm:px-8 lg:px-16 lg:pt-20">
-      <div className="mx-auto max-w-6xl">
+    <section id="home" aria-labelledby="home-h" className="relative overflow-hidden px-5 pb-20 pt-28 sm:px-8 lg:px-16 lg:pt-20">
+      <Constellation />
+      <div className="relative mx-auto max-w-6xl">
         <div className="grid min-h-[calc(100svh-8rem)] items-center gap-12 lg:grid-cols-[1.15fr_1fr]">
           <div>
             <Reveal>
@@ -72,10 +74,18 @@ export function Hero() {
               </p>
             </Reveal>
             <Reveal delay={80}>
-              <h1 id="home-h" className="font-display text-[clamp(3rem,8.5vw,6.75rem)] font-bold uppercase leading-[0.88] tracking-[-0.04em]">
-                <span className="block">{first}</span>
-                <span className="block text-stroke">{rest[0]}</span>
-                <span className="block text-primary">{rest.slice(1).join(" ")}</span>
+              <h1 id="home-h" aria-label={profile.name} className="font-display text-[clamp(3rem,8.5vw,6.75rem)] font-bold uppercase leading-[0.88] tracking-[-0.04em]">
+                {[first, rest[0], rest.slice(1).join(" ")].map((word, wi) => (
+                  <span key={wi} aria-hidden className={`block ${wi === 1 ? "text-stroke" : ""}`}>
+                    {wi === 2 ? (
+                      <span className="letter shine-text" style={{ animationDelay: "650ms" }}>{word}</span>
+                    ) : (
+                      (word ?? "").split("").map((ch, ci) => (
+                        <span key={ci} className="letter" style={{ animationDelay: `${wi * 180 + ci * 45}ms` }}>{ch}</span>
+                      ))
+                    )}
+                  </span>
+                ))}
               </h1>
             </Reveal>
             <Reveal delay={160}>
@@ -91,8 +101,8 @@ export function Hero() {
             </Reveal>
             <Reveal delay={280}>
               <div className="mt-9 flex flex-wrap gap-3">
-                <a href="#about" className="ripple magnetic inline-flex min-h-12 items-center gap-2 rounded-md bg-primary px-6 font-medium text-primary-foreground transition-transform hover:-translate-y-0.5">
-                  Explore My Work <ArrowDown className="size-4" />
+                <a href="#about" className="ripple magnetic group inline-flex min-h-12 items-center gap-2 rounded-md bg-primary px-6 font-medium text-primary-foreground transition-transform hover:-translate-y-0.5">
+                  <span className="btn-shine" aria-hidden />Explore My Work <ArrowDown className="size-4 transition-transform group-hover:translate-y-1" />
                 </a>
                 <a href="#achievements" className="ripple magnetic inline-flex min-h-12 items-center gap-2 rounded-md border border-border bg-surface/60 px-6 font-medium transition-all hover:-translate-y-0.5 hover:border-primary/50">
                   View Achievements
@@ -122,7 +132,7 @@ export function Hero() {
         <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {featured.map((f, i) => (
             <Reveal key={f.title} delay={i * 70}>
-              <a href={`#${f.target}`} style={toneStyle(f.tone)} className="lift ripple group flex h-full flex-col justify-between rounded-lg border border-border bg-card/60 p-5">
+              <a href={`#${f.target}`} style={toneStyle(f.tone)} className="lift ripple glow-border group flex h-full flex-col justify-between rounded-lg border border-border bg-card/60 p-5">
                 <div className="flex items-start justify-between gap-3">
                   <span className="font-mono text-[10px] uppercase tracking-widest" style={{ color: toneVar(f.tone) }}>{f.kicker}</span>
                   <ArrowUpRight className="lift-icon size-4 shrink-0 text-muted-foreground" />

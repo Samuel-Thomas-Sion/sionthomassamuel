@@ -153,7 +153,35 @@
 h1:hover .text-stroke { color: color-mix(in oklab, var(--foreground) 92%, transparent); }
 .text-stroke { -webkit-text-stroke: 1px color-mix(in oklab, var(--foreground) 35%, transparent); color: transparent; }
 
+/* Fancy layer */
+@property --angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.letter { display: inline-block; opacity: 0; transform: translateY(0.5em) rotate(6deg); animation: letter-in .8s cubic-bezier(.2,.8,.2,1) forwards; transition: transform .3s ease, color .3s ease; }
+.letter:hover { transform: translateY(-0.08em) scale(1.08); color: var(--cyan); }
+@keyframes letter-in { to { opacity: 1; transform: none; } }
+.shine-text { background: linear-gradient(100deg, var(--green) 20%, var(--cyan) 40%, var(--foreground) 50%, var(--green) 60%, var(--purple) 85%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 7s linear infinite; }
+.letter.shine-text, .letter.shine-text:hover { color: transparent; animation: letter-in .8s cubic-bezier(.2,.8,.2,1) forwards, shine 7s linear infinite; }
+@keyframes shine { to { background-position: -250% 0; } }
+.glow-border::after { display: none; }
+.glow-border { border-color: transparent !important; background-clip: padding-box; }
+.glow-border > :first-child { position: relative; }
+.glow-border::before { opacity: 1 !important; inset: 0; padding: 1px; border-radius: inherit;
+  background: conic-gradient(from var(--angle), transparent 0 60%, var(--tone, var(--green)) 75%, transparent 90%), linear-gradient(var(--border), var(--border));
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: border-spin 6s linear infinite; }
+.glow-border:hover::before { animation-duration: 2s; }
+@keyframes border-spin { to { --angle: 360deg; } }
+.marquee-track { animation: marquee 40s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+.btn-shine { position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, color-mix(in oklab, white 55%, transparent) 50%, transparent 70%); transform: translateX(-120%); animation: btn-shine 3.5s ease-in-out infinite; pointer-events: none; }
+@keyframes btn-shine { 60%, 100% { transform: translateX(120%); } }
+.heading-line { transition: width 1s cubic-bezier(.2,.7,.2,1) .3s, background-color 1s; }
+.section-heading.is-in .heading-line { width: 5rem; background: var(--green); }
+.section-heading h2 { background: linear-gradient(90deg, var(--foreground), var(--foreground)) no-repeat 0 100% / 0 2px; transition: background-size .8s ease; padding-bottom: .1em; }
+.section-heading:hover h2 { background-size: 100% 2px; }
+
 @media (prefers-reduced-motion: reduce) {
+  .letter { opacity: 1; transform: none; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
   .reveal { opacity: 1; transform: none; filter: none; }

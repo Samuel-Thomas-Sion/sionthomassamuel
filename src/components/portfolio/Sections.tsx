@@ -77,8 +77,8 @@ export function Achievements() {
       <SectionHeading id="achievements" index="03" eyebrow="Achievements" title="Results across code, competition and community." intro="A record of what has been won, built and led, each with its real context." />
       <div className="grid gap-4 lg:grid-cols-3">
         <Reveal className="lg:col-span-2">
-          <article style={toneStyle(lead.tone)} className="lift relative h-full overflow-hidden rounded-lg border border-border bg-card/70 p-7 md:p-10">
-            <Trophy className="absolute -right-6 -top-6 size-44 text-primary opacity-[0.06]" aria-hidden />
+          <article style={toneStyle(lead.tone)} className="lift glow-border relative h-full overflow-hidden rounded-lg border border-border bg-card/70 p-7 md:p-10">
+            <Trophy className="float-y absolute -right-6 -top-6 size-44 text-primary opacity-[0.08]" aria-hidden />
             <div className="flex flex-wrap items-center gap-2">
               <Pill tone="green">{lead.category}</Pill>
               <Pill>{lead.when}</Pill>

@@ -66,10 +66,10 @@ export function CountUp({ value, prefix = "", suffix = "" }: { value: number; pr
 
 export function SectionHeading({ id, index, eyebrow, title, intro, tone = "green" }: { id: string; index: string; eyebrow: string; title: ReactNode; intro?: string; tone?: Tone }) {
   return (
-    <Reveal className="mb-12 md:mb-16">
+    <Reveal className="section-heading mb-12 md:mb-16">
       <div className="mb-5 flex items-center gap-4 font-mono text-xs uppercase tracking-[0.25em] text-muted-foreground">
         <span style={{ color: toneVar(tone) }}>{index}</span>
-        <span className="h-px w-10 bg-border" aria-hidden />
+        <span className="heading-line h-px w-10 bg-border" aria-hidden />
         <span>{eyebrow}</span>
       </div>
       <h2 id={`${id}-h`} className="max-w-3xl text-[clamp(2.1rem,4.6vw,3.75rem)] font-bold leading-[1.02]">{title}</h2>

@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Navigation } from "@/components/portfolio/Navigation";
 import { Effects } from "@/components/portfolio/Effects";
+import { Marquee } from "@/components/portfolio/Marquee";
 import { Hero } from "@/components/portfolio/Hero";
 import { About, Achievements, Beyond, Chess, Footer, Leadership, Olympiads, Projects } from "@/components/portfolio/Sections";
 
@@ -36,6 +37,7 @@ function Index() {
       <Navigation />
       <main className="relative z-10 lg:pl-[272px]">
         <Hero />
+        <Marquee />
         <About />
         <Achievements />
         <Olympiads />
