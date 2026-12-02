@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { featured, heroStats, profile } from "@/data/portfolio";
 import { Constellation } from "./Constellation";
-import { CountUp, Reveal, toneStyle, toneVar } from "./shared";
+import { Reveal, Typewriter, toneStyle, toneVar } from "./shared";
 
 function OrbitVisual() {
   const labels = [
@@ -63,8 +63,9 @@ export function Hero() {
   const [first, ...rest] = profile.name.split(" ");
   return (
     <section id="home" aria-labelledby="home-h" className="relative overflow-hidden px-5 pb-20 pt-28 sm:px-8 lg:px-16 lg:pt-20">
+      <div className="aurora" aria-hidden />
       <Constellation />
-      <div className="relative mx-auto max-w-6xl">
+      <div className="relative z-10 mx-auto max-w-6xl">
         <div className="grid min-h-[calc(100svh-8rem)] items-center gap-12 lg:grid-cols-[1.15fr_1fr]">
           <div>
             <Reveal>
@@ -89,7 +90,7 @@ export function Hero() {
               </h1>
             </Reveal>
             <Reveal delay={160}>
-              <p className="mt-8 max-w-xl font-display text-[clamp(1.15rem,2vw,1.5rem)] font-medium leading-snug">{profile.statement}</p>
+              <p className="mt-8 max-w-xl font-display text-[clamp(1.15rem,2vw,1.5rem)] font-medium leading-snug"><Typewriter text={profile.statement} speed={28} delay={900} /></p>
               <p className="mt-4 max-w-xl font-light leading-relaxed text-muted-foreground">{profile.description}</p>
             </Reveal>
             <Reveal delay={220}>
@@ -118,9 +119,9 @@ export function Hero() {
         <Reveal>
           <div className="mt-6 grid grid-cols-2 border-y border-border md:grid-cols-4">
             {heroStats.map((s, i) => (
-              <div key={s.label} className={`group cursor-default p-5 transition-colors duration-300 hover:bg-surface/60 md:p-7 ${i % 2 === 1 ? "border-l" : ""} ${i >= 2 ? "border-t md:border-t-0" : ""} ${i === 2 ? "md:border-l" : ""} border-border`}>
+              <div key={s.label} className={`stat-cell group cursor-default p-5 transition-colors duration-300 hover:bg-surface/60 md:p-7 ${i % 2 === 1 ? "border-l" : ""} ${i >= 2 ? "border-t md:border-t-0" : ""} ${i === 2 ? "md:border-l" : ""} border-border`}>
                 <p className="font-mono text-[clamp(1.8rem,3.6vw,2.75rem)] font-semibold text-foreground transition-colors duration-300 group-hover:text-primary">
-                  <CountUp value={s.value} prefix={s.prefix} suffix={s.suffix} />
+                  <Typewriter text={`${s.prefix ?? ""}${s.value.toLocaleString("en-IN")}${s.suffix}`} speed={110} delay={i * 350} />
                 </p>
                 <p className="mt-1 text-sm font-medium">{s.label}</p>
                 <p className="mt-1 text-xs leading-relaxed text-faint">{s.detail}</p>

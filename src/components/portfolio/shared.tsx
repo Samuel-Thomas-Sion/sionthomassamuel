@@ -96,3 +96,34 @@ export function Pill({ children, tone }: { children: ReactNode; tone?: Tone }) {
     </span>
   );
 }
+
+export function Typewriter({ text, speed = 70, delay = 0, caret = true }: { text: string; speed?: number; delay?: number; caret?: boolean }) {
+  const { ref, inView } = useInView<HTMLSpanElement>();
+  const [n, setN] = useState(text.length);
+  const [typing, setTyping] = useState(false);
+  const started = useRef(false);
+  useEffect(() => {
+    if (!inView || started.current) return;
+    started.current = true;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setN(0);
+    setTyping(true);
+    let i = 0;
+    let t: ReturnType<typeof setTimeout>;
+    const step = () => {
+      i += 1;
+      setN(i);
+      if (i < text.length) t = setTimeout(step, speed + Math.random() * speed * 0.6);
+      else t = setTimeout(() => setTyping(false), 1200);
+    };
+    t = setTimeout(step, delay);
+    return () => clearTimeout(t);
+  }, [inView, text, speed, delay]);
+  return (
+    <span ref={ref} aria-label={text} className="tabular-nums">
+      <span aria-hidden>{text.slice(0, n)}</span>
+      <span aria-hidden className="invisible">{text.slice(n)}</span>
+      {caret && <span aria-hidden className={`type-caret ${typing ? "" : "type-caret-idle"}`} />}
+    </span>
+  );
+}

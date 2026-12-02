@@ -43,8 +43,8 @@ function Index() {
         <Olympiads />
         <Chess />
         <Leadership />
-        <Projects />
         <Beyond />
+        <Projects />
         <Footer />
       </main>
     </div>

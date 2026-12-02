@@ -33,8 +33,8 @@ export const navigation = [
   { id: "olympiads", label: "Olympiads" },
   { id: "chess", label: "Chess" },
   { id: "leadership", label: "Leadership" },
-  { id: "projects", label: "Future Projects" },
   { id: "beyond", label: "Beyond Academics" },
+  { id: "projects", label: "Future Projects" },
 ] as const;
 
 export const heroStats = [

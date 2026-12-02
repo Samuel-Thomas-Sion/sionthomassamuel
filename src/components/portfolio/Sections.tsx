@@ -258,7 +258,7 @@ export function Leadership() {
 export function Projects() {
   return (
     <Section id="projects">
-      <SectionHeading id="projects" index="07" eyebrow="Future Projects" title="What's next is still being built." intro="New projects will appear here as they ship." />
+      <SectionHeading id="projects" index="08" eyebrow="Future Projects" title="What's next is still being built." intro="New projects will appear here as they ship." />
       <Reveal>
         <div className="group relative grid place-items-center overflow-hidden rounded-lg border border-dashed border-border bg-surface/40 px-6 py-24 text-center transition-colors hover:border-primary/50">
           <div className="absolute inset-0 opacity-0 transition-opacity duration-700 group-hover:opacity-100" style={{ background: "radial-gradient(600px circle at 50% 50%, color-mix(in oklab, var(--green) 10%, transparent), transparent 70%)" }} aria-hidden />
@@ -277,7 +277,7 @@ export function Projects() {
 export function Beyond() {
   return (
     <Section id="beyond">
-      <SectionHeading id="beyond" index="08" eyebrow="Beyond Academics" tone="purple" title="Debate tables and basketball courts." />
+      <SectionHeading id="beyond" index="07" eyebrow="Beyond Academics" tone="purple" title="Debate tables and basketball courts." />
       <div className="grid gap-4 md:grid-cols-2">
         <Reveal>
           <article style={toneStyle("purple")} className="lift h-full rounded-lg border border-border bg-card/60 p-7 md:p-9">

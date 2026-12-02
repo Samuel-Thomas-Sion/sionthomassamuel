@@ -154,6 +154,15 @@ h1:hover .text-stroke { color: color-mix(in oklab, var(--foreground) 92%, transp
 .text-stroke { -webkit-text-stroke: 1px color-mix(in oklab, var(--foreground) 35%, transparent); color: transparent; }
 
 /* Fancy layer */
+.type-caret { display: inline-block; width: 0.08em; min-width: 2px; height: 0.9em; margin-left: 0.08em; vertical-align: -0.08em; background: var(--green); box-shadow: 0 0 10px var(--green); animation: caret 0.8s steps(1) infinite; }
+.type-caret-idle { opacity: 0; animation: none; transition: opacity .6s; }
+@keyframes caret { 50% { opacity: 0; } }
+.aurora { position: absolute; z-index: 0; inset: -20% -10% auto; height: 70%; pointer-events: none; filter: blur(60px); opacity: .22;
+  background: conic-gradient(from 180deg at 50% 50%, var(--green), var(--cyan), var(--purple), var(--green)); animation: aurora 18s linear infinite; mask-image: radial-gradient(ellipse at center, black 10%, transparent 65%); }
+@keyframes aurora { to { transform: rotate(360deg) scale(1.1); } }
+.stat-cell { position: relative; }
+.stat-cell::after { content: ""; position: absolute; left: 0; bottom: -1px; height: 2px; width: 0; background: linear-gradient(90deg, var(--green), var(--cyan)); transition: width .6s cubic-bezier(.2,.7,.2,1); }
+.stat-cell:hover::after { width: 100%; }
 @property --angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 .letter { display: inline-block; opacity: 0; transform: translateY(0.5em) rotate(6deg); animation: letter-in .8s cubic-bezier(.2,.8,.2,1) forwards; transition: transform .3s ease, color .3s ease; }
 .letter:hover { transform: translateY(-0.08em) scale(1.08); color: var(--cyan); }
@@ -182,6 +191,7 @@ h1:hover .text-stroke { color: color-mix(in oklab, var(--foreground) 92%, transp
 
 @media (prefers-reduced-motion: reduce) {
   .letter { opacity: 1; transform: none; }
+  .aurora { display: none; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
   .reveal { opacity: 1; transform: none; filter: none; }
