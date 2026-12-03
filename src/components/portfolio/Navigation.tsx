@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Menu, X, ArrowUpRight } from "lucide-react";
 import { navigation, profile, socialLinks } from "@/data/portfolio";
-import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
+import { BrandMark } from "@/components/branding/BrandMark";
+import { branding } from "@/data/branding";
 
 function useActiveSection() {
   const [active, setActive] = useState<string>("home");
@@ -25,10 +26,7 @@ function useActiveSection() {
 function Monogram() {
   return (
     <a href="#home" className="group flex items-center gap-3" aria-label={`${profile.name}, back to top`}>
-      <span className="relative flex size-10 shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-border bg-surface font-display text-xs font-bold">
-        <span className="text-primary">S</span>TS
-        <span className="absolute -right-1 -top-1 size-2 rounded-full bg-primary pulse-dot" aria-hidden />
-      </span>
+      <BrandMark decorative className="w-9 shrink-0 transition-transform duration-300 group-hover:scale-105" />
       <span className="leading-tight">
         <span className="block font-display text-sm font-semibold">{profile.name}</span>
         <span className="block font-mono text-[10px] uppercase tracking-widest text-faint">Portfolio · {new Date().getFullYear()}</span>
@@ -107,7 +105,7 @@ export function Navigation() {
           </nav>
         </div>
         <div className="space-y-4">
-          <Button asChild variant="outline" className="w-full"><Link to="/brand-preview">Brand identity <ArrowUpRight /></Link></Button>
+          <p className="font-mono text-[10px] text-primary">{branding.tagline}</p>
           <Socials />
           <p className="font-mono text-[10px] uppercase leading-relaxed tracking-widest text-faint">
             Technology · Strategy · Leadership
@@ -121,8 +119,10 @@ export function Navigation() {
         <Monogram />
         <div className="flex items-center gap-3">
           <span className="hidden font-mono text-[11px] uppercase tracking-widest text-muted-foreground sm:inline">{current?.label}</span>
-          <button
+          <Button
             ref={toggleRef}
+            variant="outline"
+            size="icon"
             type="button"
             onClick={() => setOpen(true)}
             aria-label="Open menu"
@@ -131,7 +131,7 @@ export function Navigation() {
             className="grid size-11 place-items-center rounded-md border border-border bg-surface text-foreground"
           >
             <Menu className="size-5" />
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -147,15 +147,15 @@ export function Navigation() {
           <div className="space-y-8">
             <div className="flex items-center justify-between">
               <span className="font-mono text-xs uppercase tracking-widest text-faint">Navigate</span>
-              <button ref={closeRef} type="button" onClick={() => setOpen(false)} aria-label="Close menu" tabIndex={open ? 0 : -1} className="grid size-11 place-items-center rounded-md border border-border">
+              <Button ref={closeRef} variant="outline" size="icon" type="button" onClick={() => setOpen(false)} aria-label="Close menu" tabIndex={open ? 0 : -1} className="grid size-11 place-items-center rounded-md border border-border">
                 <X className="size-5" />
-              </button>
+              </Button>
             </div>
             <nav aria-label="Sections" inert={!open}>
               <NavList active={active} onNavigate={() => setOpen(false)} />
             </nav>
           </div>
-          <div className="space-y-4" inert={!open}><Button asChild variant="outline" className="w-full"><Link to="/brand-preview" onClick={() => setOpen(false)}>Brand identity <ArrowUpRight /></Link></Button><Socials /></div>
+          <div className="space-y-4" inert={!open}><div className="flex items-center gap-4"><BrandMark decorative className="w-7" /><p className="font-mono text-[10px] text-primary">{branding.tagline}</p></div><Socials /></div>
         </div>
       </div>
     </>

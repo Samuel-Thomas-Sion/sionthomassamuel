@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Tone } from "@/data/portfolio";
+import { BrandMark } from "@/components/branding/BrandMark";
 
 export const toneVar = (t: Tone) => `var(--${t})`;
 export const toneStyle = (t: Tone) => ({ "--tone": toneVar(t) }) as CSSProperties;
@@ -71,6 +72,7 @@ export function SectionHeading({ id, index, eyebrow, title, intro, tone = "green
         <span style={{ color: toneVar(tone) }}>{index}</span>
         <span className="heading-line h-px w-10 bg-border" aria-hidden />
         <span>{eyebrow}</span>
+        <BrandMark decorative className="ml-auto w-5 shrink-0 opacity-70" />
       </div>
       <h2 id={`${id}-h`} className="max-w-3xl text-[clamp(2.1rem,4.6vw,3.75rem)] font-bold leading-[1.02]">{title}</h2>
       {intro && <p className="mt-5 max-w-2xl text-lg font-light leading-relaxed text-muted-foreground">{intro}</p>}

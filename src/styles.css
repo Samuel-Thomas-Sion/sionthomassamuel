@@ -76,7 +76,32 @@
   --brand-light-green: oklch(0.5 0.12 155);
   --brand-light-cyan: oklch(0.5 0.08 205);
   --brand-light-purple: oklch(0.5 0.18 305);
+  --identity-background: #030307;
+  --identity-green: #00ff88;
+  --identity-silver: #f0f0f5;
+  --identity-track: #1a1a2a;
+  --identity-glow: 0 0 24px color-mix(in oklab, var(--identity-green) 18%, transparent);
 }
+
+/* Original identity, shared by every portfolio touchpoint. */
+.official-brand-mark { display: block; height: auto; object-fit: contain; }
+.hero-identity { display: flex; min-height: 340px; flex-direction: column; align-items: center; justify-content: center; gap: 36px; }
+.hero-identity .official-brand-mark { width: 200px; filter: drop-shadow(var(--identity-glow)); transition: transform .45s ease, filter .45s ease; }
+.hero-identity:hover .official-brand-mark { transform: translateY(-4px) scale(1.025); }
+.portfolio-preloader { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--identity-background); animation: preloader-enter .18s ease both; }
+.portfolio-preloader.is-leaving { pointer-events: none; animation: preloader-exit .3s ease forwards; }
+.preloader-content { display: flex; flex-direction: column; align-items: center; max-width: 100%; padding: 24px; text-align: center; }
+.preloader-mark { width: 125px; filter: drop-shadow(var(--identity-glow)); animation: identity-reveal .35s ease both, identity-breathe 3s .35s ease-in-out infinite; }
+.preloader-name { margin-top: 28px; font-family: var(--font-display); font-size: 16px; font-weight: 500; letter-spacing: 0; color: var(--identity-silver); animation: identity-reveal .3s .06s ease both; }
+.preloader-tagline { margin-top: 12px; font-family: var(--font-mono); font-size: 10px; color: var(--muted-foreground); animation: identity-reveal .3s .1s ease both; }
+.preloader-track { width: 180px; height: 2px; margin-top: 28px; overflow: hidden; background: var(--identity-track); }
+.preloader-track span { display: block; width: 45%; height: 100%; background: var(--identity-green); box-shadow: var(--identity-glow); animation: identity-progress 1.2s ease-in-out infinite; }
+@keyframes preloader-enter { from { opacity: 0; } to { opacity: 1; } }
+@keyframes preloader-exit { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
+@keyframes identity-reveal { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: scale(1); } }
+@keyframes identity-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.015); } }
+@keyframes identity-progress { from { transform: translateX(-110%); } to { transform: translateX(330%); } }
+@media (min-width: 768px) { .preloader-mark { width: 165px; } .preloader-name { font-size: 20px; } }
 
 /* Personal identity studio */
 .brand-studio h1, .brand-studio h2, .brand-studio h3 { letter-spacing: 0; }

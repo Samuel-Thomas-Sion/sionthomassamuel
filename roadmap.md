@@ -1,6 +1,6 @@
-# Brand identity studio
-- [x] Four vector concepts and centralized branding configuration
-- [x] Interactive comparison and colour/layout controls
-- [x] Portfolio application previews and replayable loading animation
-- [x] SVG/PNG downloads and favicon previews
-- [x] Desktop/mobile verification and tests
+# Integrated portfolio identity
+- [x] Integrate the exact uploaded logo into navigation, home, section signatures, footer and favicon
+- [x] Add a reusable initial-load Preloader without delaying section navigation
+- [x] Remove the standalone brand identity page
+- [x] Add LWS Championship — 3rd Place ×1 and a fact regression test
+- [x] Verify loading, navigation and desktop/mobile layout

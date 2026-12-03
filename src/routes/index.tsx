@@ -3,6 +3,7 @@ import { Navigation } from "@/components/portfolio/Navigation";
 import { Effects } from "@/components/portfolio/Effects";
 import { Marquee } from "@/components/portfolio/Marquee";
 import { Hero } from "@/components/portfolio/Hero";
+import { Preloader } from "@/components/branding/Preloader";
 import { About, Achievements, Beyond, Chess, Footer, Leadership, Olympiads, Projects } from "@/components/portfolio/Sections";
 
 const title = "Sion Thomas Samuel | Student Developer, Chess & Leadership";
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/")({
 function Index() {
   return (
     <div className="relative min-h-screen overflow-x-clip">
+      <Preloader />
       <div className="atmosphere" aria-hidden>
         <div className="grid-bg" />
         <div className="glow glow-a" />

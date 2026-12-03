@@ -33,4 +33,5 @@ use the editor.
 - Portfolio content (achievements, stats, projects, links) lives in `src/data/portfolio.ts`; components only render it. Why: keeps facts editable in one place and accurate.
 - Social and repo links render only when a real URL is set; never add placeholder URLs. Why: the owner asked for no invented links.
 - Motion is CSS keyframes/transitions plus IntersectionObserver, no animation libraries, with `prefers-reduced-motion` respected. Why: brief requirement and performance.
-- Brand concept metadata and SVG geometry live in `src/data/branding.ts`; previews and downloads use the same SVG factory. Why: every application and export stays consistent, while the studio selection remains independent of production branding.
+- Production branding uses the original asset in `src/data/branding.ts` through `BrandMark`; legacy concept SVGs are not production marks. Why: all portfolio touchpoints preserve the supplied logo without geometric reinterpretation.
+- The initial `Preloader` exits on hydration and logo readiness, with only an exit transition and a failure ceiling, and lives outside section navigation. Why: loading never adds a minimum wait or replays for anchor navigation.

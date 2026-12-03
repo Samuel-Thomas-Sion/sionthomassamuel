@@ -1,73 +1,17 @@
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { featured, heroStats, profile } from "@/data/portfolio";
-import { Constellation } from "./Constellation";
+import { BrandMark } from "@/components/branding/BrandMark";
+import { branding } from "@/data/branding";
 import { Reveal, Typewriter, toneStyle, toneVar } from "./shared";
-
-function OrbitVisual() {
-  const labels = [
-    { t: "Technology", c: "top-[6%] left-[8%]", tone: "green" },
-    { t: "Chess", c: "top-[18%] right-[2%]", tone: "purple" },
-    { t: "Leadership", c: "bottom-[14%] left-[0%]", tone: "gold" },
-    { t: "Competition", c: "bottom-[4%] right-[10%]", tone: "cyan" },
-  ] as const;
-  return (
-    <div data-tilt className="relative mx-auto aspect-square w-full max-w-[520px] transition-transform duration-300 ease-out" aria-hidden>
-      <div className="absolute inset-[12%] rounded-full opacity-40 blur-3xl" style={{ background: "radial-gradient(circle, color-mix(in oklab, var(--green) 45%, transparent), color-mix(in oklab, var(--purple) 25%, transparent) 50%, transparent 70%)" }} />
-      <div className="orbit-ring spin-slow h-[96%] w-[96%] border-dashed opacity-60">
-        <span className="absolute left-1/2 top-0 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary shadow-[0_0_16px_var(--green)]" />
-      </div>
-      <div className="orbit-ring spin-mid h-[76%] w-[76%]">
-        <span className="absolute bottom-[14%] right-[6%] size-1.5 rounded-full bg-purple" />
-        <span className="absolute left-0 top-1/2 size-2.5 -translate-x-1/2 rotate-45 border border-cyan bg-background" />
-      </div>
-      <div className="orbit-ring spin-fast h-[56%] w-[56%] opacity-80" style={{ borderColor: "color-mix(in oklab, var(--green) 30%, var(--border))" }}>
-        <span className="absolute right-0 top-1/2 size-1.5 translate-x-1/2 rounded-full bg-gold" />
-      </div>
-
-      {/* Central piece: geometric king over an isometric board */}
-      <svg viewBox="0 0 200 200" className="float-y absolute inset-[26%] h-[48%] w-[48%]">
-        <defs>
-          <linearGradient id="kg" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="var(--green)" />
-            <stop offset="1" stopColor="var(--cyan)" />
-          </linearGradient>
-        </defs>
-        <g transform="translate(100 152) scale(1 0.5) rotate(45)">
-          {Array.from({ length: 16 }).map((_, i) => {
-            const x = (i % 4) * 16 - 32;
-            const y = Math.floor(i / 4) * 16 - 32;
-            const dark = (Math.floor(i / 4) + i) % 2 === 0;
-            return <rect key={i} x={x} y={y} width="16" height="16" fill={dark ? "color-mix(in oklab, var(--green) 22%, transparent)" : "transparent"} stroke="var(--border)" strokeWidth="0.8" />;
-          })}
-        </g>
-        <g fill="none" stroke="url(#kg)" strokeWidth="2.2" strokeLinejoin="round">
-          <path d="M100 18 v18 M91 27 h18" />
-          <path d="M84 52 L100 38 L116 52 L110 64 H90 Z" />
-          <path d="M90 64 L84 112 H116 L110 64" />
-          <path d="M78 112 H122 L126 126 H74 Z" />
-          <path d="M70 126 H130 V136 H70 Z" />
-          <path d="M92 80 H108 M89 96 H111" opacity="0.5" />
-        </g>
-      </svg>
-
-      {labels.map((l) => (
-        <span key={l.t} className={`absolute ${l.c} float-y rounded-full border border-border bg-background/80 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] backdrop-blur-sm`} style={{ color: toneVar(l.tone) }}>
-          {l.t}
-        </span>
-      ))}
-    </div>
-  );
-}
 
 export function Hero() {
   const [first, ...rest] = profile.name.split(" ");
   return (
     <section id="home" aria-labelledby="home-h" className="relative overflow-hidden px-5 pb-20 pt-28 sm:px-8 lg:px-16 lg:pt-20">
-      <div className="aurora" aria-hidden />
-      <Constellation />
       <div className="relative z-10 mx-auto max-w-6xl">
-        <div className="grid min-h-[calc(100svh-8rem)] items-center gap-12 lg:grid-cols-[1.15fr_1fr]">
-          <div>
+        <div className="grid items-center gap-10 xl:grid-cols-[1.2fr_1fr]">
+          <div className="min-w-0">
+            <BrandMark decorative className="mb-7 w-14 xl:hidden" />
             <Reveal>
               <p className="mb-8 inline-flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
                 <span className="size-1.5 rounded-full bg-primary pulse-dot" />
@@ -75,7 +19,7 @@ export function Hero() {
               </p>
             </Reveal>
             <Reveal delay={80}>
-              <h1 id="home-h" aria-label={profile.name} className="font-display text-[clamp(3rem,8.5vw,6.75rem)] font-bold uppercase leading-[0.88] tracking-[-0.04em]">
+              <h1 id="home-h" aria-label={profile.name} className="font-display text-5xl font-bold uppercase leading-[0.98] tracking-normal sm:text-7xl lg:text-6xl xl:text-6xl 2xl:text-7xl">
                 {[first, rest[0], rest.slice(1).join(" ")].map((word, wi) => (
                   <span key={wi} aria-hidden className={`block ${wi === 1 ? "text-stroke" : ""}`}>
                     {wi === 2 ? (
@@ -111,8 +55,8 @@ export function Hero() {
               </div>
             </Reveal>
           </div>
-          <Reveal delay={200}>
-            <OrbitVisual />
+          <Reveal delay={200} className="hidden xl:block">
+            <div className="hero-identity"><BrandMark /><p className="font-mono text-[10px] text-primary">{branding.tagline}</p></div>
           </Reveal>
         </div>
 

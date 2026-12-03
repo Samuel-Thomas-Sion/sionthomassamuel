@@ -1,4 +1,6 @@
-import { Award, Medal, Plus, Trophy, Users } from "lucide-react";
+import { Plus, Trophy, Users } from "lucide-react";
+import { BrandMark } from "@/components/branding/BrandMark";
+import { branding } from "@/data/branding";
 import {
   achievements,
   chessResults,
@@ -69,8 +71,9 @@ export function About() {
 
 /* ---------- Achievements ---------- */
 export function Achievements() {
-  const lead = achievements[0]!;
-  const second = achievements[1]!;
+  const lead = achievements[0];
+  const second = achievements[1];
+  if (!lead || !second) return null;
   const others = achievements.slice(2);
   return (
     <Section id="achievements">
@@ -312,12 +315,12 @@ export function Footer() {
   return (
     <footer className="border-t border-border px-5 py-12 sm:px-8 lg:px-16">
       <div className="mx-auto flex max-w-6xl flex-col justify-between gap-6 md:flex-row md:items-end">
-        <div>
-          <p className="font-display text-2xl font-bold">{profile.name}</p>
-          <p className="mt-1 text-sm text-muted-foreground">Technology · Strategy · Leadership</p>
+        <div className="flex items-center gap-5">
+          <BrandMark decorative className="w-12 shrink-0" />
+          <div><p className="font-display text-2xl font-bold">{profile.name}</p>
+          <p className="mt-2 font-mono text-[10px] text-primary">{branding.tagline}</p></div>
         </div>
         <div className="flex items-center gap-4 text-sm text-faint">
-          <Award className="size-4" aria-hidden /><Medal className="size-4" aria-hidden />
           <a href="#home" className="ripple transition-colors hover:text-primary">Back to top ↑</a>
         </div>
       </div>

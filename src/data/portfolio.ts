@@ -117,6 +117,7 @@ export const chessResults = [
   { title: "Brilliant Trophy Junior", result: "Winner", count: "×2" },
   { title: "Brilliant Trophy Junior", result: "Runner-up", count: "×1" },
   { title: "Inter-house Chess", result: "Runner-up", count: "×1" },
+  { title: "LWS Championship", result: "3rd Place", count: "×1" },
 ];
 
 export const leadership = [
