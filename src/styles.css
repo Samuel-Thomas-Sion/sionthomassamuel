@@ -267,3 +267,7 @@ h1:hover .text-stroke { color: color-mix(in oklab, var(--foreground) 92%, transp
   *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
   .reveal { opacity: 1; transform: none; filter: none; }
 }
+
+@keyframes grade-pop { from { opacity: 0; transform: translateY(16px) scale(.97); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.grade-pop { animation: grade-pop .6s cubic-bezier(.2,.8,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .grade-pop { animation: none; } }

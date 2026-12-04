@@ -106,6 +106,21 @@ export const olympiadTimeline = [
   { when: "2025", title: "ISOCSEA", tone: "purple" as Tone, medal: "Silver", body: "Returned a year later and improved to a Silver Medal." },
 ];
 
+export const olympiadGrades = [
+  { grade: 5, tone: "green" as Tone, headline: "The first spark",
+    awards: [{ name: "NSO", full: "National Science Olympiad", medal: "Class Topper · Medal of Excellence" }] },
+  { grade: 6, tone: "orange" as Tone, headline: "Going international",
+    awards: [
+      { name: "IEO", full: "International English Olympiad", medal: "Class Topper · Medal of Excellence" },
+      { name: "ISOCSEA", full: "International Science Olympiad Competition of Southeast Asia", medal: "Bronze Medal" },
+    ] },
+  { grade: 7, tone: "purple" as Tone, headline: "Levelling up",
+    awards: [
+      { name: "ICSO", full: "International Cyber Science Olympiad", medal: "Class Topper · Medal of Excellence" },
+      { name: "ISOCSEA", full: "International Science Olympiad Competition of Southeast Asia", medal: "Silver Medal" },
+    ] },
+];
+
 export const chessStats = [
   { value: 11700, suffix: "+", label: "Online games played", note: "Across three years" },
   { value: 60, suffix: "+", label: "Tournament podiums", note: "Online, on Chess.com" },

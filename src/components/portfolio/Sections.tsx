@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Plus, Trophy, Users } from "lucide-react";
 import { BrandMark } from "@/components/branding/BrandMark";
 import { branding } from "@/data/branding";
@@ -6,7 +7,7 @@ import {
   chessResults,
   chessStats,
   leadership,
-  olympiadTimeline,
+  olympiadTimeline, olympiadGrades,
   profile,
   techStack,
 } from "@/data/portfolio";
@@ -135,41 +136,83 @@ export function Achievements() {
 }
 
 /* ---------- Olympiads ---------- */
+function GradeExplorer() {
+  const [active, setActive] = useState(0);
+  const g = olympiadGrades[active];
+  const c = toneVar(g.tone);
+  return (
+    <div className="grid gap-8 lg:grid-cols-[18rem_1fr]">
+      <div role="tablist" aria-label="Olympiads by grade" className="relative flex gap-3 lg:flex-col">
+        {olympiadGrades.map((x, i) => {
+          const on = i === active;
+          return (
+            <button
+              key={x.grade} type="button" role="tab" aria-selected={on} aria-controls="grade-panel"
+              onClick={() => setActive(i)} onMouseEnter={() => setActive(i)}
+              className={`group relative min-w-0 flex-1 overflow-hidden rounded-xl border p-4 text-left transition-all duration-500 active:scale-95 ${on ? "scale-[1.03] bg-surface shadow-[0_0_40px_-10px_var(--g)]" : "border-border bg-surface/40 hover:-translate-y-1 hover:bg-surface/70"}`}
+              style={{ ["--g" as string]: toneVar(x.tone), borderColor: on ? toneVar(x.tone) : undefined }}
+            >
+              <span className="absolute inset-y-0 left-0 w-1 origin-top transition-transform duration-500" style={{ background: toneVar(x.tone), transform: on ? "scaleY(1)" : "scaleY(0)" }} aria-hidden />
+              <p className="font-mono text-xs uppercase tracking-[0.25em] text-faint">Grade</p>
+              <p className="text-4xl font-bold transition-transform duration-500 group-hover:translate-x-1 lg:text-5xl" style={{ color: on ? toneVar(x.tone) : undefined }}>{x.grade}</p>
+              <p className="mt-1 hidden text-sm text-muted-foreground sm:block">{x.awards.map((a) => a.name).join(" + ")}</p>
+            </button>
+          );
+        })}
+      </div>
+      <div id="grade-panel" role="tabpanel" key={g.grade} className="grade-pop relative overflow-hidden rounded-2xl border bg-surface/60 p-6 backdrop-blur md:p-10" style={{ borderColor: `color-mix(in oklab, ${c} 50%, transparent)` }}>
+        <span className="pointer-events-none absolute -right-6 -top-16 select-none text-[12rem] font-black leading-none opacity-10" style={{ color: c }} aria-hidden>{g.grade}</span>
+        <span className="pointer-events-none absolute -left-20 -top-20 size-64 rounded-full opacity-30 blur-3xl" style={{ background: c }} aria-hidden />
+        <p className="relative font-mono text-sm uppercase tracking-[0.3em]" style={{ color: c }}>Grade {g.grade} · {g.headline}</p>
+        <ul className="relative mt-6 grid gap-5 md:grid-cols-2">
+          {g.awards.map((a, i) => (
+            <li key={a.name + a.medal} className="grade-pop group rounded-xl border border-border bg-background/60 p-5 transition-all duration-500 hover:-translate-y-2 hover:-rotate-1 hover:shadow-[0_20px_50px_-20px_var(--g)]" style={{ animationDelay: `${120 + i * 120}ms`, ["--g" as string]: c }}>
+              <div className="flex items-center gap-4">
+                <span className="grid size-14 shrink-0 place-items-center rounded-full border-2 text-2xl transition-transform duration-700 group-hover:rotate-[360deg] group-hover:scale-110" style={{ borderColor: c, color: c }} aria-hidden>
+                  {a.medal.includes("Silver") ? "🥈" : a.medal.includes("Bronze") ? "🥉" : "★"}
+                </span>
+                <div className="min-w-0">
+                  <h3 className="text-2xl font-bold">{a.name}</h3>
+                  <p className="text-xs text-faint">{a.full}</p>
+                </div>
+              </div>
+              <p className="mt-4 font-mono text-sm uppercase tracking-wider" style={{ color: c }}>{a.medal}</p>
+            </li>
+          ))}
+        </ul>
+        <div className="relative mt-8 flex items-center gap-2" aria-hidden>
+          {olympiadGrades.map((x, i) => (
+            <span key={x.grade} className="h-1.5 flex-1 rounded-full transition-all duration-700" style={{ background: i <= active ? toneVar(x.tone) : "var(--border)" }} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function Olympiads() {
+  const lq = olympiadTimeline.find((o) => o.title === "LogiQuids");
   return (
     <Section id="olympiads">
-      <SectionHeading id="olympiads" index="04" eyebrow="Olympiads" tone="cyan" title="A timeline of academic competition." />
-      <ol className="relative ml-3 border-l border-border md:ml-0 md:border-l-0">
-        <span className="absolute bottom-0 left-[calc(9rem+0.5px)] top-0 hidden w-px bg-border md:block" aria-hidden />
-        {olympiadTimeline.map((o, i) => (
-          <Reveal as="li" key={o.title + o.when} delay={i * 80} className="group relative pb-12 pl-8 last:pb-0 md:grid md:grid-cols-[9rem_1fr] md:gap-10 md:pl-0">
-            <span className="absolute -left-[7px] top-1.5 size-3.5 rotate-45 border-2 bg-background transition-transform duration-500 group-hover:rotate-[225deg] group-hover:scale-150 md:left-[calc(9rem-6px)]" style={{ borderColor: toneVar(o.tone) }} aria-hidden />
-            <p className="mb-2 font-mono text-sm md:mb-0 md:pr-6 md:pt-0.5 md:text-right" style={{ color: toneVar(o.tone) }}>{o.when}</p>
-            <div className="md:pl-6">
-              <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                <h3 className="text-2xl font-bold transition-colors duration-300 group-hover:text-primary md:text-3xl">{o.title}</h3>
-                <span className="font-mono text-sm uppercase tracking-wider" style={{ color: toneVar(o.tone) }}>{o.medal}</span>
+      <SectionHeading id="olympiads" index="04" eyebrow="Olympiads" tone="cyan" title="Grade by grade, medal by medal." />
+      <Reveal><GradeExplorer /></Reveal>
+      {lq?.rounds && (
+        <Reveal delay={120} className="mt-12">
+          <div className="flex flex-wrap items-baseline gap-x-4">
+            <h3 className="text-2xl font-bold">{lq.title} · {lq.when}</h3>
+            <span className="font-mono text-sm uppercase tracking-wider text-cyan">{lq.medal}</span>
+          </div>
+          <p className="mt-2 text-muted-foreground">{lq.body}</p>
+          <div className="mt-4 grid max-w-2xl grid-cols-1 overflow-hidden rounded-lg border border-border sm:grid-cols-3">
+            {lq.rounds.map((r, j) => (
+              <div key={r.label} className={`bg-surface/60 p-4 transition-colors hover:bg-surface ${j > 0 ? "border-t border-border sm:border-l sm:border-t-0" : ""}`}>
+                <p className={`font-mono text-2xl font-semibold ${j === 2 ? "text-cyan" : ""}`}>{r.value}</p>
+                <p className="mt-1 text-xs text-faint">{r.label}</p>
               </div>
-              <p className="mt-2 max-w-xl text-muted-foreground">{o.body}</p>
-              {o.chips && (
-                <ul className="mt-4 flex flex-wrap gap-2">
-                  {o.chips.map((c) => <li key={c}><Pill>{c}</Pill></li>)}
-                </ul>
-              )}
-              {o.rounds && (
-                <div className="mt-6 grid max-w-2xl grid-cols-1 overflow-hidden rounded-lg border border-border sm:grid-cols-3">
-                  {o.rounds.map((r, j) => (
-                    <div key={r.label} className={`bg-surface/60 p-4 ${j > 0 ? "border-t border-border sm:border-l sm:border-t-0" : ""}`}>
-                      <p className={`font-mono text-2xl font-semibold ${j === 2 ? "text-cyan" : ""}`}>{r.value}</p>
-                      <p className="mt-1 text-xs text-faint">{r.label}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </Reveal>
-        ))}
-      </ol>
+            ))}
+          </div>
+        </Reveal>
+      )}
     </Section>
   );
 }
