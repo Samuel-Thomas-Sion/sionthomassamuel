@@ -160,7 +160,7 @@ function GradeExplorer() {
           );
         })}
       </div>
-      <div id="grade-panel" role="tabpanel" key={g.grade} className="grade-pop relative overflow-hidden rounded-2xl border bg-surface/60 p-6 backdrop-blur md:p-10" style={{ borderColor: `color-mix(in oklab, ${c} 50%, transparent)` }}>
+      <div id="grade-panel" role="tabpanel" key={g.grade} className="grade-pop grade-panel relative overflow-hidden rounded-2xl border bg-surface/60 p-6 backdrop-blur md:p-10" style={{ borderColor: `color-mix(in oklab, ${c} 50%, transparent)` }}>
         <span className="pointer-events-none absolute -right-6 -top-16 select-none text-[12rem] font-black leading-none opacity-10" style={{ color: c }} aria-hidden>{g.grade}</span>
         <span className="pointer-events-none absolute -left-20 -top-20 size-64 rounded-full opacity-30 blur-3xl" style={{ background: c }} aria-hidden />
         <p className="relative font-mono text-sm uppercase tracking-[0.3em]" style={{ color: c }}>Grade {g.grade} · {g.headline}</p>
@@ -168,7 +168,7 @@ function GradeExplorer() {
           {g.awards.map((a, i) => (
             <li key={a.name + a.medal} className="grade-pop group rounded-xl border border-border bg-background/60 p-5 transition-all duration-500 hover:-translate-y-2 hover:-rotate-1 hover:shadow-[0_20px_50px_-20px_var(--g)]" style={{ animationDelay: `${120 + i * 120}ms`, ["--g" as string]: c }}>
               <div className="flex items-center gap-4">
-                <span className="grid size-14 shrink-0 place-items-center rounded-full border-2 text-2xl transition-transform duration-700 group-hover:rotate-[360deg] group-hover:scale-110" style={{ borderColor: c, color: c }} aria-hidden>
+                <span className="grid size-14 shrink-0 place-items-center grade-medal rounded-full border-2 text-2xl transition-transform duration-700 group-hover:rotate-[360deg] group-hover:scale-110" style={{ borderColor: c, color: c }} aria-hidden>
                   {a.medal.includes("Silver") ? "🥈" : a.medal.includes("Bronze") ? "🥉" : "★"}
                 </span>
                 <div className="min-w-0">
