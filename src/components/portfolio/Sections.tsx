@@ -138,7 +138,7 @@ export function Achievements() {
 /* ---------- Olympiads ---------- */
 function GradeExplorer() {
   const [active, setActive] = useState(0);
-  const g = olympiadGrades[active];
+  const g = olympiadGrades[active] ?? olympiadGrades[0]!;
   const c = toneVar(g.tone);
   return (
     <div className="grid gap-8 lg:grid-cols-[18rem_1fr]">
