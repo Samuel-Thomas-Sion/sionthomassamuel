@@ -1,7 +1,5 @@
 # Sionthomassamuel
 
-Okay I guess make the webstie as good as possible
-
 This project was built with [Lovable](https://lovable.dev).
 
 **Live app**: https://sionthomassamuel.lovable.app
