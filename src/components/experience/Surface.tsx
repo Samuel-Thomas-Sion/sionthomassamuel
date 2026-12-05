@@ -5,9 +5,9 @@ import { BrandMark } from '@/components/branding/BrandMark';
 const World = lazy(() => import('./World'));
 
 class GraphicsBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
+  override state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
-  render() { return this.state.failed ? this.props.fallback : this.props.children; }
+  override render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 
 function SupportedWorld({ mode }: { mode: 'terrain' | 'monogram' }) {
