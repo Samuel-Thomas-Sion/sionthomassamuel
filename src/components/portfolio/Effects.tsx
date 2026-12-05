@@ -32,6 +32,17 @@ export function Effects() {
         card.style.setProperty("--my", `${e.clientY - r.top}px`);
       }
       if (reduce) return;
+      const spatial = t?.closest<HTMLElement>('.spatial-card');
+      document.querySelectorAll<HTMLElement>('.spatial-card').forEach(card => {
+        if (card !== spatial) { card.style.removeProperty('--rx'); card.style.removeProperty('--ry'); }
+      });
+      if (spatial && fine) {
+        const r = spatial.getBoundingClientRect();
+        spatial.style.setProperty('--rx', `${-(e.clientY - r.top - r.height / 2) / r.height * 7}deg`);
+        spatial.style.setProperty('--ry', `${(e.clientX - r.left - r.width / 2) / r.width * 9}deg`);
+        spatial.style.setProperty('--mx', `${e.clientX - r.left}px`);
+        spatial.style.setProperty('--my', `${e.clientY - r.top}px`);
+      }
       const mag = t?.closest<HTMLElement>(".magnetic");
       document.querySelectorAll<HTMLElement>(".magnetic").forEach((m) => {
         if (m !== mag) m.style.transform = "";

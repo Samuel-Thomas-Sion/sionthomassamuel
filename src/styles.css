@@ -151,7 +151,7 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
-  h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.02em; }
+  h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: 0; }
   ::selection { background: color-mix(in oklab, var(--green) 35%, transparent); }
   :focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: 4px; }
 }
@@ -275,3 +275,99 @@ h1:hover .text-stroke { color: color-mix(in oklab, var(--foreground) 92%, transp
 .grade-panel::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 35%, color-mix(in oklab, var(--foreground) 7%, transparent) 50%, transparent 65%); background-size: 250% 100%; animation: shine 6s linear infinite; }
 .grade-medal { position: relative; box-shadow: 0 0 24px -6px currentColor, inset 0 0 12px -4px currentColor; animation: float-y 4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .grade-panel::after, .grade-medal { animation: none; } }
+
+/* Cybernetic experience — all visual colors inherit the portfolio tokens. */
+:root {
+  --shadow-spatial: 0 24px 60px -35px color-mix(in oklab, var(--tone, var(--green)) 35%, transparent);
+  --intro-grid: color-mix(in oklab, var(--green) 24%, transparent);
+  --spatial-edge: color-mix(in oklab, var(--foreground) 12%, var(--border));
+}
+.terrain-surface, .terrain-fallback { position: absolute; inset: 0; }
+.terrain-surface { opacity: .65; }
+.terrain-fallback { background-image: linear-gradient(var(--intro-grid) 1px, transparent 1px), linear-gradient(90deg, var(--intro-grid) 1px, transparent 1px); background-size: 56px 56px; opacity: .12; transform: perspective(600px) rotateX(58deg) scale(2); transform-origin: center bottom; }
+.hero-3d { position: relative; min-width: 0; }
+.monogram-surface, .monogram-fallback { position: relative; width: 100%; height: 440px; touch-action: pan-y; }
+.monogram-surface { cursor: grab; }
+.monogram-surface:active { cursor: grabbing; }
+.monogram-fallback { display: grid; place-items: center; }
+.monogram-fallback .official-brand-mark { width: 190px; filter: drop-shadow(var(--identity-glow)); }
+.monogram-controls { position: absolute; bottom: 12px; right: 8px; display: flex; gap: 2px; color: var(--muted-foreground); }
+.hero-3d > p { margin-top: 0; }
+.hero-grid { min-height: 530px; }
+@media (max-width: 1279px) { .hero-grid { grid-template-columns: 1.25fr 1fr; } .monogram-surface, .monogram-fallback { height: 350px; } }
+@media (max-width: 767px) { .hero-grid { grid-template-columns: 1fr; } .hero-3d { margin-top: 10px; } .monogram-surface, .monogram-fallback { height: 330px; } }
+
+.spatial-card { overflow: visible; transform-style: preserve-3d; transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .35s ease, border-color .35s ease, box-shadow .35s ease; box-shadow: var(--shadow-spatial); }
+.spatial-card:hover { transform: perspective(1000px) translateY(-4px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); border-color: color-mix(in oklab, var(--tone, var(--green)) 55%, var(--border)); }
+.spatial-card > h3, .spatial-card > p, .spatial-card > div { transform: translateZ(18px); }
+.spatial-card > ul { transform: translateZ(28px); }
+.spatial-card::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(350px circle at var(--mx, 50%) var(--my, 10%), color-mix(in oklab, var(--tone, var(--green)) 13%, transparent), transparent 70%); opacity: 0; transition: opacity .3s; }
+.spatial-card:hover::before { opacity: 1; }
+.milestone-flow { position: relative; display: grid; gap: 28px; padding-left: 42px; }
+.milestone-flow::before { content: ''; position: absolute; top: 22px; bottom: 22px; left: 9px; width: 1px; background: linear-gradient(var(--gold), var(--purple), var(--green), var(--cyan)); }
+.milestone-item { position: relative; }
+.milestone-node { position: absolute; left: -39px; top: 32px; width: 13px; height: 13px; border: 2px solid var(--tone); border-radius: 50%; background: var(--background); box-shadow: 0 0 0 5px var(--background), 0 0 20px color-mix(in oklab, var(--tone) 45%, transparent); transition: background .4s, transform .4s; }
+.milestone-item:hover .milestone-node { background: var(--tone); transform: scale(1.2); }
+.milestone-card { background: color-mix(in oklab, var(--card) 94%, transparent); }
+.milestone-card > span { display: none; }
+@media (max-width: 639px) { .milestone-flow { padding-left: 26px; gap: 20px; } .milestone-flow::before { left: 4px; } .milestone-node { left: -27px; width: 11px; height: 11px; } }
+
+.grade-stage { padding: 48px 4px 64px; perspective: 1000px; }
+.grade-monolith { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; height: 260px; min-width: 0; padding: 24px 12px; border: 1px solid var(--spatial-edge); border-radius: 6px; background: color-mix(in oklab, var(--surface) 96%, transparent); transform-style: preserve-3d; transform: rotateX(7deg) rotateY(-8deg); white-space: normal; transition: transform .6s ease, border-color .6s, background .6s; }
+.grade-monolith::before { content: ''; position: absolute; inset: 0; border: 1px solid color-mix(in oklab, var(--tone) 25%, var(--border)); border-radius: inherit; background: var(--background); transform: translateZ(-18px); }
+.grade-monolith::after { content: ''; position: absolute; top: 0; bottom: 0; right: -18px; width: 18px; background: color-mix(in oklab, var(--tone) 20%, var(--surface)); border: 1px solid var(--border); transform-origin: left; transform: rotateY(90deg); }
+.grade-monolith.is-active, .grade-monolith:hover { transform: translateY(-12px) rotateX(2deg) rotateY(5deg); border-color: var(--tone); background: color-mix(in oklab, var(--tone) 8%, var(--surface)); box-shadow: var(--shadow-spatial); }
+.grade-label, .grade-number, .grade-subjects { position: relative; transform: translateZ(24px); }
+.grade-number { font-family: var(--font-display); font-size: 96px; line-height: 1; font-weight: 700; color: var(--tone); text-shadow: 0 0 30px color-mix(in oklab, var(--tone) 22%, transparent); }
+.grade-subjects { font-size: 11px; color: var(--muted-foreground); min-height: 30px; text-align: center; }
+.grade-pedestal { position: absolute; bottom: -26px; width: 90%; height: 52px; border: 1px solid color-mix(in oklab, var(--tone) 55%, var(--border)); background: repeating-linear-gradient(90deg, transparent 0 18px, color-mix(in oklab, var(--tone) 10%, transparent) 18px 19px); transform: rotateX(75deg) translateZ(-12px); box-shadow: 0 14px 18px -14px var(--tone); }
+.grade-orbit { position: absolute; top: 22%; left: -6%; width: 112%; aspect-ratio: 1; border: 1px solid color-mix(in oklab, var(--tone) 35%, transparent); border-radius: 50%; transform-style: preserve-3d; transform: rotateX(68deg) rotateZ(-28deg); pointer-events: none; animation: medal-orbit 12s linear infinite; }
+.grade-orbit-coin { position: absolute; top: -15px; left: 50%; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--tone); background: var(--surface); color: var(--tone); font-family: var(--font-mono); font-size: 10px; transform: rotateX(-68deg); box-shadow: 0 0 14px color-mix(in oklab, var(--tone) 30%, transparent); }
+.grade-monolith:not(.is-active) .grade-orbit { opacity: .35; animation-play-state: paused; }
+.grade-details { overflow: hidden; }
+@keyframes medal-orbit { from { transform: rotateX(68deg) rotateZ(-28deg); } to { transform: rotateX(68deg) rotateZ(332deg); } }
+@media (max-width: 639px) { .grade-stage { padding-top: 30px; gap: 16px; } .grade-monolith { height: 190px; padding: 20px 6px; } .grade-number { font-size: 64px; } .grade-subjects { font-size: 9px; } .grade-orbit-coin { width: 22px; height: 22px; top: -11px; font-size: 8px; } }
+
+.about-project-image { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; }
+.about-showcase { min-width: 0; }
+.showcase-dialog { width: min(94vw, 1400px); max-width: 1400px; background: var(--background); }
+.showcase-dialog img { height: auto; max-height: 78vh; object-fit: contain; }
+@media (min-width: 1024px) { .about-layout > .space-y-6 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 40px; } .about-layout > .space-y-6 > * { margin: 0; } }
+
+/* Six seconds of dimensional identity, with an always available exit. */
+.portfolio-preloader { background: var(--identity-background); overflow: hidden; animation: none; }
+.portfolio-preloader.is-leaving { animation: cinematic-exit .45s ease forwards; }
+.preloader-content { position: relative; z-index: 2; }
+.intro-gyroscope { position: relative; display: grid; place-items: center; width: 330px; height: 300px; max-width: 80vw; perspective: 800px; transform-style: preserve-3d; }
+.gimbal { position: absolute; width: 290px; height: 290px; max-width: 78vw; max-height: 78vw; border-radius: 50%; border: 1px solid var(--green); transform-style: preserve-3d; opacity: .5; }
+.gimbal::after { content: ''; position: absolute; top: 7%; left: 21%; width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); box-shadow: var(--identity-glow); }
+.gimbal-one { animation: gimbal-one 6s cubic-bezier(.4,0,.2,1) both; }
+.gimbal-two { width: 250px; height: 250px; border-color: var(--cyan); animation: gimbal-two 6s cubic-bezier(.4,0,.2,1) both; }
+.gimbal-three { width: 320px; height: 320px; border: 1px dashed var(--muted-foreground); opacity: .3; animation: gimbal-three 6s cubic-bezier(.4,0,.2,1) both; }
+.intro-logo-depth { position: relative; width: 145px; height: 154px; transform-style: preserve-3d; animation: intro-logo 6s cubic-bezier(.4,0,.2,1) both; }
+.preloader-mark { width: 100%; position: absolute; inset: 0; animation: none; transform: translateZ(12px); }
+.depth-layer { width: 100%; position: absolute; inset: 0; filter: brightness(.4); }
+.depth-layer-0 { transform: translateZ(-12px); }.depth-layer-1 { transform: translateZ(-9px); }.depth-layer-2 { transform: translateZ(-6px); }.depth-layer-3 { transform: translateZ(-3px); }.depth-layer-4 { transform: translateZ(0); }.depth-layer-5 { transform: translateZ(3px); }.depth-layer-6 { transform: translateZ(6px); }.depth-layer-7 { transform: translateZ(9px); }
+.intro-scan { position: absolute; left: -30px; right: -30px; height: 1px; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); transform: translateZ(18px); animation: intro-scan 3s ease-in-out 2; }
+.intro-particles { position: absolute; inset: 0; transform-style: preserve-3d; }
+.intro-particles i { position: absolute; top: 50%; left: 50%; width: 2px; height: 2px; background: var(--green); --particle-angle: calc(var(--particle) * 22.5deg); animation: particle-implode 3s calc(var(--particle) * 50ms) ease-in-out both; }
+.intro-terrain { position: absolute; left: -50%; right: -50%; bottom: -25%; height: 65%; background-image: linear-gradient(var(--intro-grid) 1px, transparent 1px), linear-gradient(90deg, var(--intro-grid) 1px, transparent 1px); background-size: 60px 60px; transform: perspective(500px) rotateX(65deg); opacity: .3; mask-image: linear-gradient(transparent, var(--background)); animation: intro-floor 6s ease both; }
+.intro-coordinate { position: absolute; top: 30px; left: 32px; right: 32px; display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 10px; color: var(--faint); }
+.intro-stage { margin-top: 25px; color: var(--cyan); font-family: var(--font-mono); font-size: 10px; min-height: 16px; }
+.preloader-name { margin-top: 14px; animation: none; }
+.preloader-tagline { animation: none; }
+.preloader-track { margin-top: 16px; width: 220px; }
+.preloader-track span { width: 100%; transform-origin: left; animation: cinematic-progress 6s linear both; }
+.intro-bottom { position: absolute; bottom: 28px; left: 32px; right: 32px; display: flex; align-items: center; justify-content: space-between; z-index: 3; }
+.is-leaving .intro-gyroscope { transform: scale(1.35); opacity: 0; transition: transform .45s, opacity .45s; }
+@keyframes gimbal-one { 0% { transform: rotateX(80deg) rotateY(0deg); opacity: 0; } 20% { opacity: .6; } 80% { transform: rotateX(260deg) rotateY(160deg); } 100% { transform: rotateX(360deg) rotateY(360deg); } }
+@keyframes gimbal-two { 0% { transform: rotateY(70deg) rotateZ(-30deg); opacity: 0; } 20% { opacity: .5; } 80% { transform: rotateY(-220deg) rotateZ(70deg); } 100% { transform: rotateY(-360deg) rotateZ(0deg); } }
+@keyframes gimbal-three { from { transform: rotateX(25deg) rotateY(-30deg) rotateZ(0deg); } to { transform: rotateX(0deg) rotateY(0deg) rotateZ(-180deg); } }
+@keyframes intro-logo { 0% { transform: rotateY(-50deg) rotateX(20deg) scale(.8); opacity: 0; } 20% { opacity: 1; } 70% { transform: rotateY(25deg) rotateX(-12deg) scale(1); } 100% { transform: rotateY(0deg) rotateX(0deg) scale(1); } }
+@keyframes intro-scan { 0%,100% { top: 0; opacity: 0; } 20%,80% { opacity: .8; } 90% { top: 100%; } }
+@keyframes particle-implode { 0% { transform: rotate(var(--particle-angle)) translateX(220px) translateZ(-160px); opacity: 0; } 25% { opacity: .8; } 100% { transform: rotate(var(--particle-angle)) translateX(20px) translateZ(20px); opacity: 0; } }
+@keyframes intro-floor { from { background-position: 0 0; opacity: 0; } to { background-position: 0 120px; opacity: .3; } }
+@keyframes cinematic-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes cinematic-exit { to { opacity: 0; visibility: hidden; } }
+@media (max-width: 639px) { .intro-coordinate, .intro-bottom { left: 20px; right: 20px; } .intro-coordinate { font-size: 8px; } .intro-gyroscope { width: 270px; height: 270px; } .gimbal { width: 250px; height: 250px; } .gimbal-two { width: 220px; height: 220px; } .gimbal-three { width: 270px; height: 270px; } .preloader-name { font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { .spatial-card, .spatial-card:hover { transform: none; } .grade-orbit, .gimbal, .intro-logo-depth { animation: none; } .intro-particles, .intro-scan { display: none; } .intro-logo-depth { transform: none; opacity: 1; } .preloader-track span { transform: scaleX(1); } .grade-monolith, .grade-monolith:hover, .grade-monolith.is-active { transform: none; } }

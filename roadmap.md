@@ -1,6 +1,8 @@
-# Integrated portfolio identity
-- [x] Integrate the exact uploaded logo into navigation, home, section signatures, footer and favicon
-- [x] Add a reusable initial-load Preloader without delaying section navigation
-- [x] Remove the standalone brand identity page
-- [x] Add LWS Championship — 3rd Place ×1 and a fact regression test
-- [x] Verify loading, navigation and desktop/mobile layout
+# 3D portfolio experience
+- [ ] Cybernetic terrain with pointer displacement and click shockwaves
+- [ ] Exact official monogram extrusion with drag momentum and orbit rings
+- [ ] Six-second cinematic loading sequence, skip and reduced-motion fallback
+- [ ] Spatial achievements and connected leadership milestones
+- [ ] Dimensional Grades 5–7 pedestals and orbital medals
+- [ ] Restructure About and show the supplied ClauseGuard image at its original proportions
+- [ ] Verify timing, interactions, desktop/mobile rendering and existing fact tests

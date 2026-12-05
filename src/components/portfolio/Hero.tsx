@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { featured, heroStats, profile } from "@/data/portfolio";
 import { BrandMark } from "@/components/branding/BrandMark";
+import { Surface } from "@/components/experience/Surface";
 import { branding } from "@/data/branding";
 import { Reveal, Typewriter, toneStyle, toneVar } from "./shared";
 
@@ -9,7 +10,7 @@ export function Hero() {
   return (
     <section id="home" aria-labelledby="home-h" className="relative overflow-hidden px-5 pb-20 pt-28 sm:px-8 lg:px-16 lg:pt-20">
       <div className="relative z-10 mx-auto max-w-6xl">
-        <div className="grid items-center gap-10 xl:grid-cols-[1.2fr_1fr]">
+        <div className="hero-grid grid items-center gap-5 xl:grid-cols-[1.1fr_1fr]">
           <div className="min-w-0">
             <BrandMark decorative className="mb-7 w-14 xl:hidden" />
             <Reveal>
@@ -55,9 +56,7 @@ export function Hero() {
               </div>
             </Reveal>
           </div>
-          <Reveal delay={200} className="hidden xl:block">
-            <div className="hero-identity"><BrandMark /><p className="font-mono text-[10px] text-primary">{branding.tagline}</p></div>
-          </Reveal>
+          <div className="hero-3d"><Surface mode="monogram" /><p className="text-center font-mono text-[10px] text-primary">{branding.tagline}</p></div>
         </div>
 
         <Reveal>

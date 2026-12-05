@@ -32,6 +32,10 @@ use the editor.
 ## Project rules
 - Portfolio content (achievements, stats, projects, links) lives in `src/data/portfolio.ts`; components only render it. Why: keeps facts editable in one place and accurate.
 - Social and repo links render only when a real URL is set; never add placeholder URLs. Why: the owner asked for no invented links.
-- Motion is CSS keyframes/transitions plus IntersectionObserver, no animation libraries, with `prefers-reduced-motion` respected. Why: brief requirement and performance.
+- Motion uses CSS transitions/keyframes for UI and React Three Fiber for WebGL; respect reduced motion and pause offscreen/hidden rendering. Why: cinematic depth without making navigation depend on graphics.
 - Production branding uses the original asset in `src/data/branding.ts` through `BrandMark`; legacy concept SVGs are not production marks. Why: all portfolio touchpoints preserve the supplied logo without geometric reinterpretation.
-- The initial `Preloader` exits on hydration and logo readiness, with only an exit transition and a failure ceiling, and lives outside section navigation. Why: loading never adds a minimum wait or replays for anchor navigation.
+- The initial Preloader runs a six-second cinematic sequence from hydration, independent of asset readiness, with Skip and a static reduced-motion fallback; anchor navigation never replays it. Why: the owner selected a complete six-second intro.
+
+- 3D modules live in components/experience; lazy-load WebGL behind ClientOnly and preserve the SSR portfolio and original BrandMark fallback. Why: graphics failures must never hide content.
+- Monogram contours are traced from the official asset, never hand-designed; scene colors resolve global semantic tokens on the client. Why: the 3D treatment preserves the supplied identity.
+- Each WebGL surface signals data-scene-ready on its first drawn frame; animation state stays in refs, with bounded DPR and no external HDR fetches. Why: predictable verification and a mobile-safe graphics budget.

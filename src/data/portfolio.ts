@@ -1,4 +1,8 @@
+import clauseGuardImage from '@/assets/clauseguard-workspace.png.asset.json';
+
 export type Tone = "green" | "purple" | "cyan" | "gold" | "orange";
+
+export const aboutShowcase = { title: 'ClauseGuard', image: clauseGuardImage, alt: 'ClauseGuard website showing its contract and scam protection workspace' };
 
 export const profile = {
   name: "Sion Thomas Samuel",
@@ -54,7 +58,7 @@ export const featured = [
 export const techStack = [
   { group: "Developed with", tone: "green" as Tone, items: ["Python", "FastAPI", "SQLite", "JavaScript"] },
   { group: "Used in projects", tone: "purple" as Tone, items: ["Retrieval-Augmented Generation", "AI integration"] },
-  { group: "This portfolio", tone: "cyan" as Tone, items: ["React", "TypeScript", "Tailwind CSS"] },
+  { group: "This portfolio", tone: "cyan" as Tone, items: ["React", "TypeScript", "Tailwind CSS", "Three.js"] },
 ];
 
 export type Achievement = {
@@ -137,9 +141,9 @@ export const chessResults = [
 
 export const leadership = [
   {
-    no: "01", role: "Founder", name: "The Codex", tone: "green" as Tone,
-    metric: "0 → 208", metricLabel: "members in under three months",
-    body: "Built a chess community from scratch, handling recruitment, organisation, tournaments and community activities.",
+    no: "01", role: "Co-founder", name: "Four Trials of June League", tone: "gold" as Tone,
+    metric: "60+", metricLabel: "participating clubs",
+    body: "Co-founded FTJL on Chess.com, an inter-club league bringing together more than 60 clubs.",
   },
   {
     no: "02", role: "Leader & Coordinator", name: "Chess.com Clubs", tone: "purple" as Tone,
@@ -147,9 +151,9 @@ export const leadership = [
     body: "Served as a major leader or coordinator across 19 student and community clubs, working on recruitment, leadership and large-scale events.",
   },
   {
-    no: "03", role: "Co-founder", name: "Four Trials of June League", tone: "gold" as Tone,
-    metric: "60+", metricLabel: "participating clubs",
-    body: "Co-founded FTJL on Chess.com, an inter-club league bringing together more than 60 clubs.",
+    no: "03", role: "Founder", name: "The Codex", tone: "green" as Tone,
+    metric: "0 → 208", metricLabel: "members in under three months",
+    body: "Built a chess community from scratch, handling recruitment, organisation, tournaments and community activities.",
   },
   {
     no: "04", role: "Bloc Leader", name: "TGS MUN", tone: "cyan" as Tone,

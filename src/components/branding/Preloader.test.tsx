@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Preloader } from './Preloader';
 
@@ -23,23 +23,40 @@ afterEach(() => {
 });
 
 describe('Initial portfolio loading', () => {
-  it('exits immediately after logo readiness and its 300ms fade, with no minimum wait', () => {
+  it('keeps the complete six-second sequence even after logo readiness', () => {
     render(<Preloader />);
     expect(screen.getByRole('status')).toBeTruthy();
-    act(() => { image.onload?.(); vi.advanceTimersByTime(350); });
+    act(() => { image?.onload?.(); vi.advanceTimersByTime(5999); });
+    expect(screen.getByRole('status')).not.toHaveClass('is-leaving');
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(screen.getByRole('status')).toHaveClass('is-leaving');
+    act(() => { vi.advanceTimersByTime(450); });
     expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('does not block the portfolio if the logo fails', () => {
+  it('finishes at six seconds plus its exit transition without waiting on assets', () => {
     render(<Preloader />);
-    act(() => { image.onerror?.(); vi.advanceTimersByTime(350); });
+    act(() => { vi.advanceTimersByTime(6000); });
+    act(() => { vi.advanceTimersByTime(450); });
     expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('removes the loader without a fade for reduced motion', () => {
+  it('lets visitors skip the sequence', () => {
+    const complete = vi.fn();
+    render(<Preloader onComplete={complete} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Skip to site' }));
+    act(() => { vi.advanceTimersByTime(450); });
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(complete).toHaveBeenCalledOnce();
+  });
+
+  it('retains six-second timing but removes the fade for reduced motion', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     render(<Preloader />);
-    act(() => { image.onload?.(); vi.advanceTimersByTime(20); });
+    act(() => { vi.advanceTimersByTime(5999); });
+    expect(screen.getByRole('status')).toBeTruthy();
+    act(() => { vi.advanceTimersByTime(1); });
+    act(() => { vi.advanceTimersByTime(1); });
     expect(screen.queryByRole('status')).toBeNull();
   });
 });

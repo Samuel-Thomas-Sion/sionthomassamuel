@@ -1,9 +1,12 @@
 import { useState } from "react";
-import { Plus, Trophy, Users } from "lucide-react";
+import { Maximize2, Plus, Trophy, Users } from "lucide-react";
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { BrandMark } from "@/components/branding/BrandMark";
 import { branding } from "@/data/branding";
 import {
   achievements,
+  aboutShowcase,
   chessResults,
   chessStats,
   leadership,
@@ -18,7 +21,7 @@ export function About() {
   return (
     <Section id="about">
       <SectionHeading id="about" index="02" eyebrow="About" title={<>A student who builds, <span className="text-muted-foreground">competes and organises.</span></>} />
-      <div className="grid gap-14 lg:grid-cols-[1.2fr_1fr]">
+      <div className="about-layout grid gap-10">
         <Reveal className="space-y-6 text-lg font-light leading-relaxed text-muted-foreground">
           <p>
             <span className="float-left mr-3 mt-1 font-display text-6xl font-bold leading-[0.8] text-primary">I</span>
@@ -43,8 +46,15 @@ export function About() {
             ))}
           </div>
         </Reveal>
+        <div className="about-workbench grid items-start gap-8 xl:grid-cols-[1.7fr_1fr]">
+        <Reveal delay={80}>
+          <figure className="about-showcase">
+            <div className="mb-4 flex items-center justify-between gap-4"><figcaption className="font-display text-xl font-semibold">{aboutShowcase.title}</figcaption><Dialog><DialogTrigger asChild><Button variant="outline" size="icon" aria-label="Enlarge ClauseGuard image" title="Enlarge image"><Maximize2 className="size-4" /></Button></DialogTrigger><DialogContent className="showcase-dialog"><DialogTitle>{aboutShowcase.title}</DialogTitle><img src={aboutShowcase.image.url} alt={aboutShowcase.alt} width={1676} height={768} className="w-full" /></DialogContent></Dialog></div>
+            <img src={aboutShowcase.image.url} alt={aboutShowcase.alt} loading="lazy" width={1676} height={768} className="about-project-image" />
+          </figure>
+        </Reveal>
         <Reveal delay={120}>
-          <div className="rounded-lg border border-border bg-surface/60 p-6 md:p-8">
+          <div className="about-stack border-t border-border pt-5">
             <p className="mb-6 font-mono text-[11px] uppercase tracking-[0.25em] text-faint">Stack · by real use</p>
             <div className="space-y-7">
               {techStack.map((g) => (
@@ -65,6 +75,7 @@ export function About() {
             <p className="mt-7 text-xs leading-relaxed text-faint">Grouped by how each was used, not by claimed expertise.</p>
           </div>
         </Reveal>
+        </div>
       </div>
     </Section>
   );
@@ -81,7 +92,7 @@ export function Achievements() {
       <SectionHeading id="achievements" index="03" eyebrow="Achievements" title="Results across code, competition and community." intro="A record of what has been won, built and led, each with its real context." />
       <div className="grid gap-4 lg:grid-cols-3">
         <Reveal className="lg:col-span-2">
-          <article style={toneStyle(lead.tone)} className="lift glow-border relative h-full overflow-hidden rounded-lg border border-border bg-card/70 p-7 md:p-10">
+          <article style={toneStyle(lead.tone)} className="lift spatial-card relative h-full rounded-lg border border-border bg-card/70 p-7 md:p-10">
             <Trophy className="float-y absolute -right-6 -top-6 size-44 text-primary opacity-[0.08]" aria-hidden />
             <div className="flex flex-wrap items-center gap-2">
               <Pill tone="green">{lead.category}</Pill>
@@ -101,7 +112,7 @@ export function Achievements() {
           </article>
         </Reveal>
         <Reveal delay={100}>
-          <article style={toneStyle(second.tone)} className="lift flex h-full flex-col rounded-lg border border-border bg-card/70 p-7">
+          <article style={toneStyle(second.tone)} className="lift spatial-card flex h-full flex-col rounded-lg border border-border bg-card/70 p-7">
             <Pill tone="green">{second.category}</Pill>
             <h3 className="mt-6 text-2xl font-bold">{second.title}</h3>
             <p className="mt-6 font-mono text-5xl font-semibold text-foreground">18</p>
@@ -116,7 +127,7 @@ export function Achievements() {
       <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {others.map((a, i) => (
           <Reveal as="li" key={a.title} delay={(i % 4) * 60}>
-            <article style={toneStyle(a.tone)} className="lift flex h-full flex-col rounded-lg border border-border bg-surface/60 p-5">
+            <article style={toneStyle(a.tone)} className="lift spatial-card flex h-full flex-col rounded-lg border border-border bg-surface/60 p-5">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono text-[10px] uppercase tracking-widest" style={{ color: toneVar(a.tone) }}>{a.category}</span>
                 {a.when && <span className="font-mono text-[10px] text-faint">{a.when}</span>}
@@ -138,35 +149,37 @@ export function Achievements() {
 /* ---------- Olympiads ---------- */
 function GradeExplorer() {
   const [active, setActive] = useState(0);
-  const g = olympiadGrades[active] ?? olympiadGrades[0]!;
+  const g = olympiadGrades[active] ?? olympiadGrades[0];
+  if (!g) return null;
   const c = toneVar(g.tone);
   return (
-    <div className="grid gap-8 lg:grid-cols-[18rem_1fr]">
-      <div role="tablist" aria-label="Olympiads by grade" className="relative flex gap-3 lg:flex-col">
+    <div className="grade-explorer">
+      <div role="tablist" aria-label="Olympiads by grade" className="grade-stage grid grid-cols-3 gap-3 sm:gap-6">
         {olympiadGrades.map((x, i) => {
           const on = i === active;
           return (
-            <button
-              key={x.grade} type="button" role="tab" aria-selected={on} aria-controls="grade-panel"
+            <Button variant="ghost"
+              key={x.grade} id={`grade-tab-${x.grade}`} type="button" role="tab" aria-selected={on} aria-controls="grade-panel" tabIndex={on ? 0 : -1}
               onClick={() => setActive(i)} onMouseEnter={() => setActive(i)}
-              className={`group relative min-w-0 flex-1 overflow-hidden rounded-xl border p-4 text-left transition-all duration-500 active:scale-95 ${on ? "scale-[1.03] bg-surface shadow-[0_0_40px_-10px_var(--g)]" : "border-border bg-surface/40 hover:-translate-y-1 hover:bg-surface/70"}`}
-              style={{ ["--g" as string]: toneVar(x.tone), borderColor: on ? toneVar(x.tone) : undefined }}
+              onKeyDown={event => { if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return; event.preventDefault(); const next = event.key === 'Home' ? 0 : event.key === 'End' ? olympiadGrades.length - 1 : (i + (event.key === 'ArrowRight' ? 1 : -1) + olympiadGrades.length) % olympiadGrades.length; setActive(next); const grade = olympiadGrades[next]; if (grade) document.getElementById(`grade-tab-${grade.grade}`)?.focus(); }}
+              className={`grade-monolith group ${on ? 'is-active' : ''}`}
+              style={toneStyle(x.tone)}
             >
-              <span className="absolute inset-y-0 left-0 w-1 origin-top transition-transform duration-500" style={{ background: toneVar(x.tone), transform: on ? "scaleY(1)" : "scaleY(0)" }} aria-hidden />
-              <p className="font-mono text-xs uppercase tracking-[0.25em] text-faint">Grade</p>
-              <p className="text-4xl font-bold transition-transform duration-500 group-hover:translate-x-1 lg:text-5xl" style={{ color: on ? toneVar(x.tone) : undefined }}>{x.grade}</p>
-              <p className="mt-1 hidden text-sm text-muted-foreground sm:block">{x.awards.map((a) => a.name).join(" + ")}</p>
-            </button>
+              <span className="grade-orbit" aria-hidden><span className="grade-orbit-coin">{x.grade === 5 ? '★' : x.grade === 6 ? 'III' : 'II'}</span></span>
+              <span className="grade-label font-mono text-xs text-faint">GRADE</span>
+              <span className="grade-number">{x.grade}</span>
+              <span className="grade-subjects font-mono">{x.awards.map((a) => a.name).join(' + ')}</span>
+              <span className="grade-pedestal" aria-hidden />
+            </Button>
           );
         })}
       </div>
-      <div id="grade-panel" role="tabpanel" key={g.grade} className="grade-pop grade-panel relative overflow-hidden rounded-2xl border bg-surface/60 p-6 backdrop-blur md:p-10" style={{ borderColor: `color-mix(in oklab, ${c} 50%, transparent)` }}>
+      <div id="grade-panel" role="tabpanel" aria-labelledby={`grade-tab-${g.grade}`} tabIndex={0} key={g.grade} className="grade-pop grade-details relative border-y border-border py-8" style={toneStyle(g.tone)}>
         <span className="pointer-events-none absolute -right-6 -top-16 select-none text-[12rem] font-black leading-none opacity-10" style={{ color: c }} aria-hidden>{g.grade}</span>
-        <span className="pointer-events-none absolute -left-20 -top-20 size-64 rounded-full opacity-30 blur-3xl" style={{ background: c }} aria-hidden />
         <p className="relative font-mono text-sm uppercase tracking-[0.3em]" style={{ color: c }}>Grade {g.grade} · {g.headline}</p>
         <ul className="relative mt-6 grid gap-5 md:grid-cols-2">
           {g.awards.map((a, i) => (
-            <li key={a.name + a.medal} className="grade-pop group rounded-xl border border-border bg-background/60 p-5 transition-all duration-500 hover:-translate-y-2 hover:-rotate-1 hover:shadow-[0_20px_50px_-20px_var(--g)]" style={{ animationDelay: `${120 + i * 120}ms`, ["--g" as string]: c }}>
+            <li key={a.name + a.medal} className="grade-pop group py-4 transition-transform duration-500 hover:-translate-y-1" style={{ animationDelay: `${120 + i * 120}ms` }}>
               <div className="flex items-center gap-4">
                 <span className="grid size-14 shrink-0 place-items-center grade-medal rounded-full border-2 text-2xl transition-transform duration-700 group-hover:rotate-[360deg] group-hover:scale-110" style={{ borderColor: c, color: c }} aria-hidden>
                   {a.medal.includes("Silver") ? "🥈" : a.medal.includes("Bronze") ? "🥉" : "★"}
@@ -277,18 +290,19 @@ export function Leadership() {
   return (
     <Section id="leadership">
       <SectionHeading id="leadership" index="06" eyebrow="Leadership" tone="gold" title="Bringing people together, at scale." intro="Starting communities, running leagues and leading a bloc in debate." />
-      <ol className="border-t border-border">
+      <ol className="milestone-flow">
         {leadership.map((l, i) => (
-          <Reveal as="li" key={l.name} delay={i * 60}>
-            <article className="group relative grid gap-4 border-b border-border py-10 transition-all duration-500 hover:bg-surface/40 md:grid-cols-[5rem_1.2fr_1fr] md:gap-10 md:px-4 md:hover:px-8">
+          <Reveal as="li" key={l.name} delay={i * 60} className="milestone-item">
+            <span className="milestone-node" style={toneStyle(l.tone)} aria-hidden />
+            <article style={toneStyle(l.tone)} className="spatial-card milestone-card group relative grid gap-5 rounded-lg border border-border bg-card/80 p-6 md:grid-cols-[1.5fr_1fr] md:gap-8 md:p-9">
               <span className="absolute bottom-[-1px] left-0 h-px w-0 transition-all duration-700 group-hover:w-full" style={{ background: toneVar(l.tone) }} aria-hidden />
-              <span className="font-mono text-sm text-faint">{l.no}</span>
               <div>
+                <p className="mb-4 font-mono text-xs text-faint">MILESTONE / {l.no}</p>
                 <p className="font-mono text-[11px] uppercase tracking-[0.25em]" style={{ color: toneVar(l.tone) }}>{l.role}</p>
-                <h3 className="mt-2 text-3xl font-bold transition-transform duration-500 group-hover:translate-x-2 md:text-4xl">{l.name}</h3>
+                <h3 className="mt-2 text-2xl font-bold transition-transform duration-500 group-hover:translate-x-2 md:text-3xl">{l.name}</h3>
                 <p className="mt-4 max-w-lg leading-relaxed text-muted-foreground">{l.body}</p>
               </div>
-              <div className="md:text-right">
+              <div className="self-center md:text-right">
                 <p className="font-display text-[clamp(2.75rem,6vw,4.5rem)] font-bold leading-none transition-transform duration-500 group-hover:scale-110 md:origin-right" style={{ color: toneVar(l.tone) }}>{l.metric}</p>
                 <p className="mt-2 text-sm text-faint">{l.metricLabel}</p>
               </div>

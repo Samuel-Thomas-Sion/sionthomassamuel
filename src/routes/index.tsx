@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { Surface } from "@/components/experience/Surface";
 import { Navigation } from "@/components/portfolio/Navigation";
 import { Effects } from "@/components/portfolio/Effects";
 import { Marquee } from "@/components/portfolio/Marquee";
@@ -25,15 +27,12 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const [entered, setEntered] = useState(false);
   return (
     <div className="relative min-h-screen overflow-x-clip">
-      <Preloader />
-      <div className="atmosphere" aria-hidden>
-        <div className="grid-bg" />
-        <div className="glow glow-a" />
-        <div className="glow glow-b" />
-        <div className="noise" />
-      </div>
+      <Preloader onComplete={() => setEntered(true)} />
+      <div data-portfolio-content inert={!entered} aria-hidden={!entered}>
+      <div className="atmosphere" aria-hidden><Surface mode="terrain" /></div>
       <a href="#about" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground">
         Skip to content
       </a>
@@ -51,6 +50,7 @@ function Index() {
         <Projects />
         <Footer />
       </main>
+      </div>
     </div>
   );
 }
