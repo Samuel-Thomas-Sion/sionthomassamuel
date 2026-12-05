@@ -292,10 +292,29 @@ h1:hover .text-stroke { color: color-mix(in oklab, var(--foreground) 92%, transp
 .monogram-fallback { display: grid; place-items: center; }
 .monogram-fallback .official-brand-mark { width: 190px; filter: drop-shadow(var(--identity-glow)); }
 .monogram-controls { position: absolute; bottom: 12px; right: 8px; display: flex; gap: 2px; color: var(--muted-foreground); }
+.monogram-controls button { min-width: 44px; min-height: 44px; }
+.motion-toggle { position: fixed; right: 24px; bottom: 88px; z-index: 40; width: 44px; height: 44px; background: var(--surface); color: var(--muted-foreground); }
+.portfolio-motion[data-motion='calm'] .grade-orbit,
+.portfolio-motion[data-motion='calm'] .grade-medal,
+.portfolio-motion[data-motion='calm'] .float-y,
+.portfolio-motion[data-motion='calm'] .marquee-track,
+.portfolio-motion[data-motion='calm'] .shine-text,
+.portfolio-motion[data-motion='calm'] .glow-border::before,
+.portfolio-motion[data-motion='calm'] .pulse-dot,
+.portfolio-motion[data-motion='calm'] .btn-shine { animation-play-state: paused; }
+.portfolio-motion[data-motion='calm'] .cursor-glow { display: none; }
+.portfolio-motion[data-motion='calm'] .spatial-card,
+.portfolio-motion[data-motion='calm'] .spatial-card:hover { transform: none; }
+.grade-explorer[data-visible='false'] .grade-orbit,
+.grade-explorer[data-visible='false'] .grade-medal,
+html[data-tab-hidden='true'] .portfolio-motion * { animation-play-state: paused; }
+.monogram-surface:focus-visible { outline-offset: -6px; }
+#home-h:focus { outline: none; }
 .hero-3d > p { margin-top: 0; }
 .hero-grid { min-height: 530px; }
 @media (max-width: 1279px) { .hero-grid { grid-template-columns: 1.25fr 1fr; } .monogram-surface, .monogram-fallback { height: 350px; } }
 @media (max-width: 767px) { .hero-grid { grid-template-columns: 1fr; } .hero-3d { margin-top: 10px; } .monogram-surface, .monogram-fallback { height: 330px; } }
+@media (min-width: 768px) and (max-width: 1150px) { .hero-grid { grid-template-columns: 1fr; } .hero-3d { position: absolute; right: -10px; top: 18px; width: 240px; pointer-events: auto; } .monogram-surface, .monogram-fallback { height: 260px; } .hero-grid > div:first-child { padding-top: 0; } .hero-grid h1 { max-width: 420px; } .hero-grid .hero-3d + * { min-width: 0; } .hero-grid { padding-top: 0; } }
 
 .spatial-card { overflow: visible; transform-style: preserve-3d; transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .35s ease, border-color .35s ease, box-shadow .35s ease; box-shadow: var(--shadow-spatial); }
 .spatial-card:hover { transform: perspective(1000px) translateY(-4px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); border-color: color-mix(in oklab, var(--tone, var(--green)) 55%, var(--border)); }
@@ -324,12 +343,17 @@ h1:hover .text-stroke { color: color-mix(in oklab, var(--foreground) 92%, transp
 .grade-orbit { position: absolute; top: 22%; left: -6%; width: 112%; aspect-ratio: 1; border: 1px solid color-mix(in oklab, var(--tone) 35%, transparent); border-radius: 50%; transform-style: preserve-3d; transform: rotateX(68deg) rotateZ(-28deg); pointer-events: none; animation: medal-orbit 12s linear infinite; }
 .grade-orbit-coin { position: absolute; top: -15px; left: 50%; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--tone); background: var(--surface); color: var(--tone); font-family: var(--font-mono); font-size: 10px; transform: rotateX(-68deg); box-shadow: 0 0 14px color-mix(in oklab, var(--tone) 30%, transparent); }
 .grade-monolith:not(.is-active) .grade-orbit { opacity: .35; animation-play-state: paused; }
+.grade-monolith:nth-child(2) .grade-orbit { animation-direction: reverse; animation-duration: 14s; }
+.grade-monolith:nth-child(3) .grade-orbit { animation-duration: 17s; }
 .grade-details { overflow: hidden; }
 @keyframes medal-orbit { from { transform: rotateX(68deg) rotateZ(-28deg); } to { transform: rotateX(68deg) rotateZ(332deg); } }
 @media (max-width: 639px) { .grade-stage { padding-top: 30px; gap: 16px; } .grade-monolith { height: 190px; padding: 20px 6px; } .grade-number { font-size: 64px; } .grade-subjects { font-size: 9px; } .grade-orbit-coin { width: 22px; height: 22px; top: -11px; font-size: 8px; } }
 
 .about-project-image { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; }
 .about-showcase { min-width: 0; }
+.about-layout > .space-y-6 > .grid { min-width: 0; }
+.about-layout > .space-y-6 > .grid > div { min-width: 0; padding-inline: 10px; }
+.about-layout > .space-y-6 > .grid > div p:first-child { font-size: 12px; overflow-wrap: anywhere; }
 .showcase-dialog { width: min(94vw, 1400px); max-width: 1400px; background: var(--background); }
 .showcase-dialog img { height: auto; max-height: 78vh; object-fit: contain; }
 @media (min-width: 1024px) { .about-layout > .space-y-6 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 40px; } .about-layout > .space-y-6 > * { margin: 0; } }
@@ -371,3 +395,6 @@ h1:hover .text-stroke { color: color-mix(in oklab, var(--foreground) 92%, transp
 @keyframes cinematic-exit { to { opacity: 0; visibility: hidden; } }
 @media (max-width: 639px) { .intro-coordinate, .intro-bottom { left: 20px; right: 20px; } .intro-coordinate { font-size: 8px; } .intro-gyroscope { width: 270px; height: 270px; } .gimbal { width: 250px; height: 250px; } .gimbal-two { width: 220px; height: 220px; } .gimbal-three { width: 270px; height: 270px; } .preloader-name { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .spatial-card, .spatial-card:hover { transform: none; } .grade-orbit, .gimbal, .intro-logo-depth { animation: none; } .intro-particles, .intro-scan { display: none; } .intro-logo-depth { transform: none; opacity: 1; } .preloader-track span { transform: scaleX(1); } .grade-monolith, .grade-monolith:hover, .grade-monolith.is-active { transform: none; } }
+@media (max-height: 550px) { .intro-gyroscope { width: 210px; height: 190px; } .gimbal { width: 180px; height: 180px; } .gimbal-two { width: 150px; height: 150px; } .gimbal-three { width: 200px; height: 200px; } .intro-logo-depth { width: 95px; height: 100px; } .preloader-content { padding-block: 10px; } .preloader-name { font-size: 14px; } .intro-stage { margin-top: 12px; } .intro-bottom { bottom: 12px; } .intro-coordinate { top: 12px; } }
+@media (max-width: 767px) { .hero-3d { position: absolute; right: -10px; top: 10px; width: 150px; margin-top: 0; } .hero-3d > p { display: none; } .monogram-surface, .monogram-fallback { height: 205px; } .monogram-controls { bottom: 0; right: 5px; } .monogram-fallback .official-brand-mark { width: 90px; } .hero-grid { min-height: 0; } }
+@media (max-width: 767px) { .hero-grid > div:first-child > .reveal:first-of-type { padding-right: 130px; } .hero-grid > div:first-child > .reveal:first-of-type > p { font-size: 9px; letter-spacing: 0; line-height: 1.6; max-width: 180px; } }

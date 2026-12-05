@@ -6,6 +6,8 @@ import { Pause, Play, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { monogramContours } from '@/data/monogram';
 import { containsPoint, damp } from './motion';
+import { usePortfolioMotion } from './MotionProvider';
+import { Quality } from './Quality';
 
 type Input = { x: number; y: number; yaw: number; pitch: number; velocity: number; dragging: boolean; shock: number; shockX: number; shockY: number };
 
@@ -83,7 +85,7 @@ void main() {
  vec2 coord = vUv * 100.;
  vec2 grid = abs(fract(coord - .5) - .5) / fwidth(coord);
  float line = 1. - min(min(grid.x,grid.y),1.);
- float fade = exp(-vDepth * .035) * smoothstep(0.,.12,vUv.y) * smoothstep(1.,.7,vUv.y);
+ float fade = exp(-vDepth * .035) * smoothstep(0.,.12,vUv.y) * (1. - smoothstep(.7,1.,vUv.y));
  vec3 color = mix(uGreen,uCyan,smoothstep(-1.,1.5,vHeight));
  gl_FragColor = vec4(color, (line * .53 + .016) * fade);
  #include <tonemapping_fragment>
@@ -94,13 +96,14 @@ function Terrain({ input, reduce }: { input: React.RefObject<Input>; reduce: boo
   const camera = useThree(s => s.camera);
   const material = useRef<THREE.ShaderMaterial>(null);
   const time = useRef(0);
+  const target = useMemo(() => new THREE.Vector2(), []);
   const uniforms = useMemo(() => ({ uTime: { value: 0 }, uPointer: { value: new THREE.Vector2(0, -5) }, uShock: { value: new THREE.Vector3(0, 0, -100) }, uGreen: { value: tokenColor('--green') }, uCyan: { value: tokenColor('--cyan') } }), []);
   useEffect(() => { camera.lookAt(0, 0, -13); }, [camera]);
   useFrame((_, delta) => {
     if (!material.current || reduce) return;
     time.current += Math.min(delta, .05);
     uniforms.uTime.value = time.current;
-    uniforms.uPointer.value.lerp(new THREE.Vector2(input.current.x * 20, -input.current.y * 15), 1 - Math.exp(-delta * 4));
+    uniforms.uPointer.value.lerp(target.set(input.current.x * 20, -input.current.y * 15), 1 - Math.exp(-Math.min(delta, .05) * 4));
     if (input.current.shock > 0) {
       uniforms.uShock.value.set(input.current.shockX * 20, -input.current.shockY * 15, time.current);
       input.current.shock = 0;
@@ -109,7 +112,7 @@ function Terrain({ input, reduce }: { input: React.RefObject<Input>; reduce: boo
   return <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2, -12]}><planeGeometry args={[80, 80, 110, 110]} /><shaderMaterial ref={material} uniforms={uniforms} vertexShader={vertexShader} fragmentShader={fragmentShader} transparent depthWrite={false} side={THREE.DoubleSide} /></mesh>;
 }
 
-function Monogram({ input, reduce, paused }: { input: React.RefObject<Input>; reduce: boolean; paused: boolean }) {
+function Monogram({ input, reduce, paused, root }: { input: React.RefObject<Input>; reduce: boolean; paused: boolean; root: React.RefObject<HTMLDivElement | null> }) {
   const group = useRef<THREE.Group>(null);
   const rings = useRef<THREE.Group>(null);
   const time = useRef(0);
@@ -131,7 +134,7 @@ function Monogram({ input, reduce, paused }: { input: React.RefObject<Input>; re
   }), []);
   useEffect(() => () => geometries.forEach(item => item.geometry.dispose()), [geometries]);
   useFrame((_, delta) => {
-    if (!group.current || reduce) return;
+    if (!group.current || reduce || paused) return;
     const dt = Math.min(delta, .05);
     if (!paused) time.current += dt;
     if (!input.current.dragging) {
@@ -144,6 +147,7 @@ function Monogram({ input, reduce, paused }: { input: React.RefObject<Input>; re
     group.current.rotation.x = damp(group.current.rotation.x, input.current.pitch, dt);
     group.current.position.y = Math.sin(time.current * .7) * .07;
     if (rings.current) rings.current.rotation.z = time.current * .065;
+    if (import.meta.env.DEV && root.current) root.current.dataset['rotation'] = `${group.current.rotation.x.toFixed(3)},${group.current.rotation.y.toFixed(3)}`;
   });
   return <>
     <ambientLight intensity={.65} />
@@ -166,21 +170,27 @@ export default function World({ mode }: { mode: 'terrain' | 'monogram' }) {
   const last = useRef({ x: 0, y: 0 });
   const { active, reduce } = useActivity(root);
   const [paused, setPaused] = useState(false);
+  const motion = usePortfolioMotion();
+  const stopped = paused || motion.paused || reduce;
+  const animated = active && !stopped;
   useEffect(() => {
-    if (mode !== 'terrain') return;
+    if (mode !== 'terrain' || stopped) return;
     const move = (e: PointerEvent) => { input.current.x = e.clientX / window.innerWidth * 2 - 1; input.current.y = e.clientY / window.innerHeight * 2 - 1; };
-    const down = () => { input.current.shock = 1; input.current.shockX = input.current.x; input.current.shockY = input.current.y; };
+    const down = (e: PointerEvent) => { move(e); input.current.shock = 1; input.current.shockX = input.current.x; input.current.shockY = input.current.y; if (import.meta.env.DEV && root.current) root.current.dataset['shock'] = String(Number(root.current.dataset['shock'] ?? 0) + 1); };
     window.addEventListener('pointermove', move, { passive: true });
     window.addEventListener('pointerdown', down, { passive: true });
     return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerdown', down); };
-  }, [mode]);
-  return <div ref={root} className={mode === 'terrain' ? 'terrain-surface' : 'monogram-surface'} aria-label={mode === 'monogram' ? 'Interactive three-dimensional Sion monogram' : undefined}
-    onPointerDown={e => { if (mode !== 'monogram' || (e.target as HTMLElement).closest('button')) return; input.current.dragging = true; last.current = { x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId); }}
-    onPointerMove={e => { if (mode !== 'monogram') return; const r = e.currentTarget.getBoundingClientRect(); input.current.x = (e.clientX - r.left) / r.width * 2 - 1; input.current.y = (e.clientY - r.top) / r.height * 2 - 1; if (input.current.dragging && !reduce) { const dx = e.clientX - last.current.x; input.current.yaw += dx * .012; input.current.pitch = THREE.MathUtils.clamp(input.current.pitch + (e.clientY - last.current.y) * .008, -.6, .6); input.current.velocity = dx * .18; last.current = { x: e.clientX, y: e.clientY }; } }}
+  }, [mode, stopped]);
+  return <div ref={root} data-rendering={animated ? 'animated' : 'idle'} className={mode === 'terrain' ? 'terrain-surface' : 'monogram-surface'} role={mode === 'monogram' ? 'group' : undefined} tabIndex={mode === 'monogram' ? 0 : undefined} aria-label={mode === 'monogram' ? 'Interactive three-dimensional Sion monogram' : undefined}
+    onKeyDown={e => { if (mode !== 'monogram' || stopped || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home'].includes(e.key)) return; e.preventDefault(); if (e.key === 'Home') { input.current.yaw = -.22; input.current.pitch = .08; } else { input.current.yaw += e.key === 'ArrowLeft' ? -.25 : e.key === 'ArrowRight' ? .25 : 0; input.current.pitch = THREE.MathUtils.clamp(input.current.pitch + (e.key === 'ArrowUp' ? -.15 : e.key === 'ArrowDown' ? .15 : 0), -.6, .6); } }}
+    onPointerDown={e => { if (mode !== 'monogram' || stopped || (e.target as HTMLElement).closest('button')) return; input.current.dragging = true; last.current = { x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId); }}
+    onPointerMove={e => { if (mode !== 'monogram' || stopped) return; const r = e.currentTarget.getBoundingClientRect(); input.current.x = (e.clientX - r.left) / r.width * 2 - 1; input.current.y = (e.clientY - r.top) / r.height * 2 - 1; if (input.current.dragging) { const dx = e.clientX - last.current.x; input.current.yaw += dx * .012; input.current.pitch = THREE.MathUtils.clamp(input.current.pitch + (e.clientY - last.current.y) * .008, -.6, .6); input.current.velocity = dx * .18; last.current = { x: e.clientX, y: e.clientY }; } }}
+    onPointerLeave={() => { if (!input.current.dragging) { input.current.x = 0; input.current.y = 0; } }}
     onPointerUp={() => { input.current.dragging = false; }} onPointerCancel={() => { input.current.dragging = false; }}>
-    <Canvas dpr={[1, 1.5]} frameloop={active && !reduce && !(mode === 'monogram' && paused) ? 'always' : 'demand'} camera={mode === 'terrain' ? { position: [0, 10, 18], fov: 55 } : { position: [0, 0, 7.8], fov: 43 }} gl={{ alpha: true, antialias: mode === 'monogram', powerPreference: 'low-power' }}>
+    <Canvas dpr={1.25} frameloop={animated ? 'always' : 'demand'} camera={mode === 'terrain' ? { position: [0, 10, 18], fov: 55 } : { position: [0, 0, 7.8], fov: 43 }} gl={{ alpha: true, antialias: mode === 'monogram', powerPreference: 'low-power' }}>
       <Ready root={root} />
-      {mode === 'terrain' ? <Terrain input={input} reduce={reduce} /> : <Monogram input={input} reduce={reduce} paused={paused} />}
+      <Quality animated={animated} root={root} />
+      {mode === 'terrain' ? <Terrain input={input} reduce={stopped} /> : <Monogram input={input} reduce={reduce} paused={stopped} root={root} />}
     </Canvas>
     {mode === 'monogram' && <div className="monogram-controls"><Button variant="ghost" size="icon" title="Reset monogram" aria-label="Reset monogram" onClick={() => { input.current.yaw = -.22; input.current.pitch = .08; input.current.velocity = 0; }}><RotateCcw /></Button><Button variant="ghost" size="icon" title={paused ? 'Resume motion' : 'Pause motion'} aria-label={paused ? 'Resume motion' : 'Pause motion'} onClick={() => setPaused(value => !value)}>{paused ? <Play /> : <Pause />}</Button></div>}
   </div>;

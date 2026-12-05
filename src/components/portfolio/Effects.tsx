@@ -1,16 +1,29 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp } from "lucide-react";
+import { usePortfolioMotion } from '@/components/experience/MotionProvider';
 
 /** Global pointer, click and scroll effects, attached once via event delegation. */
 export function Effects() {
   const bar = useRef<HTMLDivElement>(null);
   const glow = useRef<HTMLDivElement>(null);
   const [showTop, setShowTop] = useState(false);
+  const { paused, reduced } = usePortfolioMotion();
 
   useEffect(() => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = paused || reduced;
     const fine = window.matchMedia("(pointer: fine)").matches;
     let raf = 0;
+    let pointerFrame = 0;
+    let lastSpatial: HTMLElement | null = null;
+    let lastMagnetic: HTMLElement | null = null;
+    const animatedNodes = document.querySelectorAll<HTMLElement>('.grade-explorer, .milestone-flow');
+    const visibility = new IntersectionObserver(entries => entries.forEach(entry => {
+      (entry.target as HTMLElement).dataset['visible'] = String(entry.isIntersecting);
+    }));
+    animatedNodes.forEach(node => visibility.observe(node));
+    const hidden = () => document.documentElement.dataset['tabHidden'] = String(document.hidden);
+    hidden();
+    document.addEventListener('visibilitychange', hidden);
 
     const onScroll = () => {
       cancelAnimationFrame(raf);
@@ -22,8 +35,8 @@ export function Effects() {
       });
     };
 
-    const onMove = (e: PointerEvent) => {
-      if (glow.current && fine) glow.current.style.transform = `translate(${e.clientX - 200}px, ${e.clientY - 200}px)`;
+    const drawPointer = (e: PointerEvent) => {
+      if (glow.current && fine && !reduce) glow.current.style.transform = `translate(${e.clientX - 200}px, ${e.clientY - 200}px)`;
       const t = e.target as HTMLElement | null;
       const card = t?.closest<HTMLElement>(".lift");
       if (card) {
@@ -33,9 +46,8 @@ export function Effects() {
       }
       if (reduce) return;
       const spatial = t?.closest<HTMLElement>('.spatial-card');
-      document.querySelectorAll<HTMLElement>('.spatial-card').forEach(card => {
-        if (card !== spatial) { card.style.removeProperty('--rx'); card.style.removeProperty('--ry'); }
-      });
+      if (lastSpatial && lastSpatial !== spatial) { lastSpatial.style.removeProperty('--rx'); lastSpatial.style.removeProperty('--ry'); }
+      lastSpatial = spatial ?? null;
       if (spatial && fine) {
         const r = spatial.getBoundingClientRect();
         spatial.style.setProperty('--rx', `${-(e.clientY - r.top - r.height / 2) / r.height * 7}deg`);
@@ -44,9 +56,8 @@ export function Effects() {
         spatial.style.setProperty('--my', `${e.clientY - r.top}px`);
       }
       const mag = t?.closest<HTMLElement>(".magnetic");
-      document.querySelectorAll<HTMLElement>(".magnetic").forEach((m) => {
-        if (m !== mag) m.style.transform = "";
-      });
+      if (lastMagnetic && lastMagnetic !== mag) lastMagnetic.style.transform = '';
+      lastMagnetic = mag ?? null;
       if (mag) {
         const r = mag.getBoundingClientRect();
         mag.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * 0.2}px, ${(e.clientY - r.top - r.height / 2) * 0.3}px)`;
@@ -60,6 +71,10 @@ export function Effects() {
           tilt.style.transform = `perspective(900px) rotateY(${x * 14}deg) rotateX(${-y * 14}deg)`;
         }
       }
+    };
+    const onMove = (event: PointerEvent) => {
+      cancelAnimationFrame(pointerFrame);
+      pointerFrame = requestAnimationFrame(() => drawPointer(event));
     };
 
     const onDown = (e: PointerEvent) => {
@@ -81,11 +96,17 @@ export function Effects() {
     window.addEventListener("pointerdown", onDown);
     return () => {
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(pointerFrame);
+      visibility.disconnect();
+      document.removeEventListener('visibilitychange', hidden);
+      lastSpatial?.style.removeProperty('--rx');
+      lastSpatial?.style.removeProperty('--ry');
+      if (lastMagnetic) lastMagnetic.style.transform = '';
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);
     };
-  }, []);
+  }, [paused, reduced]);
 
   return (
     <>

@@ -20,7 +20,7 @@ export function Hero() {
               </p>
             </Reveal>
             <Reveal delay={80}>
-              <h1 id="home-h" aria-label={profile.name} className="font-display text-5xl font-bold uppercase leading-[0.98] tracking-normal sm:text-7xl lg:text-6xl xl:text-6xl 2xl:text-7xl">
+              <h1 id="home-h" tabIndex={-1} aria-label={profile.name} className="font-display text-5xl font-bold uppercase leading-[0.98] tracking-normal sm:text-7xl lg:text-6xl xl:text-6xl 2xl:text-7xl">
                 {[first, rest[0], rest.slice(1).join(" ")].map((word, wi) => (
                   <span key={wi} aria-hidden className={`block ${wi === 1 ? "text-stroke" : ""}`}>
                     {wi === 2 ? (

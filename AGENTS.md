@@ -39,3 +39,5 @@ use the editor.
 - 3D modules live in components/experience; lazy-load WebGL behind ClientOnly and preserve the SSR portfolio and original BrandMark fallback. Why: graphics failures must never hide content.
 - Monogram contours are traced from the official asset, never hand-designed; scene colors resolve global semantic tokens on the client. Why: the 3D treatment preserves the supplied identity.
 - Each WebGL surface signals data-scene-ready on its first drawn frame; animation state stays in refs, with bounded DPR and no external HDR fetches. Why: predictable verification and a mobile-safe graphics budget.
+- Defer WebGL mounting until the intro completes; share pause/reduced-motion state through MotionProvider and use a static logo for reduced motion. Why: GPU startup cannot extend the timed intro or block reading.
+- Sample graphics load over sustained intervals before changing DPR; expose data-graphics, data-rotation and data-shock only in development. Why: real-device measurements and repeatable interaction verification without per-frame React updates.

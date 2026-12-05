@@ -50,6 +50,28 @@ describe('Initial portfolio loading', () => {
     expect(complete).toHaveBeenCalledOnce();
   });
 
+  it('supports Escape and restores the previous scrolling state', () => {
+    document.body.style.overflow = 'auto';
+    render(<Preloader />);
+    expect(screen.getByRole('button', { name: 'Skip to site' })).toHaveFocus();
+    expect(document.body.style.overflow).toBe('hidden');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    act(() => { vi.advanceTimersByTime(450); });
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(document.body.style.overflow).toBe('auto');
+  });
+
+  it('notifies completion only once even when its callback changes', () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const view = render(<Preloader onComplete={first} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Skip to site' }));
+    act(() => { vi.advanceTimersByTime(450); });
+    view.rerender(<Preloader onComplete={second} />);
+    expect(first).toHaveBeenCalledOnce();
+    expect(second).not.toHaveBeenCalled();
+  });
+
   it('retains six-second timing but removes the fade for reduced motion', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     render(<Preloader />);
