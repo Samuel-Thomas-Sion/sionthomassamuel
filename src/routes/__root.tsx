@@ -81,8 +81,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Sion Thomas Samuel | Student Developer, Chess & Leadership" },
-      { name: "description", content: "The personal portfolio of Sion Thomas Samuel, showcasing software development, AI, competitive chess, academic achievements and community leadership." },
+      { title: "Sion Thomas Samuel — Student Developer, Chess Player & AI Researcher" },
+      { name: "description", content: "Portfolio of Sion Thomas Samuel — student developer, hackathon winner, and chess player building AI, full-stack web apps, and research projects." },
       { name: "author", content: "Sion Thomas Samuel" },
       { name: "theme-color", content: "#030307" },
       { property: "og:type", content: "website" },

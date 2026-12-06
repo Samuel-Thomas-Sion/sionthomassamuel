@@ -24,10 +24,11 @@ export const profile = {
 
 /** Only links with a real URL are shown. Leave empty to hide. */
 export const socialLinks: { label: string; href: string }[] = [
-  { label: "GitHub", href: "" },
-  { label: "Chess.com", href: "" },
-  { label: "Discord", href: "" },
-  { label: "Email", href: "" },
+  { label: "Chess.com", href: "https://www.chess.com/member/codex-ss" },
+  { label: "GitHub", href: "https://github.com/Samuel-Thomas-Sion" },
+  { label: "Lichess", href: "https://lichess.org/@/Sion_Thomas" },
+  { label: "Chessable", href: "https://www.chessable.com/profile/TheMysticalAvenger" },
+  { label: "JustChess", href: "https://justchess.com/app/ux/profile" },
 ].filter((l) => l.href.trim() !== "");
 
 export const navigation = [
