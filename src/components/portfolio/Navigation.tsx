@@ -5,9 +5,12 @@ import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/branding/BrandMark";
 import { branding } from "@/data/branding";
 
+const DEFAULT_PORTFOLIO_YEAR = 2026;
+
 function useActiveSection() {
   const [active, setActive] = useState<string>("home");
   useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
     const els = navigation.map((n) => document.getElementById(n.id)).filter(Boolean) as HTMLElement[];
     const io = new IntersectionObserver(
       (entries) => {
@@ -23,13 +26,22 @@ function useActiveSection() {
   return active;
 }
 
+function usePortfolioYear() {
+  const [year, setYear] = useState(DEFAULT_PORTFOLIO_YEAR);
+  useEffect(() => {
+    setYear(new Date().getFullYear());
+  }, []);
+  return year;
+}
+
 function Monogram() {
+  const year = usePortfolioYear();
   return (
     <a href="#home" className="group flex items-center gap-3" aria-label={`${profile.name}, back to top`}>
       <BrandMark decorative className="w-9 shrink-0 transition-transform duration-300 group-hover:scale-105" />
       <span className="leading-tight">
         <span className="block font-display text-sm font-semibold">{profile.name}</span>
-        <span className="block font-mono text-[10px] uppercase tracking-widest text-faint">Portfolio · {new Date().getFullYear()}</span>
+        <span className="block font-mono text-[10px] uppercase tracking-widest text-faint">Portfolio · {year}</span>
       </span>
     </a>
   );

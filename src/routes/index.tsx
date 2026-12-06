@@ -1,4 +1,3 @@
-import { socialLinks } from "@/data/portfolio";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Surface } from "@/components/experience/Surface";
@@ -14,18 +13,20 @@ import { About, Achievements, Beyond, Chess, Footer, Leadership, Olympiads, Proj
 const title = "Sion Thomas Samuel — Student Developer, Chess Player & AI Researcher";
 const siteUrl = "https://sionthomassamuel.lovable.app/";
 const description =
-  "Portfolio of Sion Thomas Samuel — student developer, hackathon winner, and chess player building AI, full-stack web apps, and research projects.";
+  "Portfolio of Sion Thomas Samuel — student developer, HridhAi Hackathon 2026 winner, Olympiad medalist, and competitive chess player from Hyderabad, India.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title },
       { name: "description", content: description },
-      { property: "og:title", content: title },
-      { property: "og:description", content: description },
       { property: "og:type", content: "website" },
       { property: "og:url", content: siteUrl },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: title },
+      { name: "twitter:description", content: description },
       // REMOVE THIS TAG WHEN READY TO INDEX
       { name: "robots", content: "noindex, nofollow" },
     ],
@@ -38,8 +39,22 @@ export const Route = createFileRoute("/")({
           "@type": "Person",
           name: "Sion Thomas Samuel",
           url: siteUrl,
-          homeLocation: { "@type": "Place", name: "Hyderabad, India" },
-          sameAs: socialLinks.map((l) => l.href),
+          jobTitle: "Student Developer & Competitive Chess Player",
+          affiliation: {
+            "@type": "Organization",
+            name: "The Gaudium School, Hyderabad",
+          },
+          address: {
+            "@type": "PostalAddress",
+            addressLocality: "Hyderabad",
+            addressRegion: "Telangana",
+            addressCountry: "India",
+          },
+          sameAs: [
+            "https://github.com/Samuel-Thomas-Sion",
+            "https://www.chess.com/member/Codex-ss",
+            "https://lichess.org/@/Sion_Thomas",
+          ],
         }),
       },
     ],

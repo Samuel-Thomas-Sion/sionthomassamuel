@@ -17,10 +17,12 @@ export function Effects() {
     let lastSpatial: HTMLElement | null = null;
     let lastMagnetic: HTMLElement | null = null;
     const animatedNodes = document.querySelectorAll<HTMLElement>('.grade-explorer, .milestone-flow');
-    const visibility = new IntersectionObserver(entries => entries.forEach(entry => {
-      (entry.target as HTMLElement).dataset['visible'] = String(entry.isIntersecting);
-    }));
-    animatedNodes.forEach(node => visibility.observe(node));
+    const visibility = typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver(entries => entries.forEach(entry => {
+        (entry.target as HTMLElement).dataset['visible'] = String(entry.isIntersecting);
+      }))
+      : null;
+    animatedNodes.forEach(node => visibility?.observe(node));
     const hidden = () => document.documentElement.dataset['tabHidden'] = String(document.hidden);
     hidden();
     document.addEventListener('visibilitychange', hidden);
@@ -97,8 +99,9 @@ export function Effects() {
     return () => {
       cancelAnimationFrame(raf);
       cancelAnimationFrame(pointerFrame);
-      visibility.disconnect();
+      visibility?.disconnect();
       document.removeEventListener('visibilitychange', hidden);
+      delete document.documentElement.dataset['tabHidden'];
       lastSpatial?.style.removeProperty('--rx');
       lastSpatial?.style.removeProperty('--ry');
       if (lastMagnetic) lastMagnetic.style.transform = '';

@@ -82,7 +82,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Sion Thomas Samuel — Student Developer, Chess Player & AI Researcher" },
-      { name: "description", content: "Portfolio of Sion Thomas Samuel — student developer, hackathon winner, and chess player building AI, full-stack web apps, and research projects." },
+      {
+        name: "description",
+        content:
+          "Portfolio of Sion Thomas Samuel — student developer, HridhAi Hackathon 2026 winner, Olympiad medalist, and competitive chess player from Hyderabad, India.",
+      },
       { name: "author", content: "Sion Thomas Samuel" },
       { name: "theme-color", content: "#030307" },
       { property: "og:type", content: "website" },
@@ -110,11 +114,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="bg-background">
+    <html lang="en" className="bg-background" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
-      <body>
+      <body suppressHydrationWarning>
         {children}
         <Scripts />
       </body>
