@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.55 -1.65 3.14 3.30" fill="none">
+  <defs>
+    <linearGradient id="sts-gold" x1="-1.4" y1="-1.5" x2="0.6" y2="1.5" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F7E7C4" />
+      <stop offset="48%" stop-color="#E5C17B" />
+      <stop offset="100%" stop-color="#C29538" />
+    </linearGradient>
+    <linearGradient id="sts-platinum" x1="0.2" y1="-1.1" x2="1.45" y2="1.1" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="55%" stop-color="#EAEAF0" />
+      <stop offset="100%" stop-color="#BFC6CE" />
+    </linearGradient>
+  </defs>
+  <path
+    fill="url(#sts-gold)"
+    fill-rule="evenodd"
+    d="M -1.38043 -1.08696 L -0.16304 -1.08696 L -0.16304 -1.13043 L -0.55435 -1.13043 L -0.55435 -1.5 L 0.59783 -1.5 L 0.59783 -1.13043 L 0.20652 -1.13043 L 0.20652 1.5 L -0.16304 1.5 L -0.16304 1.08696 L -1.38043 1.08696 L -1.38043 0.67391 L -0.48913 0.67391 L -0.48913 0.15217 L -1.38043 0.15217 Z M -0.94565 -0.67391 L -0.94565 -0.28261 L -0.16304 -0.28261 L -0.16304 -0.67391 Z"
+  />
+  <path
+    fill="url(#sts-platinum)"
+    d="M 1.42391 1.08696 L 0.20652 1.08696 L 0.20652 0.67391 L 0.98913 0.67391 L 0.98913 0.15217 L 0.20652 0.15217 L 0.20652 -1.08696 L 1.42391 -1.08696 L 1.42391 -0.67391 L 0.53261 -0.67391 L 0.53261 -0.28261 L 1.42391 -0.28261 Z"
+  />
+</svg>

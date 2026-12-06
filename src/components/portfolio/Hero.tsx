@@ -1,94 +1,139 @@
-import { ArrowDown, ArrowUpRight } from "lucide-react";
-import { featured, heroStats, profile } from "@/data/portfolio";
+import { ArrowDown } from "lucide-react";
+import { heroStats, profile } from "@/data/portfolio";
 import { BrandMark } from "@/components/branding/BrandMark";
-import { Surface } from "@/components/experience/Surface";
-import { branding } from "@/data/branding";
-import { Reveal, Typewriter, toneStyle, toneVar } from "./shared";
+import { Reveal, Typewriter } from "./shared";
 
 export function Hero() {
   const [first, ...rest] = profile.name.split(" ");
   return (
-    <section id="home" aria-labelledby="home-h" className="relative overflow-hidden px-5 pb-20 pt-28 sm:px-8 lg:px-16 lg:pt-20">
-      <div className="relative z-10 mx-auto max-w-6xl">
-        <div className="hero-grid grid items-center gap-5 xl:grid-cols-[1.1fr_1fr]">
-          <div className="min-w-0">
-            <BrandMark decorative className="mb-7 w-14 xl:hidden" />
-            <Reveal>
-              <p className="mb-8 inline-flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
-                <span className="size-1.5 rounded-full bg-primary pulse-dot" />
-                Student · {profile.school}
-              </p>
-            </Reveal>
-            <Reveal delay={80}>
-              <h1 id="home-h" tabIndex={-1} aria-label={profile.name} className="font-display text-5xl font-bold uppercase leading-[0.98] tracking-normal sm:text-7xl lg:text-6xl xl:text-6xl 2xl:text-7xl">
-                {[first, rest[0], rest.slice(1).join(" ")].map((word, wi) => (
-                  <span key={wi} aria-hidden className={`block ${wi === 1 ? "text-stroke" : ""}`}>
-                    {wi === 2 ? (
-                      <span className="letter shine-text" style={{ animationDelay: "650ms" }}>{word}</span>
-                    ) : (
-                      (word ?? "").split("").map((ch, ci) => (
-                        <span key={ci} className="letter" style={{ animationDelay: `${wi * 180 + ci * 45}ms` }}>{ch}</span>
-                      ))
-                    )}
-                  </span>
-                ))}
-              </h1>
-            </Reveal>
-            <Reveal delay={160}>
-              <p className="mt-8 max-w-xl font-display text-[clamp(1.15rem,2vw,1.5rem)] font-medium leading-snug"><Typewriter text={profile.statement} speed={28} delay={900} /></p>
-              <p className="mt-4 max-w-xl font-light leading-relaxed text-muted-foreground">{profile.description}</p>
-            </Reveal>
-            <Reveal delay={220}>
-              <ul className="mt-7 flex flex-wrap gap-2" aria-label="Areas of focus">
-                {profile.identities.map((t) => (
-                  <li key={t} className="cursor-default rounded-full border border-border bg-surface/60 px-3 py-1.5 text-xs text-muted-foreground transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/60 hover:text-foreground">{t}</li>
-                ))}
-              </ul>
-            </Reveal>
-            <Reveal delay={280}>
-              <div className="mt-9 flex flex-wrap gap-3">
-                <a href="#about" className="ripple magnetic group inline-flex min-h-12 items-center gap-2 rounded-md bg-primary px-6 font-medium text-primary-foreground transition-transform hover:-translate-y-0.5">
-                  <span className="btn-shine" aria-hidden />Explore My Work <ArrowDown className="size-4 transition-transform group-hover:translate-y-1" />
-                </a>
-                <a href="#achievements" className="ripple magnetic inline-flex min-h-12 items-center gap-2 rounded-md border border-border bg-surface/60 px-6 font-medium transition-all hover:-translate-y-0.5 hover:border-primary/50">
-                  View Achievements
-                </a>
-              </div>
-            </Reveal>
-          </div>
-          <div className="hero-3d"><Surface mode="monogram" /><p className="text-center font-mono text-[10px] text-primary">{branding.tagline}</p></div>
+    <section
+      id="home"
+      aria-labelledby="home-h"
+      className="relative flex min-h-[min(100svh,940px)] scroll-mt-0 flex-col justify-center overflow-hidden px-[var(--gutter-x)] pb-[clamp(3.5rem,7vh,6.5rem)] pt-[clamp(6.5rem,11vh,9.5rem)]"
+    >
+      <div className="hero-spotlight pointer-events-none absolute inset-0 z-0" aria-hidden="true" />
+      <div className="relative z-10 mx-auto w-full max-w-[var(--container-max)]">
+        <div className="max-w-[min(100%,56rem)]">
+          <BrandMark decorative className="mb-6 w-[clamp(2.5rem,3.5vw,3.25rem)]" />
+          <Reveal>
+            <p className="mb-5 inline-flex items-center gap-3 font-mono text-[clamp(0.65rem,0.9vw,0.75rem)] uppercase tracking-[0.26em] text-muted-foreground">
+              <span className="font-semibold text-primary">01</span>
+              <span className="h-px w-8 bg-primary/50" aria-hidden="true" />
+              Student · {profile.school}
+            </p>
+          </Reveal>
+
+          <Reveal delay={80}>
+            <h1
+              id="home-h"
+              tabIndex={-1}
+              aria-label={profile.name}
+              className="font-serif text-[clamp(2.85rem,7.8vw,6.75rem)] font-semibold leading-[0.94] tracking-[-0.02em] text-foreground"
+            >
+              <span className="sr-only">{profile.name}</span>
+              {[first, rest[0], rest.slice(1).join(" ")].map((word, wi) => (
+                <span key={wi} aria-hidden="true" className={`block ${wi === 1 ? "italic text-stroke" : ""}`}>
+                  {wi === 2 ? (
+                    <span
+                      aria-hidden="true"
+                      className="letter shine-text"
+                      data-char={word}
+                      style={{ animationDelay: "620ms" }}
+                    />
+                  ) : (
+                    (word ?? "").split("").map((ch, ci) => (
+                      <span
+                        key={ci}
+                        aria-hidden="true"
+                        className="letter"
+                        data-char={ch}
+                        style={{ animationDelay: `${wi * 170 + ci * 42}ms` }}
+                      />
+                    ))
+                  )}
+                </span>
+              ))}
+            </h1>
+          </Reveal>
+
+          <Reveal delay={140}>
+            <div className="gold-hairline mt-[clamp(1.5rem,3vw,2.25rem)] h-px w-full max-w-md" aria-hidden="true" />
+          </Reveal>
+
+          <Reveal delay={180}>
+            <p className="mt-[clamp(1.25rem,2.4vw,1.75rem)] max-w-2xl font-sans text-[clamp(1.05rem,1.65vw,1.35rem)] font-medium leading-snug text-foreground">
+              <Typewriter text={profile.statement} speed={26} delay={850} />
+            </p>
+            <p className="mt-3.5 max-w-2xl text-[clamp(0.92rem,1.15vw,1.08rem)] font-light leading-relaxed text-muted-foreground">
+              {profile.description}
+            </p>
+          </Reveal>
+
+          <Reveal delay={230}>
+            <ul
+              className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[clamp(0.65rem,0.85vw,0.72rem)] uppercase tracking-[0.18em] text-muted-foreground"
+              aria-label="Areas of focus"
+            >
+              {profile.identities.map((t, idx) => (
+                <li key={t} className="inline-flex items-center gap-4">
+                  {idx > 0 && (
+                    <span className="text-primary/50" aria-hidden="true">
+                      ·
+                    </span>
+                  )}
+                  <span className="transition-colors duration-300 hover:text-primary">{t}</span>
+                </li>
+              ))}
+            </ul>
+          </Reveal>
+
+          <Reveal delay={290}>
+            <div className="mt-[clamp(1.75rem,3.2vw,2.5rem)] flex flex-wrap items-center gap-3.5 sm:gap-4">
+              <a
+                href="#about"
+                className="btn-gold-primary ripple magnetic group inline-flex min-h-12 items-center gap-2.5 whitespace-nowrap rounded-full px-[clamp(1.4rem,2.4vw,1.85rem)] text-sm font-semibold"
+              >
+                <span className="btn-shine" aria-hidden />
+                Explore My Work
+                <ArrowDown className="size-4 transition-transform duration-300 group-hover:translate-y-0.5" />
+              </a>
+              <a
+                href="#achievements"
+                className="btn-gold-glass ripple magnetic inline-flex min-h-12 items-center gap-2 whitespace-nowrap rounded-full px-[clamp(1.4rem,2.4vw,1.85rem)] text-sm font-medium"
+              >
+                View Achievements
+              </a>
+            </div>
+          </Reveal>
         </div>
 
-        <Reveal>
-          <div className="mt-6 grid grid-cols-2 border-y border-border md:grid-cols-4">
+        <Reveal delay={220}>
+          <div
+            data-tilt-max="3.5"
+            className="glass-card luxury-frame tilt-specular mt-[clamp(2.75rem,5.5vh,5rem)] grid grid-cols-1 overflow-hidden rounded-2xl min-[420px]:grid-cols-2 lg:grid-cols-4"
+          >
             {heroStats.map((s, i) => (
-              <div key={s.label} className={`stat-cell group cursor-default p-5 transition-colors duration-300 hover:bg-surface/60 md:p-7 ${i % 2 === 1 ? "border-l" : ""} ${i >= 2 ? "border-t md:border-t-0" : ""} ${i === 2 ? "md:border-l" : ""} border-border`}>
-                <p className="font-mono text-[clamp(1.8rem,3.6vw,2.75rem)] font-semibold text-foreground transition-colors duration-300 group-hover:text-primary">
-                  <Typewriter text={`${s.prefix ?? ""}${s.value.toLocaleString("en-IN")}${s.suffix}`} speed={110} delay={i * 350} />
+              <div
+                key={s.label}
+                className={`stat-cell group cursor-default p-[clamp(1.15rem,2vw,2rem)] ${
+                  i > 0 ? "border-t min-[420px]:border-t-0" : ""
+                } ${i % 2 === 1 ? "min-[420px]:border-l" : ""} ${
+                  i >= 2 ? "min-[420px]:border-t lg:border-t-0" : ""
+                } ${i === 2 ? "lg:border-l" : ""} border-border`}
+              >
+                <p className="font-serif text-[clamp(2.15rem,3.8vw,3.4rem)] font-semibold leading-none tracking-[-0.02em] tabular-nums text-primary transition-transform duration-500 ease-out group-hover:-translate-y-0.5">
+                  <Typewriter
+                    text={`${s.prefix ?? ""}${s.value.toLocaleString("en-IN")}${s.suffix}`}
+                    speed={105}
+                    delay={i * 320}
+                  />
                 </p>
-                <p className="mt-1 text-sm font-medium">{s.label}</p>
-                <p className="mt-1 text-xs leading-relaxed text-faint">{s.detail}</p>
+                <p className="mt-3 text-sm font-medium text-foreground">{s.label}</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{s.detail}</p>
               </div>
             ))}
           </div>
         </Reveal>
-
-        <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {featured.map((f, i) => (
-            <Reveal key={f.title} delay={i * 70}>
-              <a href={`#${f.target}`} style={toneStyle(f.tone)} className="lift ripple glow-border group flex h-full flex-col justify-between rounded-lg border border-border bg-card/60 p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <span className="font-mono text-[10px] uppercase tracking-widest" style={{ color: toneVar(f.tone) }}>{f.kicker}</span>
-                  <ArrowUpRight className="lift-icon size-4 shrink-0 text-muted-foreground" />
-                </div>
-                <div className="mt-8">
-                  <p className="font-display text-lg font-semibold">{f.title}</p>
-                  <p className="text-sm text-muted-foreground">{f.result}</p>
-                </div>
-              </a>
-            </Reveal>
-          ))}
-        </div>
       </div>
     </section>
   );

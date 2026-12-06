@@ -2,7 +2,77 @@ import clauseGuardImage from '@/assets/clauseguard-workspace.png.asset.json';
 
 export type Tone = "green" | "purple" | "cyan" | "gold" | "orange";
 
+export type ShowcaseLink = {
+  label: string;
+  href: string;
+  variant: "primary" | "secondary";
+};
+
+export type ShowcaseProject = {
+  id: "clauseguard" | "chess-club-software";
+  tabLabel: string;
+  title: string;
+  subtitle: string;
+  badge: string;
+  summary: string;
+  tone: Tone;
+  embedUrl?: string;
+  image?: { url: string; alt: string; width: number; height: number };
+  metrics?: { value: string; label: string }[];
+  features?: { title: string; detail: string }[];
+  links: ShowcaseLink[];
+};
+
 export const aboutShowcase = { title: 'ClauseGuard', image: clauseGuardImage, alt: 'ClauseGuard website showing its contract and scam protection workspace' };
+
+const validShowcaseLinks = (links: ShowcaseLink[]) =>
+  links.filter((link) => link.href.trim() !== "");
+
+export const showcaseProjects: ShowcaseProject[] = [
+  {
+    id: "clauseguard",
+    tabLabel: "ClauseGuard",
+    title: "ClauseGuard",
+    subtitle: "hridhAI Hackathon 2026 — 1st Place",
+    badge: "1st Place · Microsoft & The Garage",
+    summary:
+      "AI fine-print, lease, and cyber scam shield built with a FastAPI + SQLite RAG backend; ₹50,000 winning team prize",
+    tone: "green",
+    embedUrl: "https://tncscan.pages.dev/",
+    links: validShowcaseLinks([
+      { label: "Launch Live App", href: "https://tncscan.pages.dev/", variant: "primary" },
+      { label: "View GitHub", href: "https://github.com/IceyVibes/clauseguard", variant: "secondary" },
+    ]),
+  },
+  {
+    id: "chess-club-software",
+    tabLabel: "Chess.com Club Software",
+    title: "Chess.com Club Software",
+    subtitle: "Independent Build · Community Automation",
+    badge: "18 Clubs Adopted · First 48 Hours",
+    summary:
+      "Custom club management and decoration automation built for Chess.com club admins, adopted by 18 clubs within the first 48 hours of launch.",
+    tone: "orange",
+    metrics: [
+      { value: "18", label: "Club clients signed" },
+      { value: "48h", label: "Initial adoption window" },
+      { value: "2", label: "Core automation suites" },
+    ],
+    features: [
+      {
+        title: "Automated Club Features",
+        detail: "Automatic member counts, shared club calendars, and tournament reminders built to keep active clubs running smoothly.",
+      },
+      {
+        title: "Club Decoration Tooling",
+        detail: "Custom layout templates and visual formatting utilities built to help club organisers publish polished pages quickly.",
+      },
+    ],
+    links: validShowcaseLinks([
+      { label: "View GitHub", href: "https://github.com/Samuel-Thomas-Sion", variant: "secondary" },
+    ]),
+  },
+];
 
 export const profile = {
   name: "Sion Thomas Samuel",
@@ -79,17 +149,13 @@ export const achievements: Achievement[] = [
     points: ["Led a four-member team", "Engineered the complete website backend", "Built a RAG-SQLite knowledge base", "₹50,000 prize awarded to the winning team"],
   },
   {
-    category: "Technology", tone: "green", title: "Chess.com Club Software", org: "Independent project", 
+    category: "Technology", tone: "green", title: "Chess.com Club Software", org: "Independent project",
     result: "18 club clients in 48 hours",
     points: ["Custom club management and decoration software", "Received substantial non-cash benefits", "Paused to prioritise academics"],
   },
   { category: "Academic", tone: "cyan", title: "LogiQuids 2024", org: "LogiQuids", when: "2024", result: "89th of 75,467", points: ["Advanced from a first-round pool of 240,724 students", "Ranked 89th among 75,467 in the final round"] },
   { category: "Academic", tone: "purple", title: "ISOCSEA", org: "International Science Olympiad of Southeast Asia", when: "2024 · 2025", result: "Bronze → Silver", points: ["Bronze Medal in 2024", "Silver Medal in 2025"] },
-  { category: "Academic", tone: "gold", title: "SOF Olympiads", org: "Science Olympiad Foundation", when: "Grades 5–7", result: "Class Topper ×3", points: ["NSO, IEO and ICSO", "Medal of Excellence in each, school level"] },
   { category: "Chess", tone: "orange", title: "Brilliant Trophy Junior", org: "Over-the-board tournament", result: "2× Winner, 1× Runner-up", points: ["Won the tournament twice", "Finished runner-up once"] },
-  { category: "Chess", tone: "orange", title: "Inter-house Chess", org: "School competition", result: "Runner-up", points: ["Runner-up in the inter-house competition"] },
-  { category: "Diplomacy", tone: "purple", title: "TGS Model United Nations", org: "WHO · South Africa", result: "9th of 72 delegates", points: ["Bloc leader", "Resolution drafting and debate"] },
-  { category: "Sports", tone: "cyan", title: "Community Basketball", org: "My Home Vihanga", result: "Championship team", points: ["Member of the championship-winning community team"] },
 ];
 
 export const olympiadTimeline = [
@@ -163,3 +229,56 @@ export const leadership = [
   },
 ];
 
+export type BeyondActivity = {
+  id: string;
+  title: string;
+  subtitle: string;
+  body: string;
+  tone: Tone;
+  icon: "users" | "trophy" | "palette" | "flask" | "landmark";
+  tags?: string[];
+};
+
+export const beyondActivities: BeyondActivity[] = [
+  {
+    id: "diplomathon",
+    title: "Diplomathon",
+    subtitle: "2 multi-school conferences",
+    body: "Took part in two multi-school Diplomathon conferences, building experience in negotiation and diplomacy.",
+    tone: "purple",
+    icon: "users",
+    tags: ["Negotiation", "Diplomacy", "Discussion", "Collaborative problem-solving"],
+  },
+  {
+    id: "basketball",
+    title: "Basketball",
+    subtitle: "My Home Vihanga",
+    body: "Played as a member of the championship-winning team in the My Home Vihanga community-level competition.",
+    tone: "orange",
+    icon: "trophy",
+  },
+  {
+    id: "graphic-design",
+    title: "Graphic Design Contest",
+    subtitle: "The Gaudium School · 2nd Place",
+    body: "Part of the team that won second place in The Gaudium School's graphic design contest.",
+    tone: "gold",
+    icon: "palette",
+  },
+  {
+    id: "tgs-kautuka",
+    title: "TGS Kautuka",
+    subtitle: "Science Exhibition",
+    body: "Participated in TGS Kautuka, a science exhibition, and explained the principle of capillary action.",
+    tone: "cyan",
+    icon: "flask",
+  },
+  {
+    id: "youth-parliament",
+    title: "Youth Parliament",
+    subtitle: "School Competition · Selected via Teacher Interviews",
+    body: "Selected through interviews by teachers and participated in the school's Youth Parliament competition.",
+    tone: "green",
+    icon: "landmark",
+  },
+];

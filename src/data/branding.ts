@@ -7,7 +7,10 @@ export type LogoFinish = 'colour' | 'mono' | 'green' | 'grey';
 export const branding = {
   name: profile.name.toUpperCase(),
   tagline: 'BUILD • COMPETE • LEAD',
-  logo: officialLogo,
+  logo: {
+    ...officialLogo,
+    url: '/sion-official-logo.svg',
+  },
   defaultConcept: 'A' as ConceptId,
   concepts: [
     { id: 'A' as const, name: 'The Signature', category: 'Interconnected STS monogram', rationale: 'Two folded S forms share a central T. One connected silhouette, built for a life across disciplines.', detail: 'Precise. Personal. Versatile.', accent: 'green' },

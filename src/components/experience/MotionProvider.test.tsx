@@ -1,22 +1,57 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MotionProvider, usePortfolioMotion } from './MotionProvider';
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
-function Probe() { const motion = usePortfolioMotion(); return <output>{motion.paused ? 'paused' : motion.reduced ? 'reduced' : 'moving'}</output>; }
-describe('visitor motion controls', () => {
-  it('pauses and resumes the shared animation state', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
-    render(<MotionProvider><Probe /></MotionProvider>);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+});
+
+function Probe() {
+  const motion = usePortfolioMotion();
+  return <output>{motion.paused ? 'paused' : motion.reduced ? 'reduced' : 'moving'}</output>;
+}
+
+describe('MotionProvider', () => {
+  it('automatically pauses on hidden tab without rendering floating pause/restart buttons', () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    render(
+      <MotionProvider>
+        <Probe />
+      </MotionProvider>,
+    );
     expect(screen.getByRole('status')).toHaveTextContent('moving');
-    fireEvent.click(screen.getByRole('button', { name: 'Pause animations' }));
+    expect(screen.queryByRole('button', { name: /pause|resume|restart/i })).not.toBeInTheDocument();
+
+    act(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
     expect(screen.getByRole('status')).toHaveTextContent('paused');
-    fireEvent.click(screen.getByRole('button', { name: 'Resume animations' }));
+
+    act(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
     expect(screen.getByRole('status')).toHaveTextContent('moving');
   });
+
   it('honors the device reduced-motion preference', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
-    render(<MotionProvider><Probe /></MotionProvider>);
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    render(
+      <MotionProvider>
+        <Probe />
+      </MotionProvider>,
+    );
     expect(screen.getByRole('status')).toHaveTextContent('reduced');
   });
 });

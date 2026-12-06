@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Surface } from "@/components/experience/Surface";
 import { MotionProvider } from "@/components/experience/MotionProvider";
 import { Navigation } from "@/components/portfolio/Navigation";
@@ -64,19 +64,32 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const [entered, setEntered] = useState(false);
+
+  useEffect(() => {
+    if (!entered) return;
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    window.scrollTo(0, 0);
+  }, [entered]);
+
   return (
     <div className="relative min-h-screen overflow-x-clip">
       <Preloader onComplete={() => setEntered(true)} />
       <div data-portfolio-content inert={!entered} aria-hidden={!entered}>
       <MotionProvider entered={entered}>
-      <div className="atmosphere" aria-hidden><Surface mode="terrain" /></div>
+      <div className="atmosphere" aria-hidden>
+        <div className="ambient-gold" />
+        <div className="ambient-bronze" />
+        <Surface mode="terrain" />
+        <div className="noise" />
+      </div>
       <a href="#about" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground">
         Skip to content
       </a>
       <Effects />
       <Navigation />
       <SocialDock />
-      <main className="relative z-10 lg:pl-[272px]">
+      <main className="relative z-10">
         <Hero />
         <Marquee />
         <About />

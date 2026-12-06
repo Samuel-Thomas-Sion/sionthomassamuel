@@ -81,4 +81,12 @@ describe('Initial portfolio loading', () => {
     act(() => { vi.advanceTimersByTime(1); });
     expect(screen.queryByRole('status')).toBeNull();
   });
+
+  it('snaps scroll back to page 01 (top) after the loading sequence completes', () => {
+    const scrollSpy = vi.spyOn(window, 'scrollTo');
+    render(<Preloader />);
+    fireEvent.click(screen.getByRole('button', { name: 'Skip to site' }));
+    act(() => { vi.advanceTimersByTime(450); });
+    expect(scrollSpy).toHaveBeenCalledWith(0, 0);
+  });
 });

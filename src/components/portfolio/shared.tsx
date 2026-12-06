@@ -65,25 +65,38 @@ export function CountUp({ value, prefix = "", suffix = "" }: { value: number; pr
   );
 }
 
-export function SectionHeading({ id, index, eyebrow, title, intro, tone = "green" }: { id: string; index: string; eyebrow: string; title: ReactNode; intro?: string; tone?: Tone }) {
+export function SectionHeading({ id, index, eyebrow, title, intro }: { id: string; index: string; eyebrow: string; title: ReactNode; intro?: string; tone?: Tone }) {
   return (
-    <Reveal className="section-heading mb-12 md:mb-16">
-      <div className="mb-5 flex items-center gap-4 font-mono text-xs uppercase tracking-[0.25em] text-muted-foreground">
-        <span style={{ color: toneVar(tone) }}>{index}</span>
-        <span className="heading-line h-px w-10 bg-border" aria-hidden />
+    <Reveal className="section-heading mb-[var(--heading-mb)]">
+      <div className="mb-5 flex items-center gap-4 font-mono text-[clamp(0.65rem,0.85vw,0.72rem)] uppercase tracking-[0.26em] text-muted-foreground">
+        <span className="font-semibold text-primary">{index}</span>
+        <span className="heading-line h-px w-10 bg-primary/40" aria-hidden />
         <span>{eyebrow}</span>
         <BrandMark decorative className="ml-auto w-5 shrink-0 opacity-70" />
       </div>
-      <h2 id={`${id}-h`} className="max-w-3xl text-[clamp(2.1rem,4.6vw,3.75rem)] font-bold leading-[1.02]">{title}</h2>
-      {intro && <p className="mt-5 max-w-2xl text-lg font-light leading-relaxed text-muted-foreground">{intro}</p>}
+      <h2
+        id={`${id}-h`}
+        className="max-w-4xl font-serif text-[clamp(2rem,4.4vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-foreground [text-wrap:balance]"
+      >
+        {title}
+      </h2>
+      {intro && (
+        <p className="mt-4 max-w-2xl text-[clamp(0.95rem,1.2vw,1.15rem)] font-light leading-relaxed text-muted-foreground">
+          {intro}
+        </p>
+      )}
     </Reveal>
   );
 }
 
 export function Section({ id, children, className = "" }: { id: string; children: ReactNode; className?: string }) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className={`relative scroll-mt-4 border-t border-border/60 px-5 py-24 sm:px-8 md:py-32 lg:px-16 ${className}`}>
-      <div className="mx-auto max-w-6xl">{children}</div>
+    <section
+      id={id}
+      aria-labelledby={`${id}-h`}
+      className={`relative scroll-mt-24 border-t border-white/[0.06] px-[var(--gutter-x)] py-[var(--section-py)] ${className}`}
+    >
+      <div className="mx-auto w-full max-w-[var(--container-max)]">{children}</div>
     </section>
   );
 }
@@ -91,8 +104,8 @@ export function Section({ id, children, className = "" }: { id: string; children
 export function Pill({ children, tone }: { children: ReactNode; tone?: Tone }) {
   return (
     <span
-      className="inline-flex items-center gap-2 rounded-full border border-border bg-surface/70 px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground"
-      style={tone ? { color: toneVar(tone), borderColor: `color-mix(in oklab, ${toneVar(tone)} 30%, var(--border))` } : undefined}
+      className="inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-surface/70 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground"
+      style={tone ? { color: toneVar(tone), borderColor: `color-mix(in oklab, ${toneVar(tone)} 32%, rgba(255,255,255,0.08))` } : undefined}
     >
       {children}
     </span>

@@ -1,0 +1,247 @@
+import { useState, type KeyboardEvent } from "react";
+import { ArrowUpRight, ExternalLink, Maximize2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { showcaseProjects, type ShowcaseProject } from "@/data/portfolio";
+
+function ChessClubVisual({ project }: { project: ShowcaseProject }) {
+  return (
+    <div className="relative overflow-hidden rounded-xl border border-white/[0.08] bg-[#0a0a0d]/90 p-5 sm:p-7">
+      <div
+        className="pointer-events-none absolute -right-10 -top-10 grid size-44 grid-cols-4 opacity-[0.06]"
+        aria-hidden="true"
+      >
+        {Array.from({ length: 16 }).map((_, idx) => {
+          const filled = (Math.floor(idx / 4) + idx) % 2 === 0;
+          return <span key={idx} className={filled ? "bg-primary" : "bg-transparent"} />;
+        })}
+      </div>
+
+      <div className="relative grid gap-6">
+        {project.metrics && project.metrics.length > 0 && (
+          <div className="grid grid-cols-1 divide-y divide-white/[0.08] overflow-hidden rounded-xl border border-white/[0.08] bg-[#121216]/75 min-[420px]:grid-cols-3 min-[420px]:divide-x min-[420px]:divide-y-0">
+            {project.metrics.map((metric, idx) => (
+              <div key={metric.label} className="stat-cell px-3 py-4 sm:px-5 sm:py-5">
+                <p
+                  className={`font-serif text-3xl font-semibold leading-none tabular-nums sm:text-4xl ${
+                    idx === 0 ? "text-primary" : "text-foreground"
+                  }`}
+                >
+                  {metric.value}
+                </p>
+                <p className="mt-2 text-xs leading-snug text-muted-foreground">{metric.label}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {project.features && project.features.length > 0 && (
+          <div className="grid gap-5 sm:grid-cols-2">
+            {project.features.map((feature, idx) => (
+              <div key={feature.title} className="border-t border-white/[0.08] pt-4">
+                <p className="font-mono text-[11px] text-primary">0{idx + 1}</p>
+                <h4 className="mt-1.5 font-sans text-sm font-semibold text-foreground">{feature.title}</h4>
+                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{feature.detail}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <p className="border-t border-white/[0.08] pt-4 font-mono text-[11px] text-faint">
+          Independent release · Paused to prioritise academics
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function ProjectShowcase() {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const activeProject = showcaseProjects[activeIndex] ?? showcaseProjects[0];
+
+  if (!activeProject) return null;
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const count = showcaseProjects.length;
+    const next =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? count - 1
+          : (index + (event.key === "ArrowRight" ? 1 : -1) + count) % count;
+    setActiveIndex(next);
+    const nextProject = showcaseProjects[next];
+    if (nextProject) {
+      document.getElementById(`showcase-tab-${nextProject.id}`)?.focus();
+    }
+  };
+
+  return (
+    <div data-tilt-max="3" className="about-showcase showcase-panel luxury-frame tilt-specular rounded-2xl p-5 sm:p-7">
+      <div className="flex flex-col gap-4 border-b border-white/[0.08] pb-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-primary">Featured Work</p>
+        </div>
+
+        <div
+          role="tablist"
+          aria-label="Flagship builds"
+          className="relative grid w-full grid-cols-2 items-center rounded-full border border-white/[0.08] bg-[#070709]/85 p-1 sm:w-auto sm:min-w-[clamp(280px,28vw,380px)]"
+        >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-gradient-to-b from-[#E5C17B]/20 to-[#D4AF37]/10 ring-1 ring-[#E5C17B]/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_6px_18px_-6px_rgba(212,175,55,0.35)] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+            style={{ transform: `translateX(${activeIndex * 100}%)` }}
+          />
+          {showcaseProjects.map((project, index) => {
+            const selected = index === activeIndex;
+            return (
+              <button
+                key={project.id}
+                id={`showcase-tab-${project.id}`}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                aria-controls={`showcase-panel-${project.id}`}
+                tabIndex={selected ? 0 : -1}
+                onClick={() => setActiveIndex(index)}
+                onKeyDown={(event) => handleKeyDown(event, index)}
+                className={`relative z-10 min-h-9 min-w-0 truncate whitespace-nowrap rounded-full px-2.5 py-2 text-center text-[11px] font-medium transition-colors duration-300 sm:px-4 sm:text-xs ${
+                  selected ? "text-primary" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {project.tabLabel}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div
+        id={`showcase-panel-${activeProject.id}`}
+        role="tabpanel"
+        aria-labelledby={`showcase-tab-${activeProject.id}`}
+        key={activeProject.id}
+        className="showcase-fade relative pt-6"
+      >
+        <span className="flash-sweep" aria-hidden="true" />
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <span className="inline-block rounded-full border border-primary/30 bg-primary/10 px-3 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-primary">
+              {activeProject.badge}
+            </span>
+            <h3 className="mt-3 font-serif text-2xl font-semibold tracking-[-0.015em] text-foreground sm:text-3xl">
+              {activeProject.title}
+            </h3>
+            <p className="mt-1 font-mono text-xs text-faint">{activeProject.subtitle}</p>
+          </div>
+
+          {(activeProject.embedUrl || activeProject.image) && (
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label={`Expand ${activeProject.title} preview`}
+                  title="Expand preview"
+                  className="btn-champagne shrink-0 rounded-full border-white/[0.1] bg-surface/80 hover:text-primary"
+                >
+                  <Maximize2 className="size-4" />
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="showcase-dialog">
+                <DialogTitle>{activeProject.title}</DialogTitle>
+                {activeProject.embedUrl ? (
+                  <iframe
+                    src={activeProject.embedUrl}
+                    title={`${activeProject.title} expanded live preview`}
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+                    className="h-[76vh] w-full rounded-xl border border-border bg-background"
+                  />
+                ) : (
+                  activeProject.image && (
+                    <img
+                      src={activeProject.image.url}
+                      alt={activeProject.image.alt}
+                      width={activeProject.image.width}
+                      height={activeProject.image.height}
+                      referrerPolicy="no-referrer"
+                      className="w-full"
+                    />
+                  )
+                )}
+              </DialogContent>
+            </Dialog>
+          )}
+        </div>
+
+        {activeProject.embedUrl ? (
+          <div className="rounded-xl bg-gradient-to-b from-[#E5C17B]/25 via-white/[0.08] to-white/[0.02] p-[1px] shadow-[0_20px_44px_-22px_rgba(0,0,0,0.85)]">
+            <div className="overflow-hidden rounded-[11px] bg-background">
+              <iframe
+                src={activeProject.embedUrl}
+                title={`${activeProject.title} live preview`}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+                className="block h-[clamp(290px,46vh,560px)] w-full border-0 bg-background"
+              />
+            </div>
+          </div>
+        ) : activeProject.image ? (
+          <figure className="rounded-xl bg-gradient-to-b from-[#E5C17B]/25 via-white/[0.08] to-white/[0.02] p-[1px]">
+            <div className="overflow-hidden rounded-[11px] bg-background">
+              <img
+                src={activeProject.image.url}
+                alt={activeProject.image.alt}
+                loading="lazy"
+                width={activeProject.image.width}
+                height={activeProject.image.height}
+                referrerPolicy="no-referrer"
+                className="block h-auto w-full"
+              />
+            </div>
+          </figure>
+        ) : (
+          <ChessClubVisual project={activeProject} />
+        )}
+
+        <p className="mt-5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          {activeProject.summary}
+        </p>
+
+        {activeProject.links.length > 0 && (
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            {activeProject.links.map((link) => {
+              const isPrimary = link.variant === "primary";
+              return (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={
+                    isPrimary
+                      ? "btn-gold-primary inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-semibold"
+                      : "btn-gold-glass inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-medium"
+                  }
+                >
+                  <span>{link.label}</span>
+                  {isPrimary ? (
+                    <ExternalLink className="size-3.5" aria-hidden="true" />
+                  ) : (
+                    <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                  )}
+                </a>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
