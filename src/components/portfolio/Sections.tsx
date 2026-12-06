@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Surface } from '@/components/experience/Surface';
 import { Maximize2, Plus, Trophy, Users } from "lucide-react";
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -154,6 +155,7 @@ function GradeExplorer() {
   const c = toneVar(g.tone);
   return (
     <div className="grade-explorer">
+      <Surface mode="medals" focus={active} />
       <div role="tablist" aria-label="Olympiads by grade" className="grade-stage grid grid-cols-3 gap-3 sm:gap-6">
         {olympiadGrades.map((x, i) => {
           const on = i === active;
@@ -259,8 +261,8 @@ export function Chess() {
         ))}
       </div>
 
-      <div className="mt-14 grid items-center gap-12 lg:grid-cols-[280px_1fr]">
-        <Reveal className="mx-auto w-full max-w-[280px]"><Board /></Reveal>
+      <div className="mt-14 grid items-center gap-12 lg:grid-cols-[320px_1fr]">
+        <Reveal className="mx-auto w-full max-w-[320px]"><Surface mode="king" fallback={<Board />} /></Reveal>
         <Reveal delay={100}>
           <h3 className="mb-5 font-mono text-[11px] uppercase tracking-[0.25em] text-faint">Tournament results</h3>
           <ul className="divide-y divide-border border-y border-border">

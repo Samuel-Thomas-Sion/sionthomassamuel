@@ -398,3 +398,10 @@ html[data-tab-hidden='true'] .portfolio-motion * { animation-play-state: paused;
 @media (max-height: 550px) { .intro-gyroscope { width: 210px; height: 190px; } .gimbal { width: 180px; height: 180px; } .gimbal-two { width: 150px; height: 150px; } .gimbal-three { width: 200px; height: 200px; } .intro-logo-depth { width: 95px; height: 100px; } .preloader-content { padding-block: 10px; } .preloader-name { font-size: 14px; } .intro-stage { margin-top: 12px; } .intro-bottom { bottom: 12px; } .intro-coordinate { top: 12px; } }
 @media (max-width: 767px) { .hero-3d { position: absolute; right: -10px; top: 10px; width: 150px; margin-top: 0; } .hero-3d > p { display: none; } .monogram-surface, .monogram-fallback { height: 205px; } .monogram-controls { bottom: 0; right: 5px; } .monogram-fallback .official-brand-mark { width: 90px; } .hero-grid { min-height: 0; } }
 @media (max-width: 767px) { .hero-grid > div:first-child > .reveal:first-of-type { padding-right: 130px; } .hero-grid > div:first-child > .reveal:first-of-type > p { font-size: 9px; letter-spacing: 0; line-height: 1.6; max-width: 180px; } }
+
+/* 3D artifacts */
+.artifact-surface { position: relative; width: 100%; touch-action: pan-y; cursor: grab; }
+.artifact-surface:active { cursor: grabbing; }
+.artifact-king { height: 380px; }
+.artifact-medals { height: 260px; margin-bottom: 1.5rem; }
+@media (max-width: 767px) { .artifact-king { height: 300px; } .artifact-medals { height: 190px; } }

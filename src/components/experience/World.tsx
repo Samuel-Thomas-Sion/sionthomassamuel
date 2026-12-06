@@ -99,8 +99,17 @@ function Terrain({ input, reduce }: { input: React.RefObject<Input>; reduce: boo
   const target = useMemo(() => new THREE.Vector2(), []);
   const uniforms = useMemo(() => ({ uTime: { value: 0 }, uPointer: { value: new THREE.Vector2(0, -5) }, uShock: { value: new THREE.Vector3(0, 0, -100) }, uGreen: { value: tokenColor('--green') }, uCyan: { value: tokenColor('--cyan') } }), []);
   useEffect(() => { camera.lookAt(0, 0, -13); }, [camera]);
+  const look = useMemo(() => new THREE.Vector3(), []);
   useFrame((_, delta) => {
     if (!material.current || reduce) return;
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const progress = window.scrollY / max;
+    const k = 1 - Math.exp(-Math.min(delta, .05) * 3);
+    camera.position.y += (10 - progress * 6.5 - camera.position.y) * k;
+    camera.position.z += (18 - progress * 10 - camera.position.z) * k;
+    camera.position.x += (Math.sin(progress * Math.PI * 2) * 4 - camera.position.x) * k;
+    camera.lookAt(look.set(Math.sin(progress * Math.PI * 2) * 2, -progress * 2, -13 - progress * 6));
+    camera.rotation.z += Math.sin(progress * Math.PI * 3) * .04;
     time.current += Math.min(delta, .05);
     uniforms.uTime.value = time.current;
     uniforms.uPointer.value.lerp(target.set(input.current.x * 20, -input.current.y * 15), 1 - Math.exp(-Math.min(delta, .05) * 4));
@@ -164,7 +173,86 @@ function Monogram({ input, reduce, paused, root }: { input: React.RefObject<Inpu
   </>;
 }
 
-export default function World({ mode }: { mode: 'terrain' | 'monogram' }) {
+
+const labels: Record<Exclude<Mode, 'terrain'>, string> = { monogram: 'Interactive three-dimensional Sion monogram', king: 'Interactive three-dimensional chess king, drag to spin', medals: 'Three-dimensional Olympiad medals for the selected grade' };
+export type Mode = 'terrain' | 'monogram' | 'king' | 'medals';
+
+function King({ input, paused, colors }: { input: React.RefObject<Input>; paused: boolean; colors: Record<'green' | 'silver' | 'cyan' | 'orange', THREE.Color> }) {
+  const group = useRef<THREE.Group>(null);
+  const glint = useRef<THREE.PointLight>(null);
+  const time = useRef(0);
+  const profile = useMemo(() => [[0, -1.9], [1.05, -1.9], [1.05, -1.7], [.85, -1.6], [.82, -1.45], [.55, -1.3], [.42, -.4], [.36, .5], [.62, .62], [.62, .74], [.38, .82], [.5, 1.25], [.58, 1.45], [.3, 1.55], [0, 1.58]].map(([x, y]) => new THREE.Vector2(x ?? 0, y ?? 0)), []);
+  useFrame((_, delta) => {
+    if (!group.current || paused) return;
+    const dt = Math.min(delta, .05);
+    time.current += dt;
+    if (!input.current.dragging) {
+      input.current.yaw += input.current.velocity * dt + dt * .35;
+      input.current.velocity *= Math.exp(-dt * 3);
+      input.current.pitch = damp(input.current.pitch, -input.current.y * .2, dt, 2);
+    }
+    group.current.rotation.y = damp(group.current.rotation.y, input.current.yaw, dt, 6);
+    group.current.rotation.x = damp(group.current.rotation.x, input.current.pitch, dt, 4);
+    group.current.position.y = Math.sin(time.current * .8) * .08;
+    if (glint.current) glint.current.position.set(Math.cos(time.current * 1.3) * 3, 1.5, Math.sin(time.current * 1.3) * 3);
+  });
+  return <>
+    <ambientLight intensity={.4} />
+    <directionalLight position={[3, 5, 4]} intensity={2.6} />
+    <pointLight ref={glint} color={colors.orange} intensity={18} distance={8} />
+    <pointLight position={[-3, -1, 2]} color={colors.green} intensity={10} />
+    <group ref={group}>
+      <mesh><latheGeometry args={[profile, 48]} /><meshStandardMaterial color={colors.silver} metalness={.75} roughness={.22} emissive={colors.orange} emissiveIntensity={.05} /></mesh>
+      <mesh><latheGeometry args={[profile, 12]} /><meshBasicMaterial color={colors.orange} wireframe transparent opacity={.18} /></mesh>
+      <mesh position={[0, 1.88, 0]}><boxGeometry args={[.13, .62, .13]} /><meshStandardMaterial color={colors.orange} metalness={.6} roughness={.25} emissive={colors.orange} emissiveIntensity={.45} /></mesh>
+      <mesh position={[0, 1.94, 0]}><boxGeometry args={[.42, .13, .13]} /><meshStandardMaterial color={colors.orange} metalness={.6} roughness={.25} emissive={colors.orange} emissiveIntensity={.45} /></mesh>
+    </group>
+    <group position={[0, -2.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      {Array.from({ length: 64 }, (_, i) => { const x = i % 8, y = Math.floor(i / 8); return <mesh key={i} position={[(x - 3.5) * .55, (y - 3.5) * .55, 0]}><planeGeometry args={[.53, .53]} /><meshBasicMaterial color={(x + y) % 2 ? colors.orange : colors.silver} transparent opacity={(x + y) % 2 ? .1 : .04} /></mesh>; })}
+      <mesh><ringGeometry args={[2.6, 2.63, 96]} /><meshBasicMaterial color={colors.orange} transparent opacity={.5} /></mesh>
+    </group>
+  </>;
+}
+
+function Medals({ input, paused, colors, focus }: { input: React.RefObject<Input>; paused: boolean; colors: Record<'green' | 'silver' | 'cyan' | 'orange', THREE.Color>; focus: number }) {
+  const items = useRef<(THREE.Group | null)[]>([]);
+  const time = useRef(0);
+  const tones = [colors.green, colors.orange, colors.silver];
+  useFrame((_, delta) => {
+    if (paused) return;
+    const dt = Math.min(delta, .05);
+    time.current += dt;
+    if (!input.current.dragging) { input.current.yaw += input.current.velocity * dt; input.current.velocity *= Math.exp(-dt * 3); }
+    items.current.forEach((g, i) => {
+      if (!g) return;
+      const on = i === focus;
+      const s = damp(g.scale.x, on ? 1.25 : .72, dt, 5);
+      g.scale.setScalar(s);
+      g.position.x = damp(g.position.x, (i - focus) * 2.3, dt, 4);
+      g.position.z = damp(g.position.z, on ? .6 : -.8, dt, 4);
+      g.position.y = Math.sin(time.current * 1.1 + i) * .12;
+      g.rotation.y = (on ? input.current.yaw : 0) + time.current * (on ? .9 : .3) + i;
+      g.rotation.x = -input.current.y * .25;
+    });
+  });
+  return <>
+    <ambientLight intensity={.5} />
+    <directionalLight position={[2, 4, 5]} intensity={3} />
+    <pointLight position={[-3, 1, 3]} color={colors.cyan} intensity={14} />
+    <Environment resolution={32}><Lightformer intensity={3} position={[0, 3, 3]} scale={[6, 2, 1]} /></Environment>
+    {tones.map((tone, i) => <group key={i} ref={el => { items.current[i] = el; }} position={[(i - focus) * 2.3, 0, 0]}>
+      <mesh rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[.85, .85, .14, 64]} /><meshStandardMaterial color={tone} metalness={.85} roughness={.2} emissive={tone} emissiveIntensity={i === focus ? .25 : .06} /></mesh>
+      <mesh><torusGeometry args={[.86, .06, 12, 64]} /><meshStandardMaterial color={tone} metalness={.9} roughness={.15} /></mesh>
+      <mesh position={[0, 0, .08]}><torusGeometry args={[.5, .025, 8, 48]} /><meshBasicMaterial color={colors.silver} transparent opacity={.6} /></mesh>
+      <mesh rotation={[1.2, .3, 0]}><torusGeometry args={[1.25, .008, 4, 96]} /><meshBasicMaterial color={tone} transparent opacity={.45} /></mesh>
+      <mesh rotation={[-.6, 1, 0]}><torusGeometry args={[1.4, .006, 4, 96]} /><meshBasicMaterial color={colors.cyan} transparent opacity={.3} /></mesh>
+    </group>)}
+  </>;
+}
+
+export default function World({ mode, focus = 0 }: { mode: Mode; focus?: number }) {
+  const interactive = mode !== 'terrain';
+  const artifactColors = useMemo(() => ({ green: tokenColor('--green'), silver: tokenColor('--identity-silver'), cyan: tokenColor('--cyan'), orange: tokenColor('--orange') }), []);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<Input>({ x: 0, y: 0, yaw: -.22, pitch: .08, velocity: 0, dragging: false, shock: 0, shockX: 0, shockY: 0 });
   const last = useRef({ x: 0, y: 0 });
@@ -181,17 +269,17 @@ export default function World({ mode }: { mode: 'terrain' | 'monogram' }) {
     window.addEventListener('pointerdown', down, { passive: true });
     return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerdown', down); };
   }, [mode, stopped]);
-  return <div ref={root} data-rendering={animated ? 'animated' : 'idle'} className={mode === 'terrain' ? 'terrain-surface' : 'monogram-surface'} role={mode === 'monogram' ? 'group' : undefined} tabIndex={mode === 'monogram' ? 0 : undefined} aria-label={mode === 'monogram' ? 'Interactive three-dimensional Sion monogram' : undefined}
-    onKeyDown={e => { if (mode !== 'monogram' || stopped || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home'].includes(e.key)) return; e.preventDefault(); if (e.key === 'Home') { input.current.yaw = -.22; input.current.pitch = .08; } else { input.current.yaw += e.key === 'ArrowLeft' ? -.25 : e.key === 'ArrowRight' ? .25 : 0; input.current.pitch = THREE.MathUtils.clamp(input.current.pitch + (e.key === 'ArrowUp' ? -.15 : e.key === 'ArrowDown' ? .15 : 0), -.6, .6); } }}
-    onPointerDown={e => { if (mode !== 'monogram' || stopped || (e.target as HTMLElement).closest('button')) return; input.current.dragging = true; last.current = { x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId); }}
-    onPointerMove={e => { if (mode !== 'monogram' || stopped) return; const r = e.currentTarget.getBoundingClientRect(); input.current.x = (e.clientX - r.left) / r.width * 2 - 1; input.current.y = (e.clientY - r.top) / r.height * 2 - 1; if (input.current.dragging) { const dx = e.clientX - last.current.x; input.current.yaw += dx * .012; input.current.pitch = THREE.MathUtils.clamp(input.current.pitch + (e.clientY - last.current.y) * .008, -.6, .6); input.current.velocity = dx * .18; last.current = { x: e.clientX, y: e.clientY }; } }}
+  return <div ref={root} data-rendering={animated ? 'animated' : 'idle'} className={mode === 'terrain' ? 'terrain-surface' : mode === 'monogram' ? 'monogram-surface' : `artifact-surface artifact-${mode}`} role={interactive ? 'group' : undefined} tabIndex={interactive ? 0 : undefined} aria-label={interactive ? labels[mode] : undefined}
+    onKeyDown={e => { if (!interactive || stopped || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home'].includes(e.key)) return; e.preventDefault(); if (e.key === 'Home') { input.current.yaw = -.22; input.current.pitch = .08; } else { input.current.yaw += e.key === 'ArrowLeft' ? -.25 : e.key === 'ArrowRight' ? .25 : 0; input.current.pitch = THREE.MathUtils.clamp(input.current.pitch + (e.key === 'ArrowUp' ? -.15 : e.key === 'ArrowDown' ? .15 : 0), -.6, .6); } }}
+    onPointerDown={e => { if (!interactive || stopped || (e.target as HTMLElement).closest('button')) return; input.current.dragging = true; last.current = { x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId); }}
+    onPointerMove={e => { if (!interactive || stopped) return; const r = e.currentTarget.getBoundingClientRect(); input.current.x = (e.clientX - r.left) / r.width * 2 - 1; input.current.y = (e.clientY - r.top) / r.height * 2 - 1; if (input.current.dragging) { const dx = e.clientX - last.current.x; input.current.yaw += dx * .012; input.current.pitch = THREE.MathUtils.clamp(input.current.pitch + (e.clientY - last.current.y) * .008, -.6, .6); input.current.velocity = dx * .18; last.current = { x: e.clientX, y: e.clientY }; } }}
     onPointerLeave={() => { if (!input.current.dragging) { input.current.x = 0; input.current.y = 0; } }}
     onPointerUp={() => { input.current.dragging = false; }} onPointerCancel={() => { input.current.dragging = false; }}>
-    <Canvas dpr={1.25} frameloop={animated ? 'always' : 'demand'} camera={mode === 'terrain' ? { position: [0, 10, 18], fov: 55 } : { position: [0, 0, 7.8], fov: 43 }} gl={{ alpha: true, antialias: mode === 'monogram', powerPreference: 'low-power' }}>
+    <Canvas dpr={1.25} frameloop={animated ? 'always' : 'demand'} camera={mode === 'terrain' ? { position: [0, 10, 18], fov: 55 } : mode === 'king' ? { position: [0, .6, 7], fov: 40 } : { position: [0, 0, 6.5], fov: 42 }} gl={{ alpha: true, antialias: interactive, powerPreference: 'low-power' }}>
       <Ready root={root} />
       <Quality animated={animated} root={root} />
-      {mode === 'terrain' ? <Terrain input={input} reduce={stopped} /> : <Monogram input={input} reduce={reduce} paused={stopped} root={root} />}
+      {mode === 'terrain' ? <Terrain input={input} reduce={stopped} /> : mode === 'monogram' ? <Monogram input={input} reduce={reduce} paused={stopped} root={root} /> : mode === 'king' ? <King input={input} paused={stopped} colors={artifactColors} /> : <Medals input={input} paused={stopped} colors={artifactColors} focus={focus} />}
     </Canvas>
-    {mode === 'monogram' && <div className="monogram-controls"><Button variant="ghost" size="icon" title="Reset monogram" aria-label="Reset monogram" onClick={() => { input.current.yaw = -.22; input.current.pitch = .08; input.current.velocity = 0; }}><RotateCcw /></Button><Button variant="ghost" size="icon" title={paused ? 'Resume motion' : 'Pause motion'} aria-label={paused ? 'Resume motion' : 'Pause motion'} onClick={() => setPaused(value => !value)}>{paused ? <Play /> : <Pause />}</Button></div>}
+    {interactive && <div className="monogram-controls"><Button variant="ghost" size="icon" title="Reset monogram" aria-label="Reset monogram" onClick={() => { input.current.yaw = -.22; input.current.pitch = .08; input.current.velocity = 0; }}><RotateCcw /></Button><Button variant="ghost" size="icon" title={paused ? 'Resume motion' : 'Pause motion'} aria-label={paused ? 'Resume motion' : 'Pause motion'} onClick={() => setPaused(value => !value)}>{paused ? <Play /> : <Pause />}</Button></div>}
   </div>;
 }

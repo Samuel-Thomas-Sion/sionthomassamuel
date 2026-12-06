@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from '
 import { ClientOnly } from '@tanstack/react-router';
 import { BrandMark } from '@/components/branding/BrandMark';
 import { usePortfolioMotion } from './MotionProvider';
+import type { Mode } from './World';
 
 const World = lazy(() => import('./World'));
 
@@ -11,7 +12,7 @@ class GraphicsBoundary extends Component<{ children: ReactNode; fallback: ReactN
   override render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 
-function SupportedWorld({ mode }: { mode: 'terrain' | 'monogram' }) {
+function SupportedWorld({ mode, focus = 0, fallback }: { mode: Mode; focus?: number; fallback?: ReactNode }) {
   const [supported, setSupported] = useState(false);
   const { reduced, entered } = usePortfolioMotion();
   useEffect(() => {
@@ -20,14 +21,15 @@ function SupportedWorld({ mode }: { mode: 'terrain' | 'monogram' }) {
     setSupported(Boolean(context));
     context?.getExtension('WEBGL_lose_context')?.loseContext();
   }, []);
-  return supported && !reduced && entered ? <World mode={mode} /> : <Fallback mode={mode} />;
+  return supported && !reduced && entered ? <World mode={mode} focus={focus} /> : fallback ? <Fallback mode={mode} fallback={fallback} /> : <Fallback mode={mode} />;
 }
 
-function Fallback({ mode }: { mode: 'terrain' | 'monogram' }) {
-  return mode === 'monogram' ? <div className="monogram-fallback"><BrandMark /></div> : <div className="terrain-fallback" />;
+function Fallback({ mode, fallback }: { mode: Mode; fallback?: ReactNode }) {
+  if (fallback) return <>{fallback}</>;
+  return mode === 'monogram' ? <div className="monogram-fallback"><BrandMark /></div> : mode === 'terrain' ? <div className="terrain-fallback" /> : null;
 }
 
-export function Surface({ mode }: { mode: 'terrain' | 'monogram' }) {
-  const fallback = <Fallback mode={mode} />;
-  return <GraphicsBoundary fallback={fallback}><ClientOnly fallback={fallback}><Suspense fallback={fallback}><SupportedWorld mode={mode} /></Suspense></ClientOnly></GraphicsBoundary>;
+export function Surface({ mode, focus = 0, fallback: custom }: { mode: Mode; focus?: number; fallback?: ReactNode }) {
+  const fallback = custom ? <Fallback mode={mode} fallback={custom} /> : <Fallback mode={mode} />;
+  return <GraphicsBoundary fallback={fallback}><ClientOnly fallback={fallback}><Suspense fallback={fallback}>{custom ? <SupportedWorld mode={mode} focus={focus} fallback={custom} /> : <SupportedWorld mode={mode} focus={focus} />}</Suspense></ClientOnly></GraphicsBoundary>;
 }
