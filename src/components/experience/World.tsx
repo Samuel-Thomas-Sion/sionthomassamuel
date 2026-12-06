@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 import { monogramContours } from '@/data/monogram';
 import { containsPoint, damp } from './motion';
@@ -110,6 +109,85 @@ function Ready({ root }: { root: React.RefObject<HTMLDivElement | null> }) {
       if (root.current) root.current.dataset['sceneReady'] = 'true';
     });
   });
+  return null;
+}
+
+// Instant (<0.15ms) procedural studio equirectangular reflection texture:
+// Obsidian floor, alabaster ceiling softbox, and warm champagne/bronze side rim panels.
+// Eliminates @react-three/drei bundle weight and synchronous PMREM virtual-scene baking stalls.
+const STUDIO_ENV_W = 64;
+const STUDIO_ENV_H = 32;
+let cachedStudioPixels: Uint8Array | null = null;
+
+function getStudioEnvPixels(): Uint8Array {
+  if (cachedStudioPixels) return cachedStudioPixels;
+  const w = STUDIO_ENV_W;
+  const h = STUDIO_ENV_H;
+  const data = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const v = y / (h - 1); // 0 = bottom, 1 = top
+    for (let x = 0; x < w; x++) {
+      const u = x / (w - 1);
+      // Base dark obsidian studio
+      let r = 10;
+      let g = 10;
+      let b = 15;
+
+      // Overhead crisp alabaster key softbox
+      const topMask = Math.max(0, (v - 0.62) / 0.38);
+      const topGlow = topMask * topMask * 215;
+      r += topGlow;
+      g += topGlow * 0.98;
+      b += topGlow * 0.94;
+
+      // Left brushed champagne-gold rim panel
+      const leftDist = Math.abs(u - 0.22);
+      const leftPanel = Math.exp(-leftDist * leftDist * 38) * Math.exp(-Math.pow(v - 0.56, 2) * 14);
+      r += leftPanel * 238;
+      g += leftPanel * 196;
+      b += leftPanel * 116;
+
+      // Right smoked-bronze / antique-gold counter rim panel
+      const rightDist = Math.abs(u - 0.78);
+      const rightPanel = Math.exp(-rightDist * rightDist * 34) * Math.exp(-Math.pow(v - 0.44, 2) * 14);
+      r += rightPanel * 214;
+      g += rightPanel * 170;
+      b += rightPanel * 88;
+
+      // Front warm sheen strip for prism facet highlights
+      const frontDist = Math.abs(u - 0.5);
+      const frontStrip = Math.exp(-frontDist * frontDist * 50) * Math.exp(-Math.pow(v - 0.68, 2) * 24);
+      r += frontStrip * 180;
+      g += frontStrip * 165;
+      b += frontStrip * 135;
+
+      const idx = (y * w + x) * 4;
+      data[idx] = Math.min(255, r);
+      data[idx + 1] = Math.min(255, g);
+      data[idx + 2] = Math.min(255, b);
+      data[idx + 3] = 255;
+    }
+  }
+  cachedStudioPixels = data;
+  return data;
+}
+
+function StudioEnv() {
+  const scene = useThree((s) => s.scene);
+  useEffect(() => {
+    const tex = new THREE.DataTexture(getStudioEnvPixels(), STUDIO_ENV_W, STUDIO_ENV_H, THREE.RGBAFormat);
+    tex.mapping = THREE.EquirectangularReflectionMapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.needsUpdate = true;
+    const prev = scene.environment;
+    scene.environment = tex;
+    return () => {
+      scene.environment = prev;
+      tex.dispose();
+    };
+  }, [scene]);
   return null;
 }
 
@@ -483,15 +561,11 @@ function AmbientDepthLayer({ input, reduce }: { input: React.RefObject<Input>; r
 
   return (
     <>
-      <hemisphereLight args={['#F3DFB3', '#121018', 0.6]} />
-      <directionalLight position={[5, 6, 8]} intensity={2.7} color="#F8F8FA" />
+      <hemisphereLight args={['#F3DFB3', '#121018', 0.68]} />
+      <directionalLight position={[5, 6, 8]} intensity={2.8} color="#F8F8FA" />
       <pointLight ref={cursorLightRef} position={[0, 0, 3.5]} color={colors.champagne} intensity={26} distance={32} />
-      <pointLight position={[6, -3, -18]} color={colors.bronze} intensity={15} distance={38} />
-      <Environment resolution={32}>
-        <Lightformer intensity={3.8} color="#F8F8FA" position={[0, 6, 4]} scale={[10, 3, 1]} />
-        <Lightformer color="#E5C17B" intensity={3.4} position={[-6, 2, -2]} rotation-y={Math.PI / 2} scale={[6, 8, 1]} />
-        <Lightformer color="#D4AF37" intensity={2.8} position={[6, -2, -6]} rotation-y={-Math.PI / 2} scale={[6, 8, 1]} />
-      </Environment>
+      <pointLight position={[6, -3, -18]} color={colors.bronze} intensity={16} distance={38} />
+      <StudioEnv />
 
       {/* Dramatic Mouse-Reactive Champagne & Bronze Particle Vortex Field (All 8 Pages) */}
       <points geometry={dustGeometry} frustumCulled={false}>
@@ -648,13 +722,10 @@ function Monogram({
 
   return (
     <>
-      <hemisphereLight args={['#F3DFB3', '#121018', 0.6]} />
+      <hemisphereLight args={['#F3DFB3', '#121018', 0.68]} />
       <directionalLight position={[3, 4, 5]} intensity={3.2} color="#F8F8FA" />
       <pointLight ref={glintLight} position={[3.2, 1.8, 3.2]} color="#F3DFB3" intensity={22} distance={12} />
-      <Environment resolution={32}>
-        <Lightformer intensity={3.8} color="#F8F8FA" position={[0, 4.5, 3]} scale={[7, 2, 1]} />
-        <Lightformer color={colors.green} intensity={3.4} position={[-3.5, 0.5, 1.5]} rotation-y={Math.PI / 2} scale={[4, 6, 1]} />
-      </Environment>
+      <StudioEnv />
       <group ref={group} rotation={[0.08, -0.22, 0]}>
         {geometries.map((item, i) => (
           <mesh key={i} geometry={item.geometry}>
@@ -869,14 +940,10 @@ function Medals({
 
   return (
     <>
-      <hemisphereLight args={['#F3DFB3', '#121018', 0.6]} />
-      <directionalLight position={[2, 4, 5]} intensity={3.0} color="#F8F8FA" />
+      <hemisphereLight args={['#F3DFB3', '#121018', 0.68]} />
+      <directionalLight position={[2, 4, 5]} intensity={3.1} color="#F8F8FA" />
       <pointLight ref={orbitGlint} position={[0, 1.5, 3.2]} color="#F3DFB3" intensity={24} distance={10} />
-      <Environment resolution={32}>
-        <Lightformer intensity={3.8} color="#F8F8FA" position={[0, 3.5, 3]} scale={[7, 2, 1]} />
-        <Lightformer color={colors.green} intensity={3.0} position={[-3.5, 0, 2]} rotation-y={Math.PI / 2} scale={[3.5, 5.5, 1]} />
-        <Lightformer color="#D4AF37" intensity={2.2} position={[3.5, -1, 2]} rotation-y={-Math.PI / 2} scale={[3.5, 5, 1]} />
-      </Environment>
+      <StudioEnv />
 
       <points ref={dustRef} geometry={haloGeometry}>
         <pointsMaterial

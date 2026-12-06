@@ -1,9 +1,17 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-const MotionContext = createContext({ paused: false, reduced: false, entered: true });
+const MotionContext = createContext({ paused: false, reduced: false, entered: true, terrainReady: true });
 export const usePortfolioMotion = () => useContext(MotionContext);
 
-export function MotionProvider({ children, entered = true }: { children: ReactNode; entered?: boolean }) {
+export function MotionProvider({
+  children,
+  entered = true,
+  terrainReady,
+}: {
+  children: ReactNode;
+  entered?: boolean;
+  terrainReady?: boolean;
+}) {
   const [paused, setPaused] = useState(false);
   const [reduced, setReduced] = useState(false);
 
@@ -22,7 +30,7 @@ export function MotionProvider({ children, entered = true }: { children: ReactNo
   }, []);
 
   return (
-    <MotionContext.Provider value={{ paused, reduced, entered }}>
+    <MotionContext.Provider value={{ paused, reduced, entered, terrainReady: terrainReady ?? entered }}>
       <div className="portfolio-motion" data-motion={paused || reduced ? 'calm' : 'full'}>
         {children}
       </div>

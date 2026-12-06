@@ -1179,8 +1179,15 @@ html[data-tab-hidden='true'] .portfolio-motion * { animation-play-state: paused;
   transition: transform 450ms cubic-bezier(0.16, 1, 0.3, 1), opacity 400ms ease;
 }
 .portfolio-preloader.is-leaving .preloader-content {
-  transform: translateY(-18px) scale(0.97);
+  transform: scale(1.06);
   opacity: 0;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), opacity 160ms ease;
+}
+.portfolio-preloader.is-leaving .preloader-top,
+.portfolio-preloader.is-leaving .preloader-bottom,
+.portfolio-preloader.is-leaving .preloader-frame-corner {
+  opacity: 0;
+  transition: opacity 140ms ease;
 }
 
 /* Precision Horological Brand Crest */
@@ -1399,7 +1406,129 @@ html[data-tab-hidden='true'] .portfolio-motion * { animation-play-state: paused;
   to { opacity: 1; }
 }
 @keyframes cinematic-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes preloader-curtain-exit { to { opacity: 0; visibility: hidden; } }
+@keyframes preloader-curtain-exit {
+  0% { opacity: 1; }
+  36% { opacity: 0.92; }
+  100% { opacity: 0; visibility: hidden; }
+}
+
+/* Golden Lightning Strike Transition — blinding champagne bolt & radiant blast into Page 01 */
+.lightning-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+}
+.lightning-flash-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle 75vmax at 50% 48%, rgba(255, 250, 232, 0.98) 0%, rgba(243, 223, 179, 0.9) 28%, rgba(212, 175, 55, 0.72) 60%, rgba(168, 126, 36, 0.45) 100%);
+  opacity: 0;
+  will-change: opacity;
+  animation: lightning-veil-flash 1050ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.lightning-bloom {
+  position: absolute;
+  inset: -15%;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(ellipse 64% 88% at 50% 46%, rgba(255, 253, 240, 1) 0%, rgba(229, 193, 123, 0.85) 26%, rgba(212, 175, 55, 0.36) 54%, transparent 78%);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: lightning-bloom-surge 1050ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.lightning-shockwave {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 72vmax;
+  height: 72vmax;
+  margin-top: -36vmax;
+  margin-left: -36vmax;
+  border-radius: 9999px;
+  border: 2px solid rgba(255, 248, 220, 0.85);
+  box-shadow:
+    0 0 65px 18px rgba(229, 193, 123, 0.72),
+    inset 0 0 54px 8px rgba(247, 231, 196, 0.52);
+  opacity: 0;
+  transform: scale(0.08);
+  will-change: transform, opacity;
+  animation: lightning-shockwave-blast 680ms cubic-bezier(0.12, 0.88, 0.24, 1) 40ms forwards;
+}
+.lightning-bolts {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 14px rgba(229, 193, 123, 0.88));
+}
+.lightning-bolt-main {
+  opacity: 0;
+  will-change: opacity, transform;
+  animation: lightning-strike-primary 620ms linear forwards;
+}
+.lightning-bolt-fork-a {
+  opacity: 0;
+  will-change: opacity;
+  animation: lightning-strike-secondary 560ms linear 75ms forwards;
+}
+.lightning-bolt-fork-b {
+  opacity: 0;
+  will-change: opacity;
+  animation: lightning-strike-tertiary 540ms linear 115ms forwards;
+}
+
+@keyframes lightning-veil-flash {
+  0% { opacity: 0; }
+  4% { opacity: 0.96; }
+  10% { opacity: 0.42; }
+  16% { opacity: 1; }
+  28% { opacity: 0.86; }
+  46% { opacity: 0.48; }
+  72% { opacity: 0.16; }
+  100% { opacity: 0; }
+}
+@keyframes lightning-bloom-surge {
+  0% { opacity: 0; transform: scale(0.84); }
+  5% { opacity: 1; transform: scale(1.06); }
+  12% { opacity: 0.5; transform: scale(0.98); }
+  18% { opacity: 1; transform: scale(1.14); }
+  48% { opacity: 0.42; transform: scale(1.22); }
+  100% { opacity: 0; transform: scale(1.32); }
+}
+@keyframes lightning-shockwave-blast {
+  0% { opacity: 0; transform: scale(0.08); }
+  14% { opacity: 0.95; }
+  100% { opacity: 0; transform: scale(2.35); }
+}
+@keyframes lightning-strike-primary {
+  0% { opacity: 0; }
+  4% { opacity: 1; }
+  14% { opacity: 0.25; }
+  22% { opacity: 1; }
+  36% { opacity: 0.72; }
+  54% { opacity: 0.18; }
+  100% { opacity: 0; }
+}
+@keyframes lightning-strike-secondary {
+  0% { opacity: 0; }
+  8% { opacity: 1; }
+  20% { opacity: 0.2; }
+  32% { opacity: 0.95; }
+  55% { opacity: 0.16; }
+  100% { opacity: 0; }
+}
+@keyframes lightning-strike-tertiary {
+  0% { opacity: 0; }
+  10% { opacity: 0.95; }
+  28% { opacity: 0.3; }
+  42% { opacity: 0.8; }
+  66% { opacity: 0.1; }
+  100% { opacity: 0; }
+}
 
 @media (max-width: 639px) {
   .preloader-top, .preloader-bottom { left: 20px; right: 20px; }
@@ -1418,7 +1547,7 @@ html[data-tab-hidden='true'] .portfolio-motion * { animation-play-state: paused;
   .spatial-card, .spatial-card:hover, .tilt-specular, .tilt-specular:hover { transform: none !important; }
   .tilt-specular::before { opacity: 0 !important; }
   .grade-orbit, .preloader-dial, .preloader-orbit-ring, .preloader-glint, .preloader-brand-svg, .preloader-aura { animation: none !important; }
-  .preloader-glint { display: none; }
+  .preloader-glint, .lightning-transition { display: none !important; }
   .preloader-track span { transform: scaleX(1); }
   .grade-monolith, .grade-monolith:hover, .grade-monolith.is-active { transform: none; }
 }

@@ -64,6 +64,7 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const [entered, setEntered] = useState(false);
+  const [terrainReady, setTerrainReady] = useState(false);
 
   useEffect(() => {
     if (!entered) return;
@@ -74,9 +75,15 @@ function Index() {
 
   return (
     <div className="relative min-h-screen overflow-x-clip">
-      <Preloader onComplete={() => setEntered(true)} />
+      <Preloader
+        onRevealStart={() => setTerrainReady(true)}
+        onComplete={() => {
+          setTerrainReady(true);
+          setEntered(true);
+        }}
+      />
       <div data-portfolio-content inert={!entered} aria-hidden={!entered}>
-      <MotionProvider entered={entered}>
+      <MotionProvider entered={entered} terrainReady={terrainReady}>
       <div className="atmosphere" aria-hidden>
         <div className="ambient-gold" />
         <div className="ambient-bronze" />
