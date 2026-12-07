@@ -1,16 +1,18 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { INTRO_DURATION_MS, INTRO_EXIT_MS } from "@/components/experience/motion";
-import { Preloader } from "./Preloader";
+import { Preloader, RevealFlash } from "./Preloader";
 
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
 });
 
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -95,5 +97,19 @@ describe("Initial portfolio loading", () => {
       vi.advanceTimersByTime(INTRO_EXIT_MS);
     });
     expect(scrollSpy).toHaveBeenCalledWith(0, 0);
+  });
+
+  it("fires the post-preloader RevealFlash lighting burst and unmounts cleanly afterward", () => {
+    const { container, rerender } = render(<RevealFlash active={false} />);
+    expect(container.querySelector(".reveal-flash-layer")).toBeNull();
+
+    rerender(<RevealFlash active={true} />);
+    expect(container.querySelector(".reveal-flash-layer")).not.toBeNull();
+    expect(container.querySelector(".reveal-flash-bolts")).not.toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(950);
+    });
+    expect(container.querySelector(".reveal-flash-layer")).toBeNull();
   });
 });

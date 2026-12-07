@@ -10,6 +10,15 @@ function useActiveSection() {
 
   useEffect(() => {
     let raf = 0;
+    const nodeCache = new Map<string, HTMLElement>();
+
+    const getSectionEl = (id: string) => {
+      const existing = nodeCache.get(id);
+      if (existing && existing.isConnected) return existing;
+      const found = document.getElementById(id);
+      if (found) nodeCache.set(id, found);
+      return found;
+    };
 
     const computeActive = () => {
       raf = 0;
@@ -18,7 +27,7 @@ function useActiveSection() {
       let current: string = navigation[0]?.id ?? "home";
 
       for (const item of navigation) {
-        const el = document.getElementById(item.id);
+        const el = getSectionEl(item.id);
         if (!el) continue;
         const rect = el.getBoundingClientRect();
         if (rect.top <= probeY) {
@@ -80,11 +89,32 @@ function LichessIcon() {
   );
 }
 
-const COMPACT_NAV_SOCIALS = ["GitHub", "Chess.com", "Lichess"] as const;
+function WorldChessIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="size-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="8.5" />
+      <ellipse cx="12" cy="12" rx="3.8" ry="8.5" />
+      <path d="M4.2 9.2h15.6" />
+      <path d="M4.2 14.8h15.6" />
+    </svg>
+  );
+}
+
+const COMPACT_NAV_SOCIALS = ["GitHub", "Chess.com", "Lichess", "World Chess"] as const;
 
 function NavSocialIcon({ label }: { label: (typeof COMPACT_NAV_SOCIALS)[number] }) {
   if (label === "GitHub") return <GitHubIcon />;
   if (label === "Chess.com") return <ChessComIcon />;
+  if (label === "World Chess") return <WorldChessIcon />;
   return <LichessIcon />;
 }
 
@@ -187,19 +217,19 @@ export const Navigation = memo(function Navigation() {
   return (
     <>
       <header className="pointer-events-none fixed inset-x-0 top-4 z-40 px-4 sm:px-6">
-        <div className="pointer-events-auto mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-4 rounded-full border border-white/[0.08] bg-[#09090D]/75 px-3.5 backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_20px_48px_-16px_rgba(0,0,0,0.9)] sm:px-5">
+        <div className="pointer-events-auto mx-auto flex h-13 w-full max-w-5xl items-center justify-between gap-4 rounded-full border border-white/[0.11] bg-[#08080C]/90 px-3.5 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_16px_40px_-14px_rgba(0,0,0,0.92)] sm:px-5">
           {/* Left Zone: Monogram (rendered strictly once in the navbar) */}
           <a
             href="#home"
             data-cursor="EXPLORE"
-            className="group flex size-10 shrink-0 items-center justify-center rounded-full transition-transform duration-300 hover:scale-105"
+            className="group flex size-9 shrink-0 items-center justify-center rounded-full transition-transform duration-150 hover:scale-105"
             aria-label={`${profile.name}, back to top`}
           >
             <BrandMark decorative className="w-7 shrink-0" />
           </a>
 
           {/* Center Zone: Clean Chapter Links (01-08) */}
-          <nav aria-label="Chapters" className="hidden items-center gap-1 md:flex">
+          <nav aria-label="Chapters" className="hidden items-center gap-0.5 md:flex">
             {navigation.map((n, idx) => {
               const isActive = active === n.id;
               const num = String(idx + 1).padStart(2, "0");
@@ -211,13 +241,13 @@ export const Navigation = memo(function Navigation() {
                   aria-label={`${num} ${n.label}`}
                   title={`${num} · ${n.label}`}
                   data-cursor="VIEW"
-                  className={`group relative inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 font-mono text-[11px] tabular-nums tracking-[0.14em] transition-all duration-300 lg:px-3 ${
+                  className={`group relative inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 font-mono text-[11px] tabular-nums tracking-[0.14em] transition-[color,background-color,box-shadow] duration-150 lg:px-3 ${
                     isActive
-                      ? "bg-primary/14 text-primary ring-1 ring-primary/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]"
-                      : "text-muted-foreground hover:bg-white/[0.04] hover:text-foreground"
+                      ? "bg-primary/16 text-primary ring-1 ring-primary/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
+                      : "text-muted-foreground hover:bg-white/[0.06] hover:text-foreground"
                   }`}
                 >
-                  <span className={isActive ? "font-semibold text-primary" : "text-faint group-hover:text-primary/80"}>
+                  <span className={isActive ? "font-semibold text-primary" : "text-faint group-hover:text-primary/90"}>
                     {num}
                   </span>
                   {isActive && (
@@ -227,7 +257,7 @@ export const Navigation = memo(function Navigation() {
                   )}
                   <span
                     aria-hidden="true"
-                    className={`pointer-events-none absolute left-1/2 top-full mt-2.5 -translate-x-1/2 whitespace-nowrap rounded-lg border border-white/[0.08] bg-[#09090D]/95 px-2.5 py-1 font-sans text-[11px] font-medium tracking-normal text-foreground opacity-0 shadow-[0_12px_28px_-10px_rgba(0,0,0,0.9)] backdrop-blur-xl transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 -translate-y-1 ${
+                    className={`pointer-events-none absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap rounded-md border border-white/[0.11] bg-[#08080C]/98 px-2.5 py-1 font-sans text-[11px] font-medium tracking-normal text-foreground opacity-0 shadow-[0_10px_24px_-8px_rgba(0,0,0,0.94)] transition-[opacity,transform] duration-150 group-hover:translate-y-0 group-hover:opacity-100 -translate-y-1 ${
                       isActive ? "lg:hidden" : ""
                     }`}
                   >
@@ -238,7 +268,7 @@ export const Navigation = memo(function Navigation() {
             })}
           </nav>
 
-          {/* Right Zone: Compact GitHub, Chess.com, and Lichess Icon Buttons + Mobile Menu Trigger */}
+          {/* Right Zone: Compact GitHub, Chess.com, Lichess, and World Chess Icon Buttons + Mobile Menu Trigger */}
           <div className="flex shrink-0 items-center gap-1.5">
             {compactSocials.map((s) => (
               <a
@@ -249,7 +279,7 @@ export const Navigation = memo(function Navigation() {
                 data-cursor="OPEN"
                 aria-label={`${s.label} profile`}
                 title={s.label}
-                className="btn-champagne grid size-9 shrink-0 place-items-center rounded-full border border-white/[0.08] bg-[#0F0F13]/80 text-muted-foreground transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/50 hover:text-primary"
+                className="btn-champagne grid size-8.5 shrink-0 place-items-center rounded-full border border-white/[0.1] bg-[#0F0F14]/90 text-muted-foreground transition-[transform,color,border-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-primary/60 hover:text-primary"
               >
                 <NavSocialIcon label={s.label} />
               </a>

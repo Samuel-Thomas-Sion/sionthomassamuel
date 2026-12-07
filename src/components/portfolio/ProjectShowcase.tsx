@@ -96,7 +96,7 @@ export function ProjectShowcase() {
         >
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-gradient-to-b from-[#E5C17B]/26 to-[#D4AF37]/12 ring-1 ring-[#E5C17B]/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_20px_-6px_rgba(212,175,55,0.42)] transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] will-change-transform"
+            className="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-gradient-to-b from-[#E5C17B]/28 to-[#D4AF37]/14 ring-1 ring-[#E5C17B]/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_8px_18px_-6px_rgba(212,175,55,0.45)] transition-transform duration-300 ease-[cubic-bezier(0.34,1.45,0.64,1)] will-change-transform"
             style={{ transform: `translate3d(${activeIndex * 100}%, 0, 0)` }}
           />
           {showcaseProjects.map((project, index) => {
@@ -113,7 +113,7 @@ export function ProjectShowcase() {
                 data-cursor="VIEW"
                 onClick={() => setActiveIndex(index)}
                 onKeyDown={(event) => handleKeyDown(event, index)}
-                className={`relative z-10 min-h-9 min-w-0 truncate whitespace-nowrap rounded-full px-2.5 py-2 text-center text-[11px] font-medium transition-colors duration-300 sm:px-4 sm:text-xs ${
+                className={`relative z-10 min-h-9 min-w-0 truncate whitespace-nowrap rounded-full px-2.5 py-2 text-center text-[11px] font-medium transition-colors duration-150 sm:px-4 sm:text-xs ${
                   selected ? "text-primary" : "text-muted-foreground hover:text-foreground"
                 }`}
               >

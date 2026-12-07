@@ -21,7 +21,7 @@ export const Hero = memo(function Hero({ revealed = true }: { revealed?: boolean
           <div className="hero-line-mask mb-6">
             <p
               className="hero-line-inner inline-flex items-center gap-3 font-mono text-[clamp(0.65rem,0.9vw,0.75rem)] uppercase tracking-[0.26em] text-muted-foreground"
-              style={{ transitionDelay: "50ms" }}
+              style={{ transitionDelay: "20ms" }}
             >
               <span className="font-semibold tabular-nums text-primary">01</span>
               <span className="h-px w-8 bg-primary/50" aria-hidden="true" />
@@ -41,7 +41,7 @@ export const Hero = memo(function Hero({ revealed = true }: { revealed?: boolean
                 <span
                   aria-hidden="true"
                   className={`hero-line-inner block ${wi === 1 ? "italic text-stroke" : ""}`}
-                  style={{ transitionDelay: `${110 + wi * 95}ms` }}
+                  style={{ transitionDelay: `${55 + wi * 55}ms` }}
                 >
                   {wi === 2 ? (
                     <span aria-hidden="true" className="letter shine-text" data-char={word} />
@@ -58,7 +58,7 @@ export const Hero = memo(function Hero({ revealed = true }: { revealed?: boolean
           <div className="hero-line-mask mt-[clamp(1.4rem,2.8vw,2.1rem)]">
             <div
               className="hero-line-inner gold-hairline h-px w-full max-w-md"
-              style={{ transitionDelay: "380ms" }}
+              style={{ transitionDelay: "200ms" }}
               aria-hidden="true"
             />
           </div>
@@ -66,7 +66,7 @@ export const Hero = memo(function Hero({ revealed = true }: { revealed?: boolean
           <div className="hero-line-mask mt-[clamp(1.25rem,2.4vw,1.75rem)]">
             <p
               className="hero-line-inner max-w-2xl font-sans text-[clamp(1.05rem,1.65vw,1.35rem)] font-medium leading-snug text-foreground"
-              style={{ transitionDelay: "430ms" }}
+              style={{ transitionDelay: "235ms" }}
             >
               {profile.statement}
             </p>
@@ -75,7 +75,7 @@ export const Hero = memo(function Hero({ revealed = true }: { revealed?: boolean
           <div className="hero-line-mask mt-3.5">
             <p
               className="hero-line-inner max-w-2xl text-[clamp(0.92rem,1.15vw,1.08rem)] font-light leading-relaxed text-muted-foreground"
-              style={{ transitionDelay: "500ms" }}
+              style={{ transitionDelay: "270ms" }}
             >
               {profile.description}
             </p>
@@ -84,7 +84,7 @@ export const Hero = memo(function Hero({ revealed = true }: { revealed?: boolean
           <div className="hero-line-mask mt-6">
             <ul
               className="hero-line-inner flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[clamp(0.65rem,0.85vw,0.72rem)] uppercase tracking-[0.18em] text-muted-foreground"
-              style={{ transitionDelay: "560ms" }}
+              style={{ transitionDelay: "305ms" }}
               aria-label="Areas of focus"
             >
               {profile.identities.map((t, idx) => (
@@ -94,7 +94,7 @@ export const Hero = memo(function Hero({ revealed = true }: { revealed?: boolean
                       ·
                     </span>
                   )}
-                  <span className="transition-colors duration-300 hover:text-primary">{t}</span>
+                  <span className="transition-colors duration-150 hover:text-primary">{t}</span>
                 </li>
               ))}
             </ul>
@@ -103,7 +103,7 @@ export const Hero = memo(function Hero({ revealed = true }: { revealed?: boolean
           <div className="hero-line-mask mt-[clamp(1.85rem,3.4vw,2.6rem)]">
             <div
               className="hero-line-inner flex flex-wrap items-center gap-3.5 sm:gap-4"
-              style={{ transitionDelay: "620ms" }}
+              style={{ transitionDelay: "340ms" }}
             >
               <a
                 href="#about"
@@ -113,14 +113,14 @@ export const Hero = memo(function Hero({ revealed = true }: { revealed?: boolean
                 <span className="btn-shine" aria-hidden="true" />
                 Explore My Work
                 <ArrowDown
-                  className="size-4 transition-transform duration-300 group-hover:translate-y-0.5"
+                  className="size-4 transition-transform duration-150 group-hover:translate-y-0.5"
                   aria-hidden="true"
                 />
               </a>
               <a
                 href="#achievements"
                 data-cursor="VIEW"
-                className="btn-gold-glass ripple magnetic inline-flex min-h-12 items-center gap-2 whitespace-nowrap rounded-full px-[clamp(1.45rem,2.4vw,1.9rem)] text-sm font-medium backdrop-blur-xl"
+                className="btn-gold-glass ripple magnetic inline-flex min-h-12 items-center gap-2 whitespace-nowrap rounded-full px-[clamp(1.45rem,2.4vw,1.9rem)] text-sm font-medium"
               >
                 View Achievements
               </a>
@@ -131,7 +131,7 @@ export const Hero = memo(function Hero({ revealed = true }: { revealed?: boolean
         <div className="hero-line-mask mt-[clamp(2.75rem,5.5vh,5rem)]">
           <div
             data-tilt-max="3.5"
-            style={{ transitionDelay: "690ms" }}
+            style={{ transitionDelay: "380ms" }}
             className="hero-line-inner glass-card luxury-frame tilt-specular grid grid-cols-1 overflow-hidden rounded-2xl min-[420px]:grid-cols-2 lg:grid-cols-4"
           >
             {heroStats.map((s, i) => (
@@ -143,8 +143,8 @@ export const Hero = memo(function Hero({ revealed = true }: { revealed?: boolean
                   i >= 2 ? "min-[420px]:border-t lg:border-t-0" : ""
                 } ${i === 2 ? "lg:border-l" : ""} border-border`}
               >
-                <p className="font-serif text-[clamp(2.15rem,3.8vw,3.4rem)] font-semibold leading-none tracking-[-0.02em] tabular-nums text-primary transition-transform duration-500 ease-out group-hover:-translate-y-0.5">
-                  <CountUp value={s.value} prefix={s.prefix} suffix={s.suffix} active={revealed} delay={i * 110} />
+                <p className="font-serif text-[clamp(2.15rem,3.8vw,3.4rem)] font-semibold leading-none tracking-[-0.02em] tabular-nums text-primary transition-transform duration-200 ease-out group-hover:-translate-y-0.5">
+                  <CountUp value={s.value} prefix={s.prefix} suffix={s.suffix} active={revealed} delay={i * 75} />
                 </p>
                 <p className="mt-3 text-sm font-medium text-foreground">{s.label}</p>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{s.detail}</p>

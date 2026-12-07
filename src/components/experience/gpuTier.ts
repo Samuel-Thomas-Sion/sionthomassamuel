@@ -65,7 +65,7 @@ export function getGpuProfile(): GpuProfile {
   }
 
   // Cap DPR at [1, 1.5] on mobile/low-power devices and [1, 2] on desktop.
-  // Disable antialiasing on high-DPI screens (dpr >= 2) where pixel density already smooths edges.
+  // Only disable MSAA when the actual rendered DPR reaches 2x, keeping 1x/1.5x edges sharp.
   const maxDpr = isSoftware
     ? 1
     : tier === 'low'
@@ -78,11 +78,11 @@ export function getGpuProfile(): GpuProfile {
     ? 1
     : tier === 'low'
       ? 1
-      : tier === 'medium'
-        ? Math.min(deviceDpr, 1.35)
-        : Math.min(deviceDpr, 1.65);
+      : tier === 'medium' || isMobile
+        ? Math.min(deviceDpr, 1.5)
+        : Math.min(deviceDpr, 2);
 
-  const antialias = !isSoftware && tier !== 'low' && deviceDpr < 2;
+  const antialias = !isSoftware && tier !== 'low' && terrainDpr < 2;
 
   const profile: GpuProfile = {
     tier,

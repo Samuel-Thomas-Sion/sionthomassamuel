@@ -25,15 +25,21 @@ type Input = {
 
 export type Mode = 'terrain' | 'monogram' | 'king' | 'medals';
 
+let colorProbeCtx: CanvasRenderingContext2D | null | undefined;
+
 // CSS color conversion handles modern color spaces; Three receives the exact computed sRGB color.
 function tokenColor(token: string, fallbackHex = '#E2C07D') {
   if (typeof document === 'undefined') return new THREE.Color(fallbackHex);
   const raw = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
   if (!raw) return new THREE.Color(fallbackHex);
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 1;
-  const context = canvas.getContext('2d');
+  if (colorProbeCtx === undefined) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    colorProbeCtx = canvas.getContext('2d', { willReadFrequently: true });
+  }
+  const context = colorProbeCtx;
   if (!context) return new THREE.Color(fallbackHex);
+  context.clearRect(0, 0, 1, 1);
   context.fillStyle = raw;
   context.fillRect(0, 0, 1, 1);
   const data = context.getImageData(0, 0, 1, 1).data;
@@ -188,15 +194,15 @@ void main() {
 
   float depth = -mvPosition.z;
   float energy = clamp(influence * (1.05 + uSpeed * 1.15) + shockRing * 1.65 + abs(uScrollVel) * 0.35, 0.0, 2.0);
-  float sizeBase = (29.0 * aScale * uPixelRatio) / max(depth, 1.5);
-  gl_PointSize = clamp(sizeBase * (1.0 + energy * 1.15), 1.6, 17.5);
+  float sizeBase = (27.5 * aScale * uPixelRatio) / max(depth, 1.5);
+  gl_PointSize = clamp(sizeBase * (1.0 + energy * 1.05), 1.4, 15.0);
 
   float nearFade = smoothstep(1.1, 4.8, depth);
   float farFade = 1.0 - smoothstep(28.0, 47.0, depth);
-  float shimmer = 0.58 + 0.42 * sin(uTime * 1.65 + aPhase * 3.8);
+  float shimmer = 0.62 + 0.38 * sin(uTime * 1.65 + aPhase * 3.8);
   vTone = aTone;
   vEnergy = energy;
-  vAlpha = nearFade * farFade * shimmer * clamp(0.46 + aLayer * 0.24 + energy * 0.72, 0.0, 1.0);
+  vAlpha = nearFade * farFade * shimmer * clamp(0.48 + aLayer * 0.24 + energy * 0.72, 0.0, 1.0);
 }
 `;
 
@@ -213,14 +219,14 @@ void main() {
   float d2 = dot(uv, uv);
   if (d2 > 0.25) discard;
   float d = sqrt(d2);
-  float core = smoothstep(0.5, 0.03, d);
-  float halo = pow(core, 1.85);
-  float hotCore = smoothstep(0.24, 0.0, d);
-  // Subtle celestial star cross-glint on energized particles near cursor/shockwave
-  float starCross = exp(-abs(uv.x) * 18.0) * exp(-abs(uv.y) * 5.0) + exp(-abs(uv.y) * 18.0) * exp(-abs(uv.x) * 5.0);
-  float spark = halo + starCross * clamp(vEnergy * 0.32, 0.0, 0.45);
+  float core = smoothstep(0.48, 0.015, d);
+  float halo = pow(core, 2.25);
+  float hotCore = smoothstep(0.18, 0.0, d);
+  // Crisp celestial star cross-glint on energized particles near cursor/shockwave
+  float starCross = exp(-abs(uv.x) * 24.0) * exp(-abs(uv.y) * 6.5) + exp(-abs(uv.y) * 24.0) * exp(-abs(uv.x) * 6.5);
+  float spark = halo + hotCore * 0.32 + starCross * clamp(vEnergy * 0.36, 0.0, 0.48);
   vec3 base = mix(uBronze, uChampagne, vTone);
-  vec3 energized = mix(base, uAlabaster, clamp(vEnergy * 0.62 + hotCore * 0.44, 0.0, 0.96));
+  vec3 energized = mix(base, uAlabaster, clamp(vEnergy * 0.64 + hotCore * 0.48, 0.0, 0.98));
   gl_FragColor = vec4(energized, clamp(spark * vAlpha, 0.0, 1.0));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -507,50 +513,50 @@ function AmbientDepthLayer({
     const outerFilamentGeo = new THREE.TorusGeometry(1.74, 0.007, 8, segs);
 
     const obsidianFacetMat = new THREE.MeshPhysicalMaterial({
-      color: '#0B0B10',
-      metalness: 0.9,
-      roughness: 0.18,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.12,
+      color: '#0A0A0F',
+      metalness: 0.92,
+      roughness: 0.14,
+      clearcoat: 0.95,
+      clearcoatRoughness: 0.08,
       flatShading: true,
-      emissive: '#1a1306',
-      emissiveIntensity: 0.28,
-      envMapIntensity: 1.55,
+      emissive: '#1b1407',
+      emissiveIntensity: 0.26,
+      envMapIntensity: 1.75,
       transparent: true,
-      opacity: 0.84,
+      opacity: 0.88,
     });
 
     const goldEdgeMat = new THREE.LineBasicMaterial({
       color: colors.champagne,
       transparent: true,
-      opacity: 0.56,
+      opacity: 0.68,
       depthWrite: false,
     });
 
     const goldCollarMat = new THREE.MeshPhysicalMaterial({
       color: colors.champagne,
       metalness: 0.96,
-      roughness: 0.22,
-      clearcoat: 0.5,
-      emissive: '#584114',
+      roughness: 0.18,
+      clearcoat: 0.65,
+      emissive: '#5a4315',
       emissiveIntensity: 0.34,
-      envMapIntensity: 1.6,
+      envMapIntensity: 1.75,
     });
 
     const bronzeCollarMat = new THREE.MeshPhysicalMaterial({
       color: colors.bronze,
-      metalness: 0.92,
-      roughness: 0.3,
-      clearcoat: 0.35,
-      emissive: '#3a290c',
+      metalness: 0.93,
+      roughness: 0.24,
+      clearcoat: 0.48,
+      emissive: '#3c2b0d',
       emissiveIntensity: 0.24,
-      envMapIntensity: 1.35,
+      envMapIntensity: 1.5,
     });
 
     const filamentMat = new THREE.MeshBasicMaterial({
       color: colors.champagne,
       transparent: true,
-      opacity: 0.26,
+      opacity: 0.32,
       depthWrite: false,
     });
 
@@ -1468,12 +1474,12 @@ export default function World({ mode, focus = 0 }: { mode: Mode; focus?: number 
         camera={cameraConfig}
         gl={{
           alpha: true,
-          antialias: isBackground ? gpuProfile.antialias && gpuProfile.tier === 'high' : gpuProfile.antialias,
+          antialias: gpuProfile.antialias,
           depth: true,
           stencil: false,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.14,
+          toneMappingExposure: 1.18,
         }}
         onCreated={({ gl, scene, camera }) => {
           gl.setPixelRatio(initialDpr);

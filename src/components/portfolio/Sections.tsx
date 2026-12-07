@@ -21,13 +21,14 @@ import {
   olympiadTimeline,
   olympiadGrades,
   profile,
+  socialLinks,
   techStack,
   type BeyondActivity,
 } from "@/data/portfolio";
 import { ChessBoard } from "./ChessBoard";
 import { LeadershipCube } from "./LeadershipCube";
 import { ProjectShowcase } from "./ProjectShowcase";
-import { CountUp, Pill, Reveal, Section, SectionCrosshairs, SectionHeading, toneStyle, toneVar } from "./shared";
+import { CountUp, Reveal, Section, SectionCrosshairs, SectionHeading, toneStyle, toneVar } from "./shared";
 
 /* ---------- Section 02: About & Featured Work (2-Column Luxury Bento Grid) ---------- */
 export const About = memo(function About() {
@@ -126,7 +127,7 @@ export const About = memo(function About() {
                     {g.items.map((it) => (
                       <li
                         key={it}
-                        className="btn-champagne cursor-default rounded-lg border border-white/[0.08] bg-[#070709]/75 px-3 py-1.5 font-mono text-xs text-foreground/90 hover:-translate-y-0.5 hover:text-primary"
+                        className="btn-champagne cursor-default rounded-md border border-white/[0.1] bg-[#08080C]/90 px-3 py-1.5 font-mono text-xs text-foreground/90 hover:-translate-y-0.5 hover:text-primary"
                       >
                         {it}
                       </li>
@@ -171,7 +172,7 @@ export const Achievements = memo(function Achievements() {
               : "md:col-span-3 lg:col-span-2";
 
           return (
-            <Reveal key={item.title} delay={idx * 70} className={colSpan}>
+            <Reveal key={item.title} delay={idx * 45} className={colSpan}>
               <article
                 data-tilt-max="3"
                 data-cursor="VIEW"
@@ -305,16 +306,16 @@ const GradeExplorer = memo(function GradeExplorer() {
           {g.awards.map((a, i) => (
             <li
               key={a.name + a.medal}
-              className="grade-pop group border-t border-white/[0.08] pt-5 transition-transform duration-500 hover:-translate-y-0.5"
-              style={{ animationDelay: `${120 + i * 120}ms` }}
+              className="grade-pop group border-t border-white/[0.08] pt-5 transition-transform duration-200 hover:-translate-y-0.5"
+              style={{ animationDelay: `${80 + i * 80}ms` }}
             >
               <div className="flex items-center gap-4">
                 <span
-                  className="grade-medal grid size-14 shrink-0 place-items-center rounded-full border-2 text-2xl transition-transform duration-700 group-hover:rotate-[360deg] group-hover:scale-105"
+                  className="grade-medal grid size-13 shrink-0 place-items-center rounded-full border bg-[#0A0A0F] font-serif text-lg font-semibold tracking-wider transition-transform duration-200 group-hover:scale-105"
                   style={{ borderColor: c, color: c }}
                   aria-hidden
                 >
-                  {a.medal.includes("Silver") ? "🥈" : a.medal.includes("Bronze") ? "🥉" : "★"}
+                  {a.medal.includes("Silver") ? "II" : a.medal.includes("Bronze") ? "III" : "★"}
                 </span>
                 <div className="min-w-0">
                   <h3 className="font-serif text-2xl font-semibold text-foreground">{a.name}</h3>
@@ -465,17 +466,21 @@ export const Chess = memo(function Chess() {
                       key={r.title + r.result}
                       onMouseEnter={() => setActiveTournament(idx)}
                       onClick={() => setActiveTournament(idx)}
-                      className={`group relative grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-4 transition-all duration-300 ${
-                        isSelected ? "bg-[#E2C07D]/[0.06] pl-3.5 pr-2" : "hover:pl-2"
+                      className={`group relative grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-3 py-4 transition-colors duration-150 ${
+                        isSelected ? "bg-[#E2C07D]/[0.07]" : "hover:bg-white/[0.025]"
                       }`}
                     >
-                      <div className="min-w-0">
+                      <div
+                        className={`min-w-0 transition-transform duration-150 ${
+                          isSelected ? "translate-x-1" : "group-hover:translate-x-0.5"
+                        }`}
+                      >
                         <p className="font-sans text-base font-semibold text-foreground">{r.title}</p>
                         <p className="mt-0.5 text-sm text-muted-foreground">{r.result}</p>
                       </div>
                       <span
-                        className={`font-serif text-3xl font-semibold tabular-nums text-primary transition-transform duration-300 ${
-                          isSelected ? "scale-110" : "group-hover:scale-105"
+                        className={`font-serif text-3xl font-semibold tabular-nums text-primary transition-transform duration-150 ${
+                          isSelected ? "scale-105" : "group-hover:scale-105"
                         }`}
                       >
                         {r.count}
@@ -719,10 +724,15 @@ export const Beyond = memo(function Beyond() {
                     </p>
                     <p className="relative mt-5 text-sm leading-relaxed text-muted-foreground sm:text-base">{item.body}</p>
                     {item.tags && item.tags.length > 0 && (
-                      <ul className="relative mt-6 flex flex-wrap gap-2">
-                        {item.tags.map((t) => (
-                          <li key={t}>
-                            <Pill>{t}</Pill>
+                      <ul className="relative mt-6 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-white/[0.08] pt-4 font-mono text-[11px] tracking-[0.14em] text-muted-foreground">
+                        {item.tags.map((t, tagIdx) => (
+                          <li key={t} className="inline-flex items-center gap-3">
+                            {tagIdx > 0 && (
+                              <span className="text-primary/55" aria-hidden="true">
+                                ·
+                              </span>
+                            )}
+                            <span>{t}</span>
                           </li>
                         ))}
                       </ul>
@@ -795,11 +805,38 @@ export const Footer = memo(function Footer() {
             <p className="mt-1.5 font-mono text-[10px] tracking-[0.18em] text-primary">{branding.tagline}</p>
           </div>
         </div>
-        <div className="flex items-center gap-6 text-xs font-mono uppercase tracking-[0.2em] text-faint">
-          <span>{profile.city}</span>
-          <a href="#home" className="ripple transition-colors hover:text-primary">
-            Back to top ↑
-          </a>
+        <div className="flex flex-col items-start gap-3 md:items-end">
+          {socialLinks.length > 0 && (
+            <ul
+              aria-label="External profiles"
+              className="flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground"
+            >
+              {socialLinks.map((s, idx) => (
+                <li key={s.label} className="inline-flex items-center gap-3">
+                  {idx > 0 && (
+                    <span className="text-primary/45" aria-hidden="true">
+                      ·
+                    </span>
+                  )}
+                  <a
+                    href={s.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-cursor="OPEN"
+                    className="transition-colors duration-150 hover:text-primary"
+                  >
+                    {s.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex items-center gap-6 text-xs font-mono uppercase tracking-[0.2em] text-faint">
+            <span>{profile.city}</span>
+            <a href="#home" className="ripple transition-colors hover:text-primary">
+              Back to top ↑
+            </a>
+          </div>
         </div>
       </div>
     </footer>

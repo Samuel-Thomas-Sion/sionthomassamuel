@@ -29,21 +29,20 @@ export function scheduleIdlePrefetch(): () => void {
     prefetched = true;
     const tasks = [
       loadWorldChunk,
-      loadAchievementDrumChunk,
       loadChessBoardChunk,
       loadLeadershipCubeChunk,
     ];
     tasks.forEach((loader, idx) => {
       globalThis.setTimeout(() => {
         if (!cancelled) void loader().catch(() => {});
-      }, idx * 120);
+      }, idx * 60);
     });
   };
 
   if (typeof win.requestIdleCallback === "function") {
-    idleId = win.requestIdleCallback(runPrefetch, { timeout: 1400 });
+    idleId = win.requestIdleCallback(runPrefetch, { timeout: 900 });
   } else {
-    timeoutId = globalThis.setTimeout(runPrefetch, 320);
+    timeoutId = globalThis.setTimeout(runPrefetch, 200);
   }
 
   return () => {

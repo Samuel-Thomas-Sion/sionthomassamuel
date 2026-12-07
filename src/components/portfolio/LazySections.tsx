@@ -177,17 +177,21 @@ export const LazyChessSection = memo(function LazyChessSection() {
                       key={r.title + r.result}
                       onMouseEnter={() => setActiveTournament(idx)}
                       onClick={() => setActiveTournament(idx)}
-                      className={`group relative grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-4 transition-all duration-300 ${
-                        isSelected ? "bg-[#E2C07D]/[0.06] pl-3.5 pr-2" : "hover:pl-2"
+                      className={`group relative grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-3 py-4 transition-colors duration-150 ${
+                        isSelected ? "bg-[#E2C07D]/[0.07]" : "hover:bg-white/[0.025]"
                       }`}
                     >
-                      <div className="min-w-0">
+                      <div
+                        className={`min-w-0 transition-transform duration-150 ${
+                          isSelected ? "translate-x-1" : "group-hover:translate-x-0.5"
+                        }`}
+                      >
                         <p className="font-sans text-base font-semibold text-foreground">{r.title}</p>
                         <p className="mt-0.5 text-sm text-muted-foreground">{r.result}</p>
                       </div>
                       <span
-                        className={`font-serif text-3xl font-semibold tabular-nums text-primary transition-transform duration-300 ${
-                          isSelected ? "scale-110" : "group-hover:scale-105"
+                        className={`font-serif text-3xl font-semibold tabular-nums text-primary transition-transform duration-150 ${
+                          isSelected ? "scale-105" : "group-hover:scale-105"
                         }`}
                       >
                         {r.count}

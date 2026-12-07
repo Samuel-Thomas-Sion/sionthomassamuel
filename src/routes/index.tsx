@@ -6,7 +6,7 @@ import { Navigation } from "@/components/portfolio/Navigation";
 import { Effects } from "@/components/portfolio/Effects";
 import { Marquee } from "@/components/portfolio/Marquee";
 import { Hero } from "@/components/portfolio/Hero";
-import { Preloader } from "@/components/branding/Preloader";
+import { Preloader, RevealFlash } from "@/components/branding/Preloader";
 import { About, Achievements, Beyond, Footer, Olympiads, Projects } from "@/components/portfolio/Sections";
 import {
   LazyChessSection,
@@ -97,6 +97,7 @@ function Index() {
   return (
     <div className="relative min-h-screen overflow-x-clip">
       <Preloader onRevealStart={handleRevealStart} onComplete={handleComplete} />
+      <RevealFlash active={heroRevealed} />
       <div data-portfolio-content>
         <MotionProvider entered={entered} terrainReady={terrainReady}>
           <div className="atmosphere" aria-hidden="true">

@@ -18,7 +18,7 @@ export function useInView<T extends Element>(once = true) {
           if (once) io.disconnect();
         }
       },
-      { threshold: 0.15 },
+      { threshold: 0.06, rootMargin: "0px 0px -28px 0px" },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -72,7 +72,7 @@ export function CountUp({
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     let raf = 0;
-    const dur = 1250;
+    const dur = 850;
     const startLoop = () => {
       const start = performance.now();
       const tick = (t: number) => {

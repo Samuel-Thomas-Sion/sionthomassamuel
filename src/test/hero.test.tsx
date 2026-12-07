@@ -43,7 +43,7 @@ describe("Hero", () => {
 });
 
 describe("Navigation", () => {
-  it("renders one floating frosted pill with a single monogram, chapters 01-08, GitHub/Chess.com/Lichess icons, and zero JustChess links", () => {
+  it("renders one floating frosted pill with a single monogram, chapters 01-08, GitHub/Chess.com/Lichess/World Chess icons, and zero JustChess links", () => {
     const { container } = render(<Navigation />);
 
     expect(container.querySelectorAll(".official-brand-mark")).toHaveLength(1);
@@ -53,6 +53,9 @@ describe("Navigation", () => {
     expect(screen.getByRole("link", { name: /GitHub/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Chess\.com/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Lichess/i })).toBeInTheDocument();
+    const worldChessLink = screen.getByRole("link", { name: /World Chess/i });
+    expect(worldChessLink).toBeInTheDocument();
+    expect(worldChessLink).toHaveAttribute("href", "https://worldchess.com/@sionthomassamuel");
     expect(screen.queryByRole("link", { name: /JustChess/i })).not.toBeInTheDocument();
   });
 });

@@ -268,7 +268,7 @@ export const ChessBoard = memo(function ChessBoard() {
             typeof window !== "undefined" &&
             window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
           const isTestEnv = import.meta.env.MODE === "test";
-          const minPaceMs = prefersReduced || isTestEnv ? 0 : 280;
+          const minPaceMs = prefersReduced || isTestEnv ? 0 : 160;
           const elapsed = Date.now() - startedAt;
           const waitMs = Math.max(0, minPaceMs - elapsed);
 
@@ -663,7 +663,7 @@ export const ChessBoard = memo(function ChessBoard() {
         >
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-gradient-to-b from-[#E5C17B]/24 to-[#D4AF37]/10 ring-1 ring-[#E5C17B]/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_6px_16px_-6px_rgba(212,175,55,0.38)] transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] will-change-transform"
+            className="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-gradient-to-b from-[#E5C17B]/28 to-[#D4AF37]/14 ring-1 ring-[#E5C17B]/58 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_16px_-6px_rgba(212,175,55,0.42)] transition-transform duration-300 ease-[cubic-bezier(0.34,1.45,0.64,1)] will-change-transform"
             style={{ transform: `translate3d(${mode === "puzzle" ? 0 : 100}%, 0, 0)` }}
           />
           <button
@@ -672,7 +672,7 @@ export const ChessBoard = memo(function ChessBoard() {
             aria-selected={mode === "puzzle"}
             data-cursor="PLAY"
             onClick={() => resetForMode("puzzle")}
-            className={`relative z-10 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors duration-300 ${
+            className={`relative z-10 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors duration-150 ${
               mode === "puzzle" ? "text-primary" : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -684,7 +684,7 @@ export const ChessBoard = memo(function ChessBoard() {
             aria-selected={mode === "sandbox"}
             data-cursor="PLAY"
             onClick={() => resetForMode("sandbox")}
-            className={`relative z-10 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors duration-300 ${
+            className={`relative z-10 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors duration-150 ${
               mode === "sandbox" ? "text-primary" : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -876,7 +876,7 @@ export const ChessBoard = memo(function ChessBoard() {
                             : `${sq}, empty${isTarget ? ", legal move" : ""}`
                         }
                         onClick={() => handleSquareClick(sq)}
-                        className={`chess-square relative flex aspect-square items-center justify-center p-0 transition-[transform,filter,background-color,box-shadow] duration-200 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring ${
+                        className={`chess-square relative flex aspect-square items-center justify-center p-0 transition-[transform,filter,background-color,box-shadow] duration-150 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring ${
                           isLight ? "chess-sq-light" : "chess-sq-dark"
                         } ${isLast ? "chess-sq-last" : ""} ${isSelected ? "chess-sq-selected" : ""} ${
                           isHint ? "chess-sq-hint" : ""
@@ -884,8 +884,8 @@ export const ChessBoard = memo(function ChessBoard() {
                       >
                         {piece && (
                           <span
-                            className={`flex h-full w-full items-center justify-center transition-transform duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                              isSelected ? "-translate-y-0.5 scale-[1.06]" : ""
+                            className={`flex h-full w-full items-center justify-center transition-transform duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                              isSelected ? "-translate-y-0.5 scale-[1.07]" : ""
                             }`}
                           >
                             <PieceSvg piece={piece} />
