@@ -54,6 +54,7 @@ export const Route = createFileRoute("/")({
             "https://github.com/Samuel-Thomas-Sion",
             "https://www.chess.com/member/Codex-ss",
             "https://lichess.org/@/Sion_Thomas",
+            "https://worldchess.com/@sionthomassamuel",
           ],
         }),
       },

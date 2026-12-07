@@ -97,6 +97,7 @@ export const socialLinks: { label: string; href: string }[] = [
   { label: "Chess.com", href: "https://www.chess.com/member/codex-ss" },
   { label: "GitHub", href: "https://github.com/Samuel-Thomas-Sion" },
   { label: "Lichess", href: "https://lichess.org/@/Sion_Thomas" },
+  { label: "World Chess", href: "https://worldchess.com/@sionthomassamuel" },
   { label: "Chessable", href: "https://www.chessable.com/profile/TheMysticalAvenger" },
   { label: "JustChess", href: "https://justchess.com/app/ux/profile" },
 ].filter((l) => l.href.trim() !== "");

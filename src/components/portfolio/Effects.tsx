@@ -16,7 +16,6 @@ export function Effects() {
     let pointerFrame = 0;
     let springFrame = 0;
     let lastSpringTime = 0;
-    let lastSpatial: HTMLElement | null = null;
     let lastTiltCard: HTMLElement | null = null;
     let lastMagnetic: HTMLElement | null = null;
 
@@ -41,6 +40,7 @@ export function Effects() {
     const DAMPING = 21;
 
     const clearTiltProps = (el: HTMLElement) => {
+      delete el.dataset["tilting"];
       el.style.removeProperty("--rx");
       el.style.removeProperty("--ry");
       el.style.removeProperty("--sx");
@@ -68,6 +68,7 @@ export function Effects() {
         s.sy += (s.targetSy - s.sy) * blend;
         s.sheen += (s.targetSheen - s.sheen) * blend;
 
+        el.dataset["tilting"] = "true";
         el.style.setProperty("--rx", `${s.rx.toFixed(3)}deg`);
         el.style.setProperty("--ry", `${s.ry.toFixed(3)}deg`);
         el.style.setProperty("--sx", `${s.sx.toFixed(2)}%`);
@@ -76,11 +77,11 @@ export function Effects() {
 
         const settled =
           !s.active &&
-          Math.abs(s.rx) < 0.015 &&
-          Math.abs(s.ry) < 0.015 &&
-          Math.abs(s.vx) < 0.015 &&
-          Math.abs(s.vy) < 0.015 &&
-          s.sheen < 0.005;
+          Math.abs(s.rx) < 0.02 &&
+          Math.abs(s.ry) < 0.02 &&
+          Math.abs(s.vx) < 0.02 &&
+          Math.abs(s.vy) < 0.02 &&
+          s.sheen < 0.01;
 
         if (settled) {
           clearTiltProps(el);
@@ -217,16 +218,6 @@ export function Effects() {
         ensureSpringLoop();
       }
 
-      const spatial = t?.closest<HTMLElement>('.spatial-card');
-      if (lastSpatial && lastSpatial !== spatial) { lastSpatial.style.removeProperty('--rx'); lastSpatial.style.removeProperty('--ry'); }
-      lastSpatial = spatial ?? null;
-      if (spatial && fine && !spatial.classList.contains('tilt-specular')) {
-        const r = spatial.getBoundingClientRect();
-        spatial.style.setProperty('--rx', `${-(e.clientY - r.top - r.height / 2) / r.height * 7}deg`);
-        spatial.style.setProperty('--ry', `${(e.clientX - r.left - r.width / 2) / r.width * 9}deg`);
-        spatial.style.setProperty('--mx', `${e.clientX - r.left}px`);
-        spatial.style.setProperty('--my', `${e.clientY - r.top}px`);
-      }
       const mag = t?.closest<HTMLElement>(".magnetic");
       if (lastMagnetic && lastMagnetic !== mag) lastMagnetic.style.transform = '';
       lastMagnetic = mag ?? null;
@@ -272,8 +263,6 @@ export function Effects() {
       delete document.documentElement.dataset['tabHidden'];
       springs.forEach((_, el) => clearTiltProps(el));
       springs.clear();
-      lastSpatial?.style.removeProperty('--rx');
-      lastSpatial?.style.removeProperty('--ry');
       if (lastMagnetic) lastMagnetic.style.transform = '';
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pointermove", onMove);

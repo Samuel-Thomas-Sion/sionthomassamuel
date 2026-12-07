@@ -112,85 +112,6 @@ function Ready({ root }: { root: React.RefObject<HTMLDivElement | null> }) {
   return null;
 }
 
-// Instant (<0.15ms) procedural studio equirectangular reflection texture:
-// Obsidian floor, alabaster ceiling softbox, and warm champagne/bronze side rim panels.
-// Eliminates @react-three/drei bundle weight and synchronous PMREM virtual-scene baking stalls.
-const STUDIO_ENV_W = 64;
-const STUDIO_ENV_H = 32;
-let cachedStudioPixels: Uint8Array | null = null;
-
-function getStudioEnvPixels(): Uint8Array {
-  if (cachedStudioPixels) return cachedStudioPixels;
-  const w = STUDIO_ENV_W;
-  const h = STUDIO_ENV_H;
-  const data = new Uint8Array(w * h * 4);
-  for (let y = 0; y < h; y++) {
-    const v = y / (h - 1); // 0 = bottom, 1 = top
-    for (let x = 0; x < w; x++) {
-      const u = x / (w - 1);
-      // Base dark obsidian studio
-      let r = 10;
-      let g = 10;
-      let b = 15;
-
-      // Overhead crisp alabaster key softbox
-      const topMask = Math.max(0, (v - 0.62) / 0.38);
-      const topGlow = topMask * topMask * 215;
-      r += topGlow;
-      g += topGlow * 0.98;
-      b += topGlow * 0.94;
-
-      // Left brushed champagne-gold rim panel
-      const leftDist = Math.abs(u - 0.22);
-      const leftPanel = Math.exp(-leftDist * leftDist * 38) * Math.exp(-Math.pow(v - 0.56, 2) * 14);
-      r += leftPanel * 238;
-      g += leftPanel * 196;
-      b += leftPanel * 116;
-
-      // Right smoked-bronze / antique-gold counter rim panel
-      const rightDist = Math.abs(u - 0.78);
-      const rightPanel = Math.exp(-rightDist * rightDist * 34) * Math.exp(-Math.pow(v - 0.44, 2) * 14);
-      r += rightPanel * 214;
-      g += rightPanel * 170;
-      b += rightPanel * 88;
-
-      // Front warm sheen strip for prism facet highlights
-      const frontDist = Math.abs(u - 0.5);
-      const frontStrip = Math.exp(-frontDist * frontDist * 50) * Math.exp(-Math.pow(v - 0.68, 2) * 24);
-      r += frontStrip * 180;
-      g += frontStrip * 165;
-      b += frontStrip * 135;
-
-      const idx = (y * w + x) * 4;
-      data[idx] = Math.min(255, r);
-      data[idx + 1] = Math.min(255, g);
-      data[idx + 2] = Math.min(255, b);
-      data[idx + 3] = 255;
-    }
-  }
-  cachedStudioPixels = data;
-  return data;
-}
-
-function StudioEnv() {
-  const scene = useThree((s) => s.scene);
-  useEffect(() => {
-    const tex = new THREE.DataTexture(getStudioEnvPixels(), STUDIO_ENV_W, STUDIO_ENV_H, THREE.RGBAFormat);
-    tex.mapping = THREE.EquirectangularReflectionMapping;
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.minFilter = THREE.LinearFilter;
-    tex.magFilter = THREE.LinearFilter;
-    tex.needsUpdate = true;
-    const prev = scene.environment;
-    scene.environment = tex;
-    return () => {
-      scene.environment = prev;
-      tex.dispose();
-    };
-  }, [scene]);
-  return null;
-}
-
 /* ============================================================================
    GLSL SHADER — Dramatic 8-Page Mouse-Reactive Champagne & Bronze Particles
    ============================================================================ */
@@ -265,8 +186,8 @@ void main() {
 
   float depth = -mvPosition.z;
   float energy = clamp(influence * (0.85 + uSpeed * 0.9) + shockRing * 1.25, 0.0, 1.5);
-  float sizeBase = (30.0 * aScale * uPixelRatio) / max(depth, 1.4);
-  gl_PointSize = clamp(sizeBase * (1.0 + energy * 1.18), 1.4, 20.0);
+  float sizeBase = (22.0 * aScale * uPixelRatio) / max(depth, 1.6);
+  gl_PointSize = clamp(sizeBase * (1.0 + energy * 0.85), 1.4, 11.0);
 
   float nearFade = smoothstep(1.2, 5.5, depth);
   float farFade = 1.0 - smoothstep(26.0, 44.0, depth);
@@ -342,9 +263,9 @@ function AmbientDepthLayer({ input, reduce }: { input: React.RefObject<Input>; r
     };
   }, []);
 
-  // 850 layered champagne-gold & smoked-bronze particles spanning all 8 pages
+  // 260 crisp, jewel-bright champagne & bronze particles spanning all 8 pages (minimal fill-rate overdraw)
   const dustGeometry = useMemo(() => {
-    const count = 850;
+    const count = 260;
     const positions = new Float32Array(count * 3);
     const scales = new Float32Array(count);
     const phases = new Float32Array(count);
@@ -359,7 +280,7 @@ function AmbientDepthLayer({ input, reduce }: { input: React.RefObject<Input>; r
       positions[i * 3] = rx * (isForeground ? 17 : 26);
       positions[i * 3 + 1] = ry * (isForeground ? 11.5 : 17);
       positions[i * 3 + 2] = -rz * 46 + 4;
-      scales[i] = (isForeground ? 0.7 : 0.48) + ((i * 5.17) % 1) * 1.45;
+      scales[i] = (isForeground ? 0.72 : 0.52) + ((i * 5.17) % 1) * 1.25;
       phases[i] = ((i * 2.93) % 1) * Math.PI * 2;
       tones[i] = (i * 13.37) % 1;
       layers[i] = isForeground ? 1.0 : 0.25;
@@ -384,7 +305,7 @@ function AmbientDepthLayer({ input, reduce }: { input: React.RefObject<Input>; r
       uShock: { value: 0 },
       uShockPos: { value: new THREE.Vector2(0, 0) },
       uAspect: { value: typeof window !== 'undefined' ? window.innerWidth / Math.max(window.innerHeight, 1) : 1.6 },
-      uPixelRatio: { value: getCappedDpr() },
+      uPixelRatio: { value: 1 },
       uChampagne: { value: colors.champagne.clone() },
       uBronze: { value: colors.bronze.clone() },
       uAlabaster: { value: colors.alabaster.clone() },
@@ -392,15 +313,16 @@ function AmbientDepthLayer({ input, reduce }: { input: React.RefObject<Input>; r
     [colors],
   );
 
-  // Shared geometries & materials for all composite obsidian-and-gold prisms (cuts GPU state switches ~10x)
+  // Ultra-fast shared geometries & flat-shaded MeshPhongMaterial (zero PMREM bake, crisp champagne specular facets)
   const prismAssets = useMemo(() => {
     const octaGeo = new THREE.OctahedronGeometry(1, 0);
-    const collarGeo = new THREE.TorusGeometry(1.18, 0.017, 8, 44);
-    const obsidianMat = new THREE.MeshStandardMaterial({
-      color: '#111017',
-      metalness: 0.94,
-      roughness: 0.12,
-      envMapIntensity: 2.25,
+    const collarGeo = new THREE.TorusGeometry(1.18, 0.019, 6, 28);
+    const obsidianMat = new THREE.MeshPhongMaterial({
+      color: '#191620',
+      specular: '#F7E7C4',
+      emissive: '#141008',
+      shininess: 150,
+      flatShading: true,
     });
     const wireChampagneMat = new THREE.MeshBasicMaterial({
       color: colors.champagne,
@@ -416,24 +338,17 @@ function AmbientDepthLayer({ input, reduce }: { input: React.RefObject<Input>; r
       opacity: 0.36,
       depthWrite: false,
     });
-    const collarChampagneMat = new THREE.MeshStandardMaterial({
+    const collarChampagneMat = new THREE.MeshPhongMaterial({
       color: colors.champagne,
-      metalness: 0.95,
-      roughness: 0.14,
-      envMapIntensity: 2.0,
+      specular: '#FFF6DE',
+      emissive: '#4A3612',
+      shininess: 140,
     });
-    const collarBronzeMat = new THREE.MeshStandardMaterial({
+    const collarBronzeMat = new THREE.MeshPhongMaterial({
       color: colors.bronze,
-      metalness: 0.94,
-      roughness: 0.16,
-      envMapIntensity: 1.85,
-    });
-    const finialMat = new THREE.MeshStandardMaterial({
-      color: colors.alabaster,
-      metalness: 0.92,
-      roughness: 0.12,
-      emissive: colors.champagne,
-      emissiveIntensity: 0.55,
+      specular: '#F3DFB3',
+      emissive: '#34250E',
+      shininess: 120,
     });
     return {
       octaGeo,
@@ -443,21 +358,18 @@ function AmbientDepthLayer({ input, reduce }: { input: React.RefObject<Input>; r
       wireBronzeMat,
       collarChampagneMat,
       collarBronzeMat,
-      finialMat,
     };
   }, [colors]);
 
-  // 8 sculpted composite architectural prisms flanking all 8 chapters in Z-space
+  // 6 sculpted flanking obsidian-and-gold prisms distributed along all 8 chapters in Z-space
   const floatingPrisms = useMemo(
     () => [
-      { x: -6.9, y: 2.4, z: -6.8, scale: 1.08, rotX: 0.34, rotY: 0.24, speedX: 0.16, speedY: 0.25, bobAmp: 0.34, bobSpeed: 0.56, phase: 0.3, tone: 'champagne' as const },
-      { x: 7.4, y: -1.6, z: -12.0, scale: 1.28, rotX: -0.26, rotY: 0.48, speedX: -0.12, speedY: 0.2, bobAmp: 0.38, bobSpeed: 0.49, phase: 1.4, tone: 'bronze' as const },
-      { x: -7.8, y: -2.4, z: -17.4, scale: 1.16, rotX: 0.45, rotY: -0.35, speedX: 0.18, speedY: -0.22, bobAmp: 0.36, bobSpeed: 0.54, phase: 2.5, tone: 'champagne' as const },
-      { x: 6.8, y: 2.7, z: -22.8, scale: 1.04, rotX: -0.38, rotY: 0.62, speedX: -0.15, speedY: 0.28, bobAmp: 0.3, bobSpeed: 0.62, phase: 3.7, tone: 'champagne' as const },
-      { x: -6.5, y: 1.8, z: -28.4, scale: 1.3, rotX: 0.22, rotY: -0.5, speedX: 0.14, speedY: 0.21, bobAmp: 0.4, bobSpeed: 0.45, phase: 4.8, tone: 'bronze' as const },
-      { x: 7.6, y: -2.1, z: -33.8, scale: 1.15, rotX: -0.44, rotY: 0.3, speedX: -0.14, speedY: -0.26, bobAmp: 0.34, bobSpeed: 0.58, phase: 0.8, tone: 'champagne' as const },
-      { x: -7.3, y: -1.1, z: -39.4, scale: 1.24, rotX: 0.3, rotY: 0.7, speedX: 0.16, speedY: 0.23, bobAmp: 0.36, bobSpeed: 0.51, phase: 2.1, tone: 'bronze' as const },
-      { x: 6.9, y: 2.1, z: -44.8, scale: 1.18, rotX: -0.28, rotY: -0.42, speedX: -0.17, speedY: 0.24, bobAmp: 0.32, bobSpeed: 0.55, phase: 3.3, tone: 'champagne' as const },
+      { x: -6.9, y: 2.3, z: -6.8, scale: 1.12, rotX: 0.34, rotY: 0.24, speedX: 0.16, speedY: 0.25, bobAmp: 0.34, bobSpeed: 0.56, phase: 0.3, tone: 'champagne' as const },
+      { x: 7.4, y: -1.5, z: -13.6, scale: 1.3, rotX: -0.26, rotY: 0.48, speedX: -0.12, speedY: 0.2, bobAmp: 0.38, bobSpeed: 0.49, phase: 1.4, tone: 'bronze' as const },
+      { x: -7.6, y: -2.2, z: -20.6, scale: 1.18, rotX: 0.45, rotY: -0.35, speedX: 0.18, speedY: -0.22, bobAmp: 0.36, bobSpeed: 0.54, phase: 2.5, tone: 'champagne' as const },
+      { x: 6.9, y: 2.5, z: -27.6, scale: 1.1, rotX: -0.38, rotY: 0.62, speedX: -0.15, speedY: 0.28, bobAmp: 0.32, bobSpeed: 0.62, phase: 3.7, tone: 'champagne' as const },
+      { x: -6.8, y: 1.6, z: -34.8, scale: 1.28, rotX: 0.22, rotY: -0.5, speedX: 0.14, speedY: 0.21, bobAmp: 0.38, bobSpeed: 0.45, phase: 4.8, tone: 'bronze' as const },
+      { x: 7.3, y: -1.9, z: -42.2, scale: 1.2, rotX: -0.44, rotY: 0.3, speedX: -0.14, speedY: -0.26, bobAmp: 0.34, bobSpeed: 0.58, phase: 0.8, tone: 'champagne' as const },
     ],
     [],
   );
@@ -474,7 +386,6 @@ function AmbientDepthLayer({ input, reduce }: { input: React.RefObject<Input>; r
       prismAssets.wireBronzeMat.dispose();
       prismAssets.collarChampagneMat.dispose();
       prismAssets.collarBronzeMat.dispose();
-      prismAssets.finialMat.dispose();
     };
   }, [camera, dustGeometry, prismAssets]);
 
@@ -561,11 +472,10 @@ function AmbientDepthLayer({ input, reduce }: { input: React.RefObject<Input>; r
 
   return (
     <>
-      <hemisphereLight args={['#F3DFB3', '#121018', 0.68]} />
-      <directionalLight position={[5, 6, 8]} intensity={2.8} color="#F8F8FA" />
-      <pointLight ref={cursorLightRef} position={[0, 0, 3.5]} color={colors.champagne} intensity={26} distance={32} />
-      <pointLight position={[6, -3, -18]} color={colors.bronze} intensity={16} distance={38} />
-      <StudioEnv />
+      <hemisphereLight args={['#F3DFB3', '#14121C', 0.85]} />
+      <directionalLight position={[5, 6, 8]} intensity={2.4} color="#FFF8E8" />
+      <directionalLight position={[-7, 2, 2]} intensity={1.6} color="#E5C17B" />
+      <pointLight ref={cursorLightRef} position={[0, 0, 3.5]} color={colors.champagne} intensity={24} distance={30} />
 
       {/* Dramatic Mouse-Reactive Champagne & Bronze Particle Vortex Field (All 8 Pages) */}
       <points geometry={dustGeometry} frustumCulled={false}>
@@ -579,7 +489,7 @@ function AmbientDepthLayer({ input, reduce }: { input: React.RefObject<Input>; r
         />
       </points>
 
-      {/* 8 Composite Sculpted Obsidian & Brushed-Gold Architectural Prisms (Shared Geo & Materials) */}
+      {/* 6 Sculpted Obsidian & Brushed-Gold Architectural Prisms (Shared Low-Poly Geo & Fast Phong Specular) */}
       <group ref={prismsGroupRef}>
         {floatingPrisms.map((prism, idx) => {
           const isChampagne = prism.tone === 'champagne';
@@ -592,15 +502,12 @@ function AmbientDepthLayer({ input, reduce }: { input: React.RefObject<Input>; r
               rotation={[prism.rotX, prism.rotY, 0]}
               scale={prism.scale}
             >
-              {/* Part 1: Faceted Obsidian-Titanium Outer Crystal */}
+              {/* Faceted Obsidian-Titanium Outer Crystal */}
               <mesh geometry={prismAssets.octaGeo} material={prismAssets.obsidianMat} scale={[0.76, 1.34, 0.76]} />
-              {/* Part 2: Brushed Champagne-Gold Wireframe Edge Filigree */}
+              {/* Brushed Champagne-Gold Wireframe Edge Filigree */}
               <mesh geometry={prismAssets.octaGeo} material={wireMat} scale={[0.81, 1.39, 0.81]} />
-              {/* Part 3: Counter-Rotating Brushed-Gold Equatorial Collar */}
+              {/* Counter-Rotating Brushed-Gold Equatorial Collar */}
               <mesh geometry={prismAssets.collarGeo} material={collarMat} rotation={[Math.PI * 0.38, 0, 0]} />
-              {/* Part 4 & 5: Dual Polar Diamond Finial Tips */}
-              <mesh geometry={prismAssets.octaGeo} material={prismAssets.finialMat} position={[0, 1.62, 0]} scale={[0.14, 0.22, 0.14]} />
-              <mesh geometry={prismAssets.octaGeo} material={prismAssets.finialMat} position={[0, -1.62, 0]} scale={[0.14, 0.22, 0.14]} />
             </group>
           );
         })}
@@ -722,10 +629,10 @@ function Monogram({
 
   return (
     <>
-      <hemisphereLight args={['#F3DFB3', '#121018', 0.68]} />
-      <directionalLight position={[3, 4, 5]} intensity={3.2} color="#F8F8FA" />
+      <hemisphereLight args={['#F3DFB3', '#121018', 0.85]} />
+      <directionalLight position={[3, 4, 5]} intensity={3.0} color="#FFF8E8" />
+      <directionalLight position={[-4, 1, 2]} intensity={1.8} color={colors.green} />
       <pointLight ref={glintLight} position={[3.2, 1.8, 3.2]} color="#F3DFB3" intensity={22} distance={12} />
-      <StudioEnv />
       <group ref={group} rotation={[0.08, -0.22, 0]}>
         {geometries.map((item, i) => (
           <mesh key={i} geometry={item.geometry}>
@@ -940,10 +847,10 @@ function Medals({
 
   return (
     <>
-      <hemisphereLight args={['#F3DFB3', '#121018', 0.68]} />
-      <directionalLight position={[2, 4, 5]} intensity={3.1} color="#F8F8FA" />
+      <hemisphereLight args={['#F3DFB3', '#121018', 0.9]} />
+      <directionalLight position={[2, 4, 5]} intensity={2.9} color="#FFF8E8" />
+      <directionalLight position={[-4, 0, 2]} intensity={1.7} color={colors.green} />
       <pointLight ref={orbitGlint} position={[0, 1.5, 3.2]} color="#F3DFB3" intensity={24} distance={10} />
-      <StudioEnv />
 
       <points ref={dustRef} geometry={haloGeometry}>
         <pointsMaterial
@@ -1037,7 +944,7 @@ export default function World({ mode, focus = 0 }: { mode: Mode; focus?: number 
   const motion = usePortfolioMotion();
   const stopped = motion.paused || reduce;
   const animated = active && !stopped;
-  const initialDpr = useMemo(() => (softwareGl ? 1 : Math.min(getCappedDpr(), 1.5)), [softwareGl]);
+  const initialDpr = useMemo(() => (isBackground || softwareGl ? 1 : Math.min(getCappedDpr(), 1.5)), [isBackground, softwareGl]);
 
   useEffect(() => {
     if (!isBackground || stopped) return;
@@ -1140,12 +1047,12 @@ export default function World({ mode, focus = 0 }: { mode: Mode; focus?: number 
       }}
     >
       <Canvas
-        dpr={[1, getCappedDpr()]}
+        dpr={isBackground ? 1 : [1, getCappedDpr()]}
         frameloop={animated ? 'always' : 'demand'}
         camera={cameraConfig}
         gl={{
           alpha: true,
-          antialias: !softwareGl,
+          antialias: !softwareGl && !isBackground,
           depth: true,
           stencil: false,
           powerPreference: 'high-performance',
