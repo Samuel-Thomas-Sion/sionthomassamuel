@@ -1,10 +1,11 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ClientOnly } from '@tanstack/react-router';
 import { BrandMark } from '@/components/branding/BrandMark';
+import { loadWorldChunk } from '@/lib/idlePrefetch';
 import { usePortfolioMotion } from './MotionProvider';
 import type { Mode } from './World';
 
-const loadWorld = () => import('./World');
+const loadWorld = loadWorldChunk;
 const World = lazy(loadWorld);
 
 let cachedWebGLSupport: boolean | null = null;

@@ -113,8 +113,11 @@ describe("Section 03 — Top 5 Flagship Achievements (3D Vertical Drum)", () => 
       expect(screen.queryByText(removed)).not.toBeInTheDocument();
     }
 
+    // Left sidebar blades are removed; deck is centered with 5 progress tabs
+    expect(container.querySelector(".spine-blade")).toBeNull();
     const drum = screen.getByRole("region", { name: "Achievements 3D vertical drum" });
     const tabs = screen.getAllByRole("tab");
+    expect(tabs).toHaveLength(5);
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
 
     fireEvent.keyDown(drum, { key: "ArrowDown" });
@@ -123,7 +126,7 @@ describe("Section 03 — Top 5 Flagship Achievements (3D Vertical Drum)", () => 
     fireEvent.keyDown(drum, { key: "ArrowUp" });
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
 
-    // Verify window-level ArrowDown / ArrowUp works when Section 03 is focused
+    // Verify window-level ArrowDown / ArrowUp works when Section 03 is active
     drum.focus();
     fireEvent.keyDown(window, { key: "ArrowDown" });
     expect(tabs[1]).toHaveAttribute("aria-selected", "true");
@@ -131,9 +134,10 @@ describe("Section 03 — Top 5 Flagship Achievements (3D Vertical Drum)", () => 
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
   });
 
-  it("renders Section 06 Leadership as a 4-faced 3D rotating cube with Next Face button and no 90/180/270 degree options", () => {
+  it("renders Section 06 Leadership as a centered 4-faced 3D rotating cube with Next Face button, scroll runway, and window arrow keys", () => {
     const { container } = render(<Leadership />);
     expect(container.querySelectorAll("article")).toHaveLength(4);
+    expect(container.querySelector(".scroll-runway-leadership")).not.toBeNull();
 
     const cube = screen.getByRole("region", { name: "Leadership 3D rotating cube" });
     const pillars = screen.getAllByRole("tab");
@@ -154,6 +158,11 @@ describe("Section 03 — Top 5 Flagship Achievements (3D Vertical Drum)", () => 
 
     fireEvent.keyDown(cube, { key: "ArrowRight" });
     expect(pillars[3]).toHaveAttribute("aria-selected", "true");
+
+    // Verify window-level ArrowLeft works on Section 06
+    cube.focus();
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    expect(pillars[2]).toHaveAttribute("aria-selected", "true");
   });
 
   it("keeps Section 08 Future Projects intact", () => {

@@ -9,7 +9,41 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+const isProd = process.env["NODE_ENV"] === "production";
+
 export default defineConfig({
+  vite: {
+    build: {
+      minify: "oxc",
+      cssMinify: true,
+    },
+    environments: {
+      client: {
+        build: {
+          rolldownOptions: {
+            output: {
+              minify: isProd
+                ? {
+                    compress: {
+                      dropConsole: true,
+                      dropDebugger: true,
+                    },
+                  }
+                : false,
+              codeSplitting: {
+                groups: [
+                  { name: "vendor-three", test: /[\\/]node_modules[\\/]three[\\/]/ },
+                  { name: "vendor-r3f", test: /[\\/]node_modules[\\/]@react-three[\\/]/ },
+                  { name: "vendor-icons", test: /[\\/]node_modules[\\/]lucide-react[\\/]/ },
+                  { name: "chess-engine", test: /[\\/]src[\\/]lib[\\/]chess/ },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+  },
   nitro: {
     preset: "cloudflare-module",
     output: {

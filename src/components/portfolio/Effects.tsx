@@ -154,21 +154,28 @@ export function Effects() {
     };
 
     const drawPointer = (e: PointerEvent) => {
+      const t = e.target as HTMLElement | null;
+      const card = t?.closest<HTMLElement>(".glass-card, .lift, .showcase-panel, .chess-board-shell") ?? null;
+      const tiltCard = !reduce && fine ? t?.closest<HTMLElement>(".tilt-specular") ?? null : null;
+      const mag = !reduce ? t?.closest<HTMLElement>(".magnetic") ?? null : null;
+
+      // Batch all DOM layout reads first to prevent forced synchronous reflows
+      const cardRect = card ? card.getBoundingClientRect() : null;
+      const tiltRect = tiltCard ? (tiltCard === card ? cardRect : tiltCard.getBoundingClientRect()) : null;
+      const magRect = mag ? mag.getBoundingClientRect() : null;
+
+      // Now perform all DOM style writes in a single write phase
       if (glow.current && fine && !reduce) {
         glow.current.style.opacity = "1";
         glow.current.style.transform = `translate3d(${e.clientX - 340}px, ${e.clientY - 340}px, 0)`;
       }
-      const t = e.target as HTMLElement | null;
-      const card = t?.closest<HTMLElement>(".glass-card, .lift, .showcase-panel, .chess-board-shell");
-      if (card) {
-        const r = card.getBoundingClientRect();
-        card.style.setProperty("--mx", `${e.clientX - r.left}px`);
-        card.style.setProperty("--my", `${e.clientY - r.top}px`);
+      if (card && cardRect) {
+        card.style.setProperty("--mx", `${e.clientX - cardRect.left}px`);
+        card.style.setProperty("--my", `${e.clientY - cardRect.top}px`);
       }
       if (reduce) return;
 
       // Damped spring 3D perspective tilt + specular golden light sheen
-      const tiltCard = fine ? t?.closest<HTMLElement>(".tilt-specular") ?? null : null;
       if (lastTiltCard && lastTiltCard !== tiltCard) {
         const prev = springs.get(lastTiltCard);
         if (prev) {
@@ -179,51 +186,46 @@ export function Effects() {
         }
       }
       lastTiltCard = tiltCard;
-      if (tiltCard && fine) {
-        const r = tiltCard.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) {
-          const nx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-          const ny = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
-          const maxTilt = Number(tiltCard.dataset['tiltMax'] ?? 5);
-          const targetRx = (0.5 - ny) * (maxTilt * 2);
-          const targetRy = (nx - 0.5) * (maxTilt * 2);
-          const existing = springs.get(tiltCard);
-          if (existing) {
-            existing.targetRx = targetRx;
-            existing.targetRy = targetRy;
-            existing.targetSx = nx * 100;
-            existing.targetSy = ny * 100;
-            existing.targetSheen = 1;
-            existing.active = true;
-          } else {
-            springs.set(tiltCard, {
-              rx: 0,
-              ry: 0,
-              vx: 0,
-              vy: 0,
-              targetRx,
-              targetRy,
-              sx: nx * 100,
-              sy: ny * 100,
-              targetSx: nx * 100,
-              targetSy: ny * 100,
-              sheen: 0,
-              targetSheen: 1,
-              active: true,
-            });
-          }
-          ensureSpringLoop();
+      if (tiltCard && tiltRect && fine && tiltRect.width > 0 && tiltRect.height > 0) {
+        const nx = Math.max(0, Math.min(1, (e.clientX - tiltRect.left) / tiltRect.width));
+        const ny = Math.max(0, Math.min(1, (e.clientY - tiltRect.top) / tiltRect.height));
+        const maxTilt = Number(tiltCard.dataset['tiltMax'] ?? 5);
+        const targetRx = (0.5 - ny) * (maxTilt * 2);
+        const targetRy = (nx - 0.5) * (maxTilt * 2);
+        const existing = springs.get(tiltCard);
+        if (existing) {
+          existing.targetRx = targetRx;
+          existing.targetRy = targetRy;
+          existing.targetSx = nx * 100;
+          existing.targetSy = ny * 100;
+          existing.targetSheen = 1;
+          existing.active = true;
+        } else {
+          springs.set(tiltCard, {
+            rx: 0,
+            ry: 0,
+            vx: 0,
+            vy: 0,
+            targetRx,
+            targetRy,
+            sx: nx * 100,
+            sy: ny * 100,
+            targetSx: nx * 100,
+            targetSy: ny * 100,
+            sheen: 0,
+            targetSheen: 1,
+            active: true,
+          });
         }
+        ensureSpringLoop();
       } else if (springs.size > 0) {
         ensureSpringLoop();
       }
 
-      const mag = t?.closest<HTMLElement>(".magnetic");
       if (lastMagnetic && lastMagnetic !== mag) lastMagnetic.style.transform = '';
-      lastMagnetic = mag ?? null;
-      if (mag) {
-        const r = mag.getBoundingClientRect();
-        mag.style.transform = `translate3d(${(e.clientX - r.left - r.width / 2) * 0.2}px, ${(e.clientY - r.top - r.height / 2) * 0.3}px, 0)`;
+      lastMagnetic = mag;
+      if (mag && magRect) {
+        mag.style.transform = `translate3d(${(e.clientX - magRect.left - magRect.width / 2) * 0.2}px, ${(e.clientY - magRect.top - magRect.height / 2) * 0.3}px, 0)`;
       }
     };
     const onMove = (event: PointerEvent) => {
@@ -247,8 +249,8 @@ export function Effects() {
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("pointerdown", onDown);
-    document.addEventListener("pointerleave", releaseAllTilts);
+    window.addEventListener("pointerdown", onDown, { passive: true });
+    document.addEventListener("pointerleave", releaseAllTilts, { passive: true });
     window.addEventListener("blur", releaseAllTilts);
     return () => {
       cancelAnimationFrame(raf);

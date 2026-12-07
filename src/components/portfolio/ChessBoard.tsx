@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpDown, CheckCircle2, Eye, Lightbulb, RotateCcw } from "lucide-react";
 import {
   applyMove,
@@ -21,7 +21,7 @@ import {
 type Mode = "puzzle" | "sandbox";
 type FeedbackTone = "neutral" | "hint" | "error" | "success";
 
-function PieceSvg({ piece }: { piece: Piece }) {
+const PieceSvg = memo(function PieceSvg({ piece }: { piece: Piece }) {
   const isWhite = piece.color === "w";
   const fill = isWhite ? "#FAF6EE" : "#141216";
   const stroke = isWhite ? "#1B1713" : "#E5C17B";
@@ -89,9 +89,9 @@ function PieceSvg({ piece }: { piece: Piece }) {
       )}
     </svg>
   );
-}
+});
 
-export function ChessBoard() {
+export const ChessBoard = memo(function ChessBoard() {
   const [mode, setMode] = useState<Mode>("puzzle");
   const [flipped, setFlipped] = useState(false);
   const [board, setBoard] = useState<BoardMap>(() => fenToBoard(SIGNATURE_PUZZLE.fen));
@@ -522,4 +522,6 @@ export function ChessBoard() {
       </div>
     </div>
   );
-}
+});
+
+export default ChessBoard;

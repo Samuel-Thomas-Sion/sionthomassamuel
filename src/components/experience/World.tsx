@@ -5,6 +5,7 @@ import { monogramContours } from '@/data/monogram';
 import { containsPoint, damp } from './motion';
 import { usePortfolioMotion } from './MotionProvider';
 import { Quality } from './Quality';
+import { getGpuProfile, type GpuProfile } from './gpuTier';
 
 type Input = {
   x: number;
@@ -18,38 +19,10 @@ type Input = {
   shock: number;
   shockX: number;
   shockY: number;
+  activeUntil: number;
 };
 
 export type Mode = 'terrain' | 'monogram' | 'king' | 'medals';
-
-let cachedSoftwareGl: boolean | null = null;
-function isSoftwareWebGL(): boolean {
-  if (cachedSoftwareGl !== null) return cachedSoftwareGl;
-  if (typeof document === 'undefined') return false;
-  try {
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-    if (!gl) {
-      cachedSoftwareGl = true;
-      return true;
-    }
-    const ext = gl.getExtension('WEBGL_debug_renderer_info');
-    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-    const gpu = String(gl.getParameter(param) ?? '');
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    cachedSoftwareGl = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-    return cachedSoftwareGl;
-  } catch {
-    cachedSoftwareGl = false;
-    return false;
-  }
-}
-
-function getCappedDpr() {
-  if (typeof window === 'undefined') return 1;
-  if (isSoftwareWebGL()) return 1;
-  return Math.min(window.devicePixelRatio || 1, 1.75);
-}
 
 // CSS color conversion handles modern color spaces; Three receives the exact computed sRGB color.
 function tokenColor(token: string, fallbackHex = '#E5C17B') {
@@ -82,10 +55,13 @@ function useActivity(ref: React.RefObject<HTMLDivElement | null>, alwaysVisible 
       setActive((alwaysVisible || visible) && !document.hidden);
     };
     const observer = !alwaysVisible
-      ? new IntersectionObserver(([entry]) => {
-          visible = Boolean(entry?.isIntersecting);
-          update();
-        })
+      ? new IntersectionObserver(
+          ([entry]) => {
+            visible = Boolean(entry?.isIntersecting);
+            update();
+          },
+          { rootMargin: '120px 0px' },
+        )
       : null;
     if (observer && ref.current) observer.observe(ref.current);
     query.addEventListener('change', update);
@@ -112,8 +88,30 @@ function Ready({ root }: { root: React.RefObject<HTMLDivElement | null> }) {
   return null;
 }
 
+/** Exposes R3F's invalidate() outside Canvas so demand-mode artifact canvases wake cleanly on user input or focus change. */
+function InvalidateBridge({
+  onBind,
+  focus,
+  active,
+}: {
+  onBind: (fn: () => void) => void;
+  focus: number;
+  active: boolean;
+}) {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    onBind(invalidate);
+  }, [invalidate, onBind]);
+  useEffect(() => {
+    if (active) invalidate();
+  }, [focus, active, invalidate]);
+  return null;
+}
+
 /* ============================================================================
-   GLSL SHADER — Dramatic 8-Page Mouse-Reactive Champagne & Bronze Particles
+   GLSL SHADER — Dramatic Dense 8-Page Mouse-Reactive Champagne & Bronze Field
+   High-density multi-depth star & ember dust with wide orbital vortex swirl,
+   magnetic wake, forward Z-surge, incandescent core ignition, and click shockwaves.
    ============================================================================ */
 
 const depthDustVertexShader = `
@@ -138,63 +136,64 @@ void main() {
   vec3 p = position;
 
   // Continuous infinite Z-space flight synchronized across all 8 sections (01-08)
-  float scrollTravel = uScroll * 40.0 + uTime * (0.28 + aLayer * 0.14);
-  p.z = mod(p.z + scrollTravel, 46.0) - 38.0;
+  float scrollTravel = uScroll * 44.0 + uTime * (0.34 + aLayer * 0.22);
+  p.z = mod(p.z + scrollTravel, 50.0) - 41.0;
 
-  // Organic luxury floating drift
-  float t = uTime * 0.34 + aPhase;
-  p.x += sin(t * 0.85 + p.y * 0.25) * 0.55;
-  p.y += cos(t * 0.72 + p.x * 0.22) * 0.45;
+  // Organic multi-frequency floating drift
+  float t = uTime * 0.42 + aPhase;
+  p.x += sin(t * 0.92 + p.y * 0.28) * (0.48 + aLayer * 0.24);
+  p.y += cos(t * 0.78 + p.x * 0.24) * (0.4 + aLayer * 0.2);
 
-  // Project cursor accurately into this particle's depth plane for dramatic 8-page mouse reactivity
-  float viewDepth = max(8.0 - p.z, 3.0);
+  // Project cursor into each particle's depth plane for dramatic 8-page mouse reactivity
+  float viewDepth = max(8.0 - p.z, 2.8);
   float planeHalfH = viewDepth * 0.466;
   float planeHalfW = planeHalfH * max(uAspect, 0.6);
   vec2 pointerWorld = vec2(uPointer.x * planeHalfW, -uPointer.y * planeHalfH);
 
   vec2 toParticle = p.xy - pointerWorld;
-  float invRadius = 1.0 / max(planeHalfH * 0.62, 1.8);
+  float invRadius = 1.0 / max(planeHalfH * 0.78, 2.2);
   vec2 scaledDist = toParticle * invRadius;
   float dist2 = dot(scaledDist, scaledDist);
-  float influence = exp(-dist2 * 1.15);
+  float influence = exp(-dist2 * 0.92);
+  float innerCore = exp(-dist2 * 2.6);
 
-  // Dramatic vortex swirl + magnetic wake + forward Z-surge near cursor
+  // Dramatic orbital vortex swirl + magnetic parting + comet velocity wake + forward Z-surge
   vec2 dir = normalize(toParticle + vec2(0.0001));
   vec2 tangent = vec2(-dir.y, dir.x);
-  float swirlStrength = (0.82 + uSpeed * 2.2) * (0.65 + aLayer * 0.7);
-  p.xy += tangent * (influence * swirlStrength * 1.48);
-  p.xy += dir * (influence * (0.68 + uSpeed * 1.15));
-  p.xy += uPointerVel * (influence * 3.8);
-  p.z += influence * (2.65 + uSpeed * 2.4);
+  float swirlStrength = (1.35 + uSpeed * 3.1) * (0.7 + aLayer * 0.85);
+  p.xy += tangent * (influence * swirlStrength * 2.15);
+  p.xy += dir * (influence * (0.95 + uSpeed * 1.55) - innerCore * 0.42);
+  p.xy += uPointerVel * (influence * 5.2);
+  p.z += influence * (3.6 + uSpeed * 3.2);
 
-  // Expanding golden click shockwave ripple across all 8 pages
+  // Explosive expanding golden click shockwave ripple across all 8 pages
   vec2 shockWorld = vec2(uShockPos.x * planeHalfW, -uShockPos.y * planeHalfH);
   vec2 toShock = p.xy - shockWorld;
-  float shockDist = length(toShock) / max(planeHalfH * 0.52, 1.5);
-  float shockDelta = (shockDist - (1.0 - uShock) * 3.8) * 3.2;
+  float shockDist = length(toShock) / max(planeHalfH * 0.62, 1.8);
+  float shockDelta = (shockDist - (1.0 - uShock) * 4.4) * 2.85;
   float shockRing = exp(-shockDelta * shockDelta) * uShock;
   vec2 shockDir = normalize(toShock + vec2(0.0001));
-  p.xy += shockDir * (shockRing * 1.75);
-  p.z += shockRing * 3.1;
+  p.xy += shockDir * (shockRing * 2.65);
+  p.z += shockRing * 4.5;
 
-  // Global subtle parallax shift
-  p.x += uPointer.x * (1.25 + aLayer * 0.9);
-  p.y -= uPointer.y * (0.95 + aLayer * 0.65);
+  // Dramatic full-viewport cursor parallax shift across depth layers
+  p.x += uPointer.x * (1.85 + aLayer * 1.35);
+  p.y -= uPointer.y * (1.35 + aLayer * 0.95);
 
   vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mvPosition;
 
   float depth = -mvPosition.z;
-  float energy = clamp(influence * (0.85 + uSpeed * 0.9) + shockRing * 1.25, 0.0, 1.5);
-  float sizeBase = (22.0 * aScale * uPixelRatio) / max(depth, 1.6);
-  gl_PointSize = clamp(sizeBase * (1.0 + energy * 0.85), 1.4, 11.0);
+  float energy = clamp(influence * (1.05 + uSpeed * 1.15) + shockRing * 1.65, 0.0, 2.0);
+  float sizeBase = (29.0 * aScale * uPixelRatio) / max(depth, 1.5);
+  gl_PointSize = clamp(sizeBase * (1.0 + energy * 1.15), 1.6, 17.5);
 
-  float nearFade = smoothstep(1.2, 5.5, depth);
-  float farFade = 1.0 - smoothstep(26.0, 44.0, depth);
-  float shimmer = 0.6 + 0.4 * sin(uTime * 1.45 + aPhase * 3.4);
+  float nearFade = smoothstep(1.1, 4.8, depth);
+  float farFade = 1.0 - smoothstep(28.0, 47.0, depth);
+  float shimmer = 0.58 + 0.42 * sin(uTime * 1.65 + aPhase * 3.8);
   vTone = aTone;
   vEnergy = energy;
-  vAlpha = nearFade * farFade * shimmer * clamp(0.5 + aLayer * 0.18 + energy * 0.62, 0.0, 1.0);
+  vAlpha = nearFade * farFade * shimmer * clamp(0.46 + aLayer * 0.24 + energy * 0.72, 0.0, 1.0);
 }
 `;
 
@@ -211,27 +210,41 @@ void main() {
   float d2 = dot(uv, uv);
   if (d2 > 0.25) discard;
   float d = sqrt(d2);
-  float core = smoothstep(0.5, 0.04, d);
-  float halo = core * core;
-  float hotCore = smoothstep(0.22, 0.0, d);
+  float core = smoothstep(0.5, 0.03, d);
+  float halo = pow(core, 1.85);
+  float hotCore = smoothstep(0.24, 0.0, d);
+  // Subtle celestial star cross-glint on energized particles near cursor/shockwave
+  float starCross = exp(-abs(uv.x) * 18.0) * exp(-abs(uv.y) * 5.0) + exp(-abs(uv.y) * 18.0) * exp(-abs(uv.x) * 5.0);
+  float spark = halo + starCross * clamp(vEnergy * 0.32, 0.0, 0.45);
   vec3 base = mix(uBronze, uChampagne, vTone);
-  vec3 energized = mix(base, uAlabaster, clamp(vEnergy * 0.55 + hotCore * 0.38, 0.0, 0.92));
-  gl_FragColor = vec4(energized, halo * vAlpha);
+  vec3 energized = mix(base, uAlabaster, clamp(vEnergy * 0.62 + hotCore * 0.44, 0.0, 0.96));
+  gl_FragColor = vec4(energized, clamp(spark * vAlpha, 0.0, 1.0));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
 `;
 
 /* ============================================================================
-   1. HIGH-PERFORMANCE 8-PAGE MOUSE-REACTIVE 3D ATMOSPHERE & SCULPTED PRISMS
-      Shared geometries & materials, cached scrollHeight (zero per-frame reflow),
-      velocity-swirling golden vortex particles + click shockwave + cursor light
+   1. DRAMATIC 8-PAGE MOUSE-REACTIVE 3D ATMOSPHERE & 8 SCULPTED 5-PART PRISMS
+      - Adaptive dense starfield (1,500 / 1,000 / 550 dots based on GPU tier)
+      - All 8 5-part Obsidian & Brushed-Gold Prisms (shared geometries & materials)
+      - Cached scrollHeight (zero per-frame layout reflow)
+      - Strict GPU resource disposal on unmount
    ============================================================================ */
 
-function AmbientDepthLayer({ input, reduce }: { input: React.RefObject<Input>; reduce: boolean }) {
+function AmbientDepthLayer({
+  input,
+  reduce,
+  profile,
+}: {
+  input: React.RefObject<Input>;
+  reduce: boolean;
+  profile: GpuProfile;
+}) {
   const camera = useThree((s) => s.camera);
   const prismsGroupRef = useRef<THREE.Group>(null);
   const cursorLightRef = useRef<THREE.PointLight>(null);
+  const rimLightRef = useRef<THREE.PointLight>(null);
   const timeRef = useRef(0);
   const scrollRef = useRef(0);
   const maxScrollRef = useRef(1);
@@ -263,9 +276,9 @@ function AmbientDepthLayer({ input, reduce }: { input: React.RefObject<Input>; r
     };
   }, []);
 
-  // 260 crisp, jewel-bright champagne & bronze particles spanning all 8 pages (minimal fill-rate overdraw)
+  // Dense, multi-layered champagne-gold, smoked-bronze & alabaster dot constellation spanning all 8 pages
   const dustGeometry = useMemo(() => {
-    const count = 260;
+    const count = profile.particleCount;
     const positions = new Float32Array(count * 3);
     const scales = new Float32Array(count);
     const phases = new Float32Array(count);
@@ -273,17 +286,21 @@ function AmbientDepthLayer({ input, reduce }: { input: React.RefObject<Input>; r
     const layers = new Float32Array(count);
 
     for (let i = 0; i < count; i++) {
+      // Quasi-random plastic-constant Halton-like distribution for even lush coverage across wide & tall screens
       const rx = ((i * 0.754877666) % 1) * 2 - 1;
       const ry = ((i * 0.569840291) % 1) * 2 - 1;
       const rz = (i * 0.430159709) % 1;
-      const isForeground = i % 3 === 0 ? 1 : 0;
-      positions[i * 3] = rx * (isForeground ? 17 : 26);
-      positions[i * 3 + 1] = ry * (isForeground ? 11.5 : 17);
-      positions[i * 3 + 2] = -rz * 46 + 4;
-      scales[i] = (isForeground ? 0.72 : 0.52) + ((i * 5.17) % 1) * 1.25;
+      const bucket = i % 5;
+      const layer = bucket === 0 ? 1.0 : bucket <= 2 ? 0.55 : 0.18;
+      const spreadX = layer > 0.8 ? 19 : layer > 0.4 ? 26 : 34;
+      const spreadY = layer > 0.8 ? 12.5 : layer > 0.4 ? 17.5 : 23;
+      positions[i * 3] = rx * spreadX;
+      positions[i * 3 + 1] = ry * spreadY;
+      positions[i * 3 + 2] = -rz * 50 + 5;
+      scales[i] = (layer > 0.8 ? 0.78 : layer > 0.4 ? 0.56 : 0.4) + ((i * 5.17) % 1) * 1.32;
       phases[i] = ((i * 2.93) % 1) * Math.PI * 2;
       tones[i] = (i * 13.37) % 1;
-      layers[i] = isForeground ? 1.0 : 0.25;
+      layers[i] = layer;
     }
 
     const geom = new THREE.BufferGeometry();
@@ -293,7 +310,7 @@ function AmbientDepthLayer({ input, reduce }: { input: React.RefObject<Input>; r
     geom.setAttribute('aTone', new THREE.BufferAttribute(tones, 1));
     geom.setAttribute('aLayer', new THREE.BufferAttribute(layers, 1));
     return geom;
-  }, []);
+  }, [profile.particleCount]);
 
   const dustUniforms = useMemo(
     () => ({
@@ -305,71 +322,91 @@ function AmbientDepthLayer({ input, reduce }: { input: React.RefObject<Input>; r
       uShock: { value: 0 },
       uShockPos: { value: new THREE.Vector2(0, 0) },
       uAspect: { value: typeof window !== 'undefined' ? window.innerWidth / Math.max(window.innerHeight, 1) : 1.6 },
-      uPixelRatio: { value: 1 },
+      uPixelRatio: { value: profile.terrainDpr },
       uChampagne: { value: colors.champagne.clone() },
       uBronze: { value: colors.bronze.clone() },
       uAlabaster: { value: colors.alabaster.clone() },
     }),
-    [colors],
+    [colors, profile.terrainDpr],
   );
 
-  // Ultra-fast shared geometries & flat-shaded MeshPhongMaterial (zero PMREM bake, crisp champagne specular facets)
+  // Shared high-craft geometries & materials across all 8 5-part architectural prisms (zero PMREM bake)
   const prismAssets = useMemo(() => {
     const octaGeo = new THREE.OctahedronGeometry(1, 0);
-    const collarGeo = new THREE.TorusGeometry(1.18, 0.019, 6, 28);
+    const collarGeo = new THREE.TorusGeometry(1.22, 0.02, 8, profile.prismCollarSegments);
+    const finialGeo = new THREE.OctahedronGeometry(0.145, 0);
     const obsidianMat = new THREE.MeshPhongMaterial({
-      color: '#191620',
-      specular: '#F7E7C4',
-      emissive: '#141008',
-      shininess: 150,
+      color: '#1b1824',
+      specular: '#FFF1D2',
+      emissive: '#1e1608',
+      shininess: 185,
       flatShading: true,
     });
     const wireChampagneMat = new THREE.MeshBasicMaterial({
       color: colors.champagne,
       wireframe: true,
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.48,
       depthWrite: false,
     });
     const wireBronzeMat = new THREE.MeshBasicMaterial({
       color: colors.bronze,
       wireframe: true,
       transparent: true,
-      opacity: 0.36,
+      opacity: 0.4,
       depthWrite: false,
     });
     const collarChampagneMat = new THREE.MeshPhongMaterial({
       color: colors.champagne,
-      specular: '#FFF6DE',
-      emissive: '#4A3612',
-      shininess: 140,
+      specular: '#FFF9E8',
+      emissive: '#584115',
+      shininess: 165,
     });
     const collarBronzeMat = new THREE.MeshPhongMaterial({
       color: colors.bronze,
-      specular: '#F3DFB3',
-      emissive: '#34250E',
-      shininess: 120,
+      specular: '#F5E4BC',
+      emissive: '#3D2B10',
+      shininess: 145,
+    });
+    const finialChampagneMat = new THREE.MeshPhongMaterial({
+      color: '#F7E7C4',
+      specular: '#FFFFFF',
+      emissive: '#9B7526',
+      shininess: 210,
+      flatShading: true,
+    });
+    const finialBronzeMat = new THREE.MeshPhongMaterial({
+      color: '#E5C17B',
+      specular: '#FFF6DE',
+      emissive: '#6E5019',
+      shininess: 180,
+      flatShading: true,
     });
     return {
       octaGeo,
       collarGeo,
+      finialGeo,
       obsidianMat,
       wireChampagneMat,
       wireBronzeMat,
       collarChampagneMat,
       collarBronzeMat,
+      finialChampagneMat,
+      finialBronzeMat,
     };
-  }, [colors]);
+  }, [colors, profile.prismCollarSegments]);
 
-  // 6 sculpted flanking obsidian-and-gold prisms distributed along all 8 chapters in Z-space
+  // All 8 sculpted 5-part flanking obsidian-and-gold architectural prisms spanning sections 01-08
   const floatingPrisms = useMemo(
     () => [
-      { x: -6.9, y: 2.3, z: -6.8, scale: 1.12, rotX: 0.34, rotY: 0.24, speedX: 0.16, speedY: 0.25, bobAmp: 0.34, bobSpeed: 0.56, phase: 0.3, tone: 'champagne' as const },
-      { x: 7.4, y: -1.5, z: -13.6, scale: 1.3, rotX: -0.26, rotY: 0.48, speedX: -0.12, speedY: 0.2, bobAmp: 0.38, bobSpeed: 0.49, phase: 1.4, tone: 'bronze' as const },
-      { x: -7.6, y: -2.2, z: -20.6, scale: 1.18, rotX: 0.45, rotY: -0.35, speedX: 0.18, speedY: -0.22, bobAmp: 0.36, bobSpeed: 0.54, phase: 2.5, tone: 'champagne' as const },
-      { x: 6.9, y: 2.5, z: -27.6, scale: 1.1, rotX: -0.38, rotY: 0.62, speedX: -0.15, speedY: 0.28, bobAmp: 0.32, bobSpeed: 0.62, phase: 3.7, tone: 'champagne' as const },
-      { x: -6.8, y: 1.6, z: -34.8, scale: 1.28, rotX: 0.22, rotY: -0.5, speedX: 0.14, speedY: 0.21, bobAmp: 0.38, bobSpeed: 0.45, phase: 4.8, tone: 'bronze' as const },
-      { x: 7.3, y: -1.9, z: -42.2, scale: 1.2, rotX: -0.44, rotY: 0.3, speedX: -0.14, speedY: -0.26, bobAmp: 0.34, bobSpeed: 0.58, phase: 0.8, tone: 'champagne' as const },
+      { x: -7.0, y: 2.35, z: -6.2, scale: 1.16, rotX: 0.34, rotY: 0.24, speedX: 0.16, speedY: 0.26, bobAmp: 0.36, bobSpeed: 0.56, phase: 0.3, tone: 'champagne' as const },
+      { x: 7.45, y: -1.45, z: -11.4, scale: 1.34, rotX: -0.26, rotY: 0.48, speedX: -0.13, speedY: 0.22, bobAmp: 0.4, bobSpeed: 0.49, phase: 1.4, tone: 'bronze' as const },
+      { x: -7.75, y: -2.15, z: -16.8, scale: 1.22, rotX: 0.45, rotY: -0.35, speedX: 0.19, speedY: -0.24, bobAmp: 0.38, bobSpeed: 0.54, phase: 2.5, tone: 'champagne' as const },
+      { x: 7.05, y: 2.55, z: -22.2, scale: 1.14, rotX: -0.38, rotY: 0.62, speedX: -0.16, speedY: 0.29, bobAmp: 0.34, bobSpeed: 0.62, phase: 3.7, tone: 'champagne' as const },
+      { x: -6.95, y: 1.75, z: -27.8, scale: 1.32, rotX: 0.22, rotY: -0.5, speedX: 0.15, speedY: 0.23, bobAmp: 0.4, bobSpeed: 0.45, phase: 4.8, tone: 'bronze' as const },
+      { x: 7.4, y: -1.95, z: -33.4, scale: 1.24, rotX: -0.44, rotY: 0.3, speedX: -0.15, speedY: -0.27, bobAmp: 0.36, bobSpeed: 0.58, phase: 0.8, tone: 'champagne' as const },
+      { x: -7.5, y: -1.55, z: -39.2, scale: 1.18, rotX: 0.32, rotY: 0.42, speedX: 0.17, speedY: 0.24, bobAmp: 0.35, bobSpeed: 0.52, phase: 2.1, tone: 'bronze' as const },
+      { x: 6.85, y: 2.05, z: -45.0, scale: 1.28, rotX: -0.3, rotY: -0.38, speedX: -0.14, speedY: 0.25, bobAmp: 0.38, bobSpeed: 0.48, phase: 4.1, tone: 'champagne' as const },
     ],
     [],
   );
@@ -381,11 +418,14 @@ function AmbientDepthLayer({ input, reduce }: { input: React.RefObject<Input>; r
       dustGeometry.dispose();
       prismAssets.octaGeo.dispose();
       prismAssets.collarGeo.dispose();
+      prismAssets.finialGeo.dispose();
       prismAssets.obsidianMat.dispose();
       prismAssets.wireChampagneMat.dispose();
       prismAssets.wireBronzeMat.dispose();
       prismAssets.collarChampagneMat.dispose();
       prismAssets.collarBronzeMat.dispose();
+      prismAssets.finialChampagneMat.dispose();
+      prismAssets.finialBronzeMat.dispose();
     };
   }, [camera, dustGeometry, prismAssets]);
 
@@ -396,22 +436,22 @@ function AmbientDepthLayer({ input, reduce }: { input: React.RefObject<Input>; r
 
     // Zero forced layout reflow: uses cached maxScrollRef
     const targetScroll = THREE.MathUtils.clamp(window.scrollY / maxScrollRef.current, 0, 1);
-    scrollRef.current = damp(scrollRef.current, targetScroll, dt, 4.2);
+    scrollRef.current = damp(scrollRef.current, targetScroll, dt, 4.4);
 
     // Responsive damped pointer + velocity tracking across all 8 pages
-    smoothPointer.current.x = damp(smoothPointer.current.x, input.current.x, dt, 5.2);
-    smoothPointer.current.y = damp(smoothPointer.current.y, input.current.y, dt, 5.2);
-    smoothVel.current.x = damp(smoothVel.current.x, input.current.vx, dt, 7.0);
-    smoothVel.current.y = damp(smoothVel.current.y, input.current.vy, dt, 7.0);
-    const velDecay = Math.exp(-dt * 8.0);
+    smoothPointer.current.x = damp(smoothPointer.current.x, input.current.x, dt, 6.2);
+    smoothPointer.current.y = damp(smoothPointer.current.y, input.current.y, dt, 6.2);
+    smoothVel.current.x = damp(smoothVel.current.x, input.current.vx, dt, 7.6);
+    smoothVel.current.y = damp(smoothVel.current.y, input.current.vy, dt, 7.6);
+    const velDecay = Math.exp(-dt * 7.2);
     input.current.vx *= velDecay;
     input.current.vy *= velDecay;
 
-    const instantSpeed = Math.min(Math.hypot(smoothVel.current.x, smoothVel.current.y) * 1.4, 2.2);
-    smoothSpeed.current = damp(smoothSpeed.current, instantSpeed, dt, 5.5);
+    const instantSpeed = Math.min(Math.hypot(smoothVel.current.x, smoothVel.current.y) * 1.65, 2.8);
+    smoothSpeed.current = damp(smoothSpeed.current, instantSpeed, dt, 6.0);
 
     // Smooth decay of interactive click shockwave
-    input.current.shock = Math.max(0, input.current.shock - dt * 1.05);
+    input.current.shock = Math.max(0, input.current.shock - dt * 0.95);
     const shock = input.current.shock;
 
     dustUniforms.uTime.value = timeRef.current;
@@ -422,25 +462,32 @@ function AmbientDepthLayer({ input, reduce }: { input: React.RefObject<Input>; r
     dustUniforms.uShock.value = shock;
     dustUniforms.uShockPos.value.set(input.current.shockX, input.current.shockY);
     dustUniforms.uAspect.value = size.width / Math.max(size.height, 1);
-    dustUniforms.uPixelRatio.value = Math.min(gl.getPixelRatio(), 1.75);
+    dustUniforms.uPixelRatio.value = Math.min(gl.getPixelRatio(), profile.maxDpr);
 
-    // Dramatic, silky parallax camera glide + subtle horizon roll across all 8 pages
-    camera.position.x = damp(camera.position.x, smoothPointer.current.x * 1.85, dt, 3.4);
-    camera.position.y = damp(camera.position.y, -smoothPointer.current.y * 1.15, dt, 3.4);
-    camera.rotation.z = damp(camera.rotation.z, -smoothPointer.current.x * 0.032, dt, 3.2);
+    // Dramatic, silky parallax camera glide + horizon roll across all 8 pages
+    camera.position.x = damp(camera.position.x, smoothPointer.current.x * 2.45, dt, 3.6);
+    camera.position.y = damp(camera.position.y, -smoothPointer.current.y * 1.55, dt, 3.6);
+    camera.rotation.z = damp(camera.rotation.z, -smoothPointer.current.x * 0.044, dt, 3.4);
 
-    // Live cursor-tracking 3D golden spotlight (also surges on click shockwave)
+    // Live cursor-tracking 3D golden spotlight (surges dramatically on speed & click shockwave)
     if (cursorLightRef.current) {
       cursorLightRef.current.position.set(
-        smoothPointer.current.x * 10.5,
-        -smoothPointer.current.y * 6.5,
-        3.5 - scrollRef.current * 4.0,
+        smoothPointer.current.x * 11.5,
+        -smoothPointer.current.y * 7.2,
+        3.8 - scrollRef.current * 4.5,
       );
-      cursorLightRef.current.intensity = 24 + smoothSpeed.current * 24 + shock * 52;
+      cursorLightRef.current.intensity = 30 + smoothSpeed.current * 32 + shock * 72;
+    }
+    if (rimLightRef.current) {
+      rimLightRef.current.position.set(
+        -smoothPointer.current.x * 8.5,
+        smoothPointer.current.y * 5.5,
+        -6.0 - scrollRef.current * 6.0,
+      );
     }
 
     if (prismsGroupRef.current) {
-      prismsGroupRef.current.position.z = damp(prismsGroupRef.current.position.z, scrollRef.current * 35, dt, 3.8);
+      prismsGroupRef.current.position.z = damp(prismsGroupRef.current.position.z, scrollRef.current * 39, dt, 4.0);
       const px = smoothPointer.current.x;
       const py = smoothPointer.current.y;
       const speedBoost = smoothSpeed.current;
@@ -449,22 +496,22 @@ function AmbientDepthLayer({ input, reduce }: { input: React.RefObject<Input>; r
         const cfg = floatingPrisms[i];
         if (!cfg) return;
         const sideSign = cfg.x < 0 ? -1 : 1;
-        child.rotation.x = cfg.rotX + timeRef.current * cfg.speedX + scrollRef.current * 1.1 + py * 0.62 + shock * 0.5;
+        child.rotation.x = cfg.rotX + timeRef.current * cfg.speedX + scrollRef.current * 1.15 + py * 0.85 + shock * 0.72;
         child.rotation.y =
           cfg.rotY +
           timeRef.current * cfg.speedY +
-          scrollRef.current * (i % 2 === 0 ? 1.55 : -1.35) +
-          px * 0.88 +
-          speedBoost * 0.35 * sideSign;
-        child.rotation.z = Math.sin(timeRef.current * 0.35 + cfg.phase) * 0.22 - px * 0.22;
+          scrollRef.current * (i % 2 === 0 ? 1.65 : -1.45) +
+          px * 1.15 +
+          speedBoost * 0.52 * sideSign;
+        child.rotation.z = Math.sin(timeRef.current * 0.35 + cfg.phase) * 0.24 - px * 0.28;
 
-        child.position.x = damp(child.position.x, cfg.x + px * 0.65 * sideSign, dt, 3.2);
-        child.position.y = cfg.y + Math.sin(timeRef.current * cfg.bobSpeed + cfg.phase) * cfg.bobAmp - py * 0.55;
+        child.position.x = damp(child.position.x, cfg.x + px * 0.95 * sideSign, dt, 3.4);
+        child.position.y = cfg.y + Math.sin(timeRef.current * cfg.bobSpeed + cfg.phase) * cfg.bobAmp - py * 0.78;
 
         const collar = child.children[2];
         if (collar) {
-          collar.rotation.z = -timeRef.current * (0.42 + (i % 3) * 0.14) - px * 0.9;
-          collar.rotation.x = Math.PI * 0.38 + Math.sin(timeRef.current * 0.5 + cfg.phase) * 0.25 + py * 0.45;
+          collar.rotation.z = -timeRef.current * (0.48 + (i % 3) * 0.15) - px * 1.25 - shock * 0.9;
+          collar.rotation.x = Math.PI * 0.38 + Math.sin(timeRef.current * 0.5 + cfg.phase) * 0.28 + py * 0.6;
         }
       });
     }
@@ -472,12 +519,13 @@ function AmbientDepthLayer({ input, reduce }: { input: React.RefObject<Input>; r
 
   return (
     <>
-      <hemisphereLight args={['#F3DFB3', '#14121C', 0.85]} />
-      <directionalLight position={[5, 6, 8]} intensity={2.4} color="#FFF8E8" />
-      <directionalLight position={[-7, 2, 2]} intensity={1.6} color="#E5C17B" />
-      <pointLight ref={cursorLightRef} position={[0, 0, 3.5]} color={colors.champagne} intensity={24} distance={30} />
+      <hemisphereLight args={['#F7E7C4', '#161420', 0.95]} />
+      <directionalLight position={[5, 6, 8]} intensity={2.6} color="#FFF9EC" />
+      <directionalLight position={[-7, 2, 2]} intensity={1.9} color="#E5C17B" />
+      <pointLight ref={cursorLightRef} position={[0, 0, 3.8]} color={colors.champagne} intensity={30} distance={36} />
+      <pointLight ref={rimLightRef} position={[0, 0, -6]} color={colors.bronze} intensity={16} distance={34} />
 
-      {/* Dramatic Mouse-Reactive Champagne & Bronze Particle Vortex Field (All 8 Pages) */}
+      {/* Dramatic Dense Mouse-Reactive Champagne & Bronze Particle Vortex Field (All 8 Pages) */}
       <points geometry={dustGeometry} frustumCulled={false}>
         <shaderMaterial
           uniforms={dustUniforms}
@@ -489,12 +537,13 @@ function AmbientDepthLayer({ input, reduce }: { input: React.RefObject<Input>; r
         />
       </points>
 
-      {/* 6 Sculpted Obsidian & Brushed-Gold Architectural Prisms (Shared Low-Poly Geo & Fast Phong Specular) */}
+      {/* 8 Sculpted 5-Part Obsidian & Brushed-Gold Architectural Prisms (Shared Geometries & Materials) */}
       <group ref={prismsGroupRef}>
         {floatingPrisms.map((prism, idx) => {
           const isChampagne = prism.tone === 'champagne';
           const wireMat = isChampagne ? prismAssets.wireChampagneMat : prismAssets.wireBronzeMat;
           const collarMat = isChampagne ? prismAssets.collarChampagneMat : prismAssets.collarBronzeMat;
+          const finialMat = isChampagne ? prismAssets.finialChampagneMat : prismAssets.finialBronzeMat;
           return (
             <group
               key={idx}
@@ -502,12 +551,16 @@ function AmbientDepthLayer({ input, reduce }: { input: React.RefObject<Input>; r
               rotation={[prism.rotX, prism.rotY, 0]}
               scale={prism.scale}
             >
-              {/* Faceted Obsidian-Titanium Outer Crystal */}
-              <mesh geometry={prismAssets.octaGeo} material={prismAssets.obsidianMat} scale={[0.76, 1.34, 0.76]} />
-              {/* Brushed Champagne-Gold Wireframe Edge Filigree */}
-              <mesh geometry={prismAssets.octaGeo} material={wireMat} scale={[0.81, 1.39, 0.81]} />
-              {/* Counter-Rotating Brushed-Gold Equatorial Collar */}
+              {/* 1. Faceted Obsidian-Titanium Outer Crystal */}
+              <mesh geometry={prismAssets.octaGeo} material={prismAssets.obsidianMat} scale={[0.76, 1.36, 0.76]} />
+              {/* 2. Brushed Champagne-Gold Wireframe Edge Filigree */}
+              <mesh geometry={prismAssets.octaGeo} material={wireMat} scale={[0.82, 1.42, 0.82]} />
+              {/* 3. Counter-Rotating Brushed-Gold Equatorial Collar */}
               <mesh geometry={prismAssets.collarGeo} material={collarMat} rotation={[Math.PI * 0.38, 0, 0]} />
+              {/* 4. North Polar Diamond Finial */}
+              <mesh geometry={prismAssets.finialGeo} material={finialMat} position={[0, 1.66, 0]} />
+              {/* 5. South Polar Diamond Finial */}
+              <mesh geometry={prismAssets.finialGeo} material={finialMat} position={[0, -1.66, 0]} />
             </group>
           );
         })}
@@ -517,7 +570,7 @@ function AmbientDepthLayer({ input, reduce }: { input: React.RefObject<Input>; r
 }
 
 /* ============================================================================
-   2. OFFICIAL 3D MONOGRAM (Preserved Identity)
+   2. OFFICIAL 3D MONOGRAM (Preserved Identity + Demand-Mode Idle Settling)
    ============================================================================ */
 
 function Monogram({
@@ -531,6 +584,7 @@ function Monogram({
   paused: boolean;
   root: React.RefObject<HTMLDivElement | null>;
 }) {
+  const invalidate = useThree((s) => s.invalidate);
   const group = useRef<THREE.Group>(null);
   const rings = useRef<THREE.Group>(null);
   const sparksRef = useRef<THREE.Points>(null);
@@ -544,6 +598,7 @@ function Monogram({
     }),
     [],
   );
+
   const geometries = useMemo(
     () =>
       monogramContours.flatMap((part) => {
@@ -574,6 +629,36 @@ function Monogram({
     [],
   );
 
+  const sharedAssets = useMemo(() => {
+    const matGreen = new THREE.MeshStandardMaterial({
+      color: colors.green,
+      metalness: 0.94,
+      roughness: 0.14,
+      emissive: colors.green,
+      emissiveIntensity: 0.18,
+    });
+    const matSilver = new THREE.MeshStandardMaterial({
+      color: colors.silver,
+      metalness: 0.94,
+      roughness: 0.14,
+      emissive: colors.silver,
+      emissiveIntensity: 0.04,
+    });
+    const ringGeos = [0, 1, 2].map((i) => new THREE.TorusGeometry(2.12 + i * 0.2, 0.0085, 8, 64));
+    const ringMatGold = new THREE.MeshBasicMaterial({ color: colors.green, transparent: true, opacity: 0.26 });
+    const ringMatCyan = new THREE.MeshBasicMaterial({ color: colors.cyan, transparent: true, opacity: 0.44 });
+    const sparkMat = new THREE.PointsMaterial({
+      color: colors.green,
+      size: 0.032,
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      sizeAttenuation: true,
+    });
+    return { matGreen, matSilver, ringGeos, ringMatGold, ringMatCyan, sparkMat };
+  }, [colors]);
+
   const sparkGeometry = useMemo(() => {
     const count = 120;
     const positions = new Float32Array(count * 3);
@@ -594,8 +679,14 @@ function Monogram({
     () => () => {
       geometries.forEach((item) => item.geometry.dispose());
       sparkGeometry.dispose();
+      sharedAssets.matGreen.dispose();
+      sharedAssets.matSilver.dispose();
+      sharedAssets.ringGeos.forEach((g) => g.dispose());
+      sharedAssets.ringMatGold.dispose();
+      sharedAssets.ringMatCyan.dispose();
+      sharedAssets.sparkMat.dispose();
     },
-    [geometries, sparkGeometry],
+    [geometries, sparkGeometry, sharedAssets],
   );
 
   useFrame((_, delta) => {
@@ -608,8 +699,10 @@ function Monogram({
       input.current.yaw = damp(input.current.yaw, input.current.x * 0.36, dt, 2.0);
       input.current.pitch = damp(input.current.pitch, -input.current.y * 0.22, dt, 2.4);
     }
-    group.current.rotation.y = damp(group.current.rotation.y, input.current.yaw + Math.sin(time.current * 0.42) * 0.16, dt, 5.0);
-    group.current.rotation.x = damp(group.current.rotation.x, input.current.pitch + Math.cos(time.current * 0.31) * 0.05, dt, 5.0);
+    const targetY = input.current.yaw + Math.sin(time.current * 0.42) * 0.16;
+    const targetX = input.current.pitch + Math.cos(time.current * 0.31) * 0.05;
+    group.current.rotation.y = damp(group.current.rotation.y, targetY, dt, 5.0);
+    group.current.rotation.x = damp(group.current.rotation.x, targetX, dt, 5.0);
     group.current.position.y = Math.sin(time.current * 0.78) * 0.085;
     if (rings.current) {
       rings.current.rotation.z = time.current * 0.095;
@@ -625,6 +718,13 @@ function Monogram({
     if (import.meta.env.DEV && root.current) {
       root.current.dataset['rotation'] = `${group.current.rotation.x.toFixed(3)},${group.current.rotation.y.toFixed(3)}`;
     }
+    const stillMoving =
+      input.current.dragging ||
+      Math.abs(input.current.velocity) > 0.008 ||
+      Math.abs(group.current.rotation.y - targetY) > 0.004 ||
+      Math.abs(group.current.rotation.x - targetX) > 0.004 ||
+      performance.now() < input.current.activeUntil;
+    if (stillMoving) invalidate();
   });
 
   return (
@@ -635,35 +735,30 @@ function Monogram({
       <pointLight ref={glintLight} position={[3.2, 1.8, 3.2]} color="#F3DFB3" intensity={22} distance={12} />
       <group ref={group} rotation={[0.08, -0.22, 0]}>
         {geometries.map((item, i) => (
-          <mesh key={i} geometry={item.geometry}>
-            <meshStandardMaterial
-              color={colors[item.tone]}
-              metalness={0.94}
-              roughness={0.14}
-              envMapIntensity={1.85}
-              emissive={colors[item.tone]}
-              emissiveIntensity={item.tone === 'green' ? 0.18 : 0.04}
-            />
-          </mesh>
+          <mesh
+            key={i}
+            geometry={item.geometry}
+            material={item.tone === 'green' ? sharedAssets.matGreen : sharedAssets.matSilver}
+          />
         ))}
         <group ref={rings}>
-          {[0, 1, 2].map((i) => (
-            <mesh key={i} rotation={[0.8 + i * 0.35, i * 0.6, i * 0.4]}>
-              <torusGeometry args={[2.12 + i * 0.2, 0.0085, 8, 72]} />
-              <meshBasicMaterial color={i === 1 ? colors.cyan : colors.green} transparent opacity={i === 1 ? 0.44 : 0.26} />
-            </mesh>
+          {sharedAssets.ringGeos.map((geo, i) => (
+            <mesh
+              key={i}
+              geometry={geo}
+              material={i === 1 ? sharedAssets.ringMatCyan : sharedAssets.ringMatGold}
+              rotation={[0.8 + i * 0.35, i * 0.6, i * 0.4]}
+            />
           ))}
         </group>
-        <points ref={sparksRef} geometry={sparkGeometry}>
-          <pointsMaterial color={colors.green} size={0.032} transparent opacity={0.55} depthWrite={false} blending={THREE.AdditiveBlending} sizeAttenuation />
-        </points>
+        <points ref={sparksRef} geometry={sparkGeometry} material={sharedAssets.sparkMat} />
       </group>
     </>
   );
 }
 
 /* ============================================================================
-   3. OLYMPIAD MEDALS & CHESS KING ARTIFACTS (Optimized Shared Geometries)
+   3. OLYMPIAD MEDALS & CHESS KING ARTIFACTS (Demand-Mode + Strict Disposal)
    ============================================================================ */
 
 const labels: Record<Exclude<Mode, 'terrain'>, string> = {
@@ -676,71 +771,111 @@ function King({
   input,
   paused,
   colors,
+  latheSegments,
 }: {
   input: React.RefObject<Input>;
   paused: boolean;
   colors: Record<'green' | 'silver' | 'cyan' | 'orange', THREE.Color>;
+  latheSegments: number;
 }) {
+  const invalidate = useThree((s) => s.invalidate);
   const group = useRef<THREE.Group>(null);
   const glint = useRef<THREE.PointLight>(null);
   const time = useRef(0);
-  const profile = useMemo(
-    () =>
-      [
-        [0, -1.9],
-        [1.05, -1.9],
-        [1.05, -1.7],
-        [0.85, -1.6],
-        [0.82, -1.45],
-        [0.55, -1.3],
-        [0.42, -0.4],
-        [0.36, 0.5],
-        [0.62, 0.62],
-        [0.62, 0.74],
-        [0.38, 0.82],
-        [0.5, 1.25],
-        [0.58, 1.45],
-        [0.3, 1.55],
-        [0, 1.58],
-      ].map(([x, y]) => new THREE.Vector2(x ?? 0, y ?? 0)),
-    [],
+
+  const assets = useMemo(() => {
+    const profile = [
+      [0, -1.9],
+      [1.05, -1.9],
+      [1.05, -1.7],
+      [0.85, -1.6],
+      [0.82, -1.45],
+      [0.55, -1.3],
+      [0.42, -0.4],
+      [0.36, 0.5],
+      [0.62, 0.62],
+      [0.62, 0.74],
+      [0.38, 0.82],
+      [0.5, 1.25],
+      [0.58, 1.45],
+      [0.3, 1.55],
+      [0, 1.58],
+    ].map(([x, y]) => new THREE.Vector2(x ?? 0, y ?? 0));
+
+    const bodyGeo = new THREE.LatheGeometry(profile, latheSegments);
+    const wireGeo = new THREE.LatheGeometry(profile, 12);
+    const crossVGeo = new THREE.BoxGeometry(0.13, 0.62, 0.13);
+    const crossHGeo = new THREE.BoxGeometry(0.42, 0.13, 0.13);
+    const bodyMat = new THREE.MeshStandardMaterial({
+      color: colors.silver,
+      metalness: 0.88,
+      roughness: 0.18,
+      emissive: colors.orange,
+      emissiveIntensity: 0.05,
+    });
+    const wireMat = new THREE.MeshBasicMaterial({
+      color: colors.orange,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.18,
+    });
+    const crossMat = new THREE.MeshStandardMaterial({
+      color: colors.orange,
+      metalness: 0.9,
+      roughness: 0.18,
+      emissive: colors.orange,
+      emissiveIntensity: 0.35,
+    });
+    return { bodyGeo, wireGeo, crossVGeo, crossHGeo, bodyMat, wireMat, crossMat };
+  }, [colors, latheSegments]);
+
+  useEffect(
+    () => () => {
+      assets.bodyGeo.dispose();
+      assets.wireGeo.dispose();
+      assets.crossVGeo.dispose();
+      assets.crossHGeo.dispose();
+      assets.bodyMat.dispose();
+      assets.wireMat.dispose();
+      assets.crossMat.dispose();
+    },
+    [assets],
   );
+
   useFrame((_, delta) => {
     if (!group.current || paused) return;
     const dt = Math.min(delta, 0.05);
     time.current += dt;
     if (!input.current.dragging) {
-      input.current.yaw += input.current.velocity * dt + dt * 0.35;
-      input.current.velocity *= Math.exp(-dt * 3);
-      input.current.pitch = damp(input.current.pitch, -input.current.y * 0.2, dt, 2);
+      input.current.yaw += input.current.velocity * dt;
+      input.current.velocity *= Math.exp(-dt * 3.2);
+      input.current.pitch = damp(input.current.pitch, -input.current.y * 0.2, dt, 2.4);
     }
     group.current.rotation.y = damp(group.current.rotation.y, input.current.yaw, dt, 6);
     group.current.rotation.x = damp(group.current.rotation.x, input.current.pitch, dt, 4);
-    group.current.position.y = Math.sin(time.current * 0.8) * 0.08;
-    if (glint.current) glint.current.position.set(Math.cos(time.current * 1.3) * 3, 1.5, Math.sin(time.current * 1.3) * 3);
+    group.current.position.y = Math.sin(time.current * 0.8) * 0.06;
+    if (glint.current) {
+      glint.current.position.set(Math.cos(time.current * 1.1) * 3, 1.5, Math.sin(time.current * 1.1) * 3);
+    }
+    const stillMoving =
+      input.current.dragging ||
+      Math.abs(input.current.velocity) > 0.008 ||
+      Math.abs(group.current.rotation.y - input.current.yaw) > 0.004 ||
+      Math.abs(group.current.rotation.x - input.current.pitch) > 0.004 ||
+      performance.now() < input.current.activeUntil;
+    if (stillMoving) invalidate();
   });
+
   return (
     <>
       <hemisphereLight args={['#F3DFB3', '#121018', 0.55]} />
       <directionalLight position={[3, 5, 4]} intensity={2.6} />
       <pointLight ref={glint} color={colors.orange} intensity={18} distance={8} />
       <group ref={group}>
-        <mesh>
-          <latheGeometry args={[profile, 36]} />
-          <meshStandardMaterial color={colors.silver} metalness={0.88} roughness={0.18} emissive={colors.orange} emissiveIntensity={0.05} />
-        </mesh>
-        <mesh>
-          <latheGeometry args={[profile, 12]} />
-          <meshBasicMaterial color={colors.orange} wireframe transparent opacity={0.18} />
-        </mesh>
-        <mesh position={[0, 1.88, 0]}>
-          <boxGeometry args={[0.13, 0.62, 0.13]} />
-          <meshStandardMaterial color={colors.orange} metalness={0.9} roughness={0.18} emissive={colors.orange} emissiveIntensity={0.35} />
-        </mesh>
-        <mesh position={[0, 1.94, 0]}>
-          <boxGeometry args={[0.42, 0.13, 0.13]} />
-          <meshStandardMaterial color={colors.orange} metalness={0.9} roughness={0.18} emissive={colors.orange} emissiveIntensity={0.35} />
-        </mesh>
+        <mesh geometry={assets.bodyGeo} material={assets.bodyMat} />
+        <mesh geometry={assets.wireGeo} material={assets.wireMat} />
+        <mesh geometry={assets.crossVGeo} material={assets.crossMat} position={[0, 1.88, 0]} />
+        <mesh geometry={assets.crossHGeo} material={assets.crossMat} position={[0, 1.94, 0]} />
       </group>
     </>
   );
@@ -757,28 +892,82 @@ function Medals({
   colors: Record<'green' | 'silver' | 'cyan' | 'orange', THREE.Color>;
   focus: number;
 }) {
+  const invalidate = useThree((s) => s.invalidate);
   const items = useRef<(THREE.Group | null)[]>([]);
   const orbitGlint = useRef<THREE.PointLight>(null);
   const dustRef = useRef<THREE.Points>(null);
   const time = useRef(0);
+  const focusChangedUntil = useRef(0);
   const tones = useMemo(() => [colors.green, colors.orange, colors.silver], [colors]);
+
+  useEffect(() => {
+    focusChangedUntil.current = performance.now() + 1400;
+    invalidate();
+  }, [focus, invalidate]);
 
   const sharedGeo = useMemo(
     () => ({
-      coin: new THREE.CylinderGeometry(0.86, 0.86, 0.14, 48),
-      bezel: new THREE.TorusGeometry(0.87, 0.068, 12, 48),
-      relief: new THREE.TorusGeometry(0.64, 0.018, 8, 44),
+      coin: new THREE.CylinderGeometry(0.86, 0.86, 0.14, 44),
+      bezel: new THREE.TorusGeometry(0.87, 0.068, 12, 44),
+      relief: new THREE.TorusGeometry(0.64, 0.018, 8, 40),
       emblem: new THREE.OctahedronGeometry(0.24, 0),
-      haloA: new THREE.TorusGeometry(1.28, 0.008, 6, 64),
-      haloB: new THREE.TorusGeometry(1.44, 0.006, 6, 64),
+      haloA: new THREE.TorusGeometry(1.28, 0.008, 6, 56),
+      haloB: new THREE.TorusGeometry(1.44, 0.006, 6, 56),
     }),
     [],
   );
 
-  const reliefMat = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: colors.silver, metalness: 0.92, roughness: 0.16, envMapIntensity: 1.7 }),
-    [colors],
-  );
+  // Reuse shared materials across all 3 medals and strictly dispose on unmount
+  const sharedMats = useMemo(() => {
+    const reliefMat = new THREE.MeshStandardMaterial({ color: colors.silver, metalness: 0.92, roughness: 0.16 });
+    const coinMats = tones.map(
+      (tone) =>
+        new THREE.MeshStandardMaterial({
+          color: tone,
+          metalness: 0.94,
+          roughness: 0.14,
+          emissive: tone,
+          emissiveIntensity: 0.12,
+        }),
+    );
+    const bezelMats = tones.map(
+      (tone) => new THREE.MeshStandardMaterial({ color: tone, metalness: 0.95, roughness: 0.12 }),
+    );
+    const emblemMats = tones.map(
+      (tone) =>
+        new THREE.MeshStandardMaterial({
+          color: colors.silver,
+          metalness: 0.94,
+          roughness: 0.12,
+          emissive: tone,
+          emissiveIntensity: 0.2,
+        }),
+    );
+    const haloAMats = tones.map((tone) => new THREE.MeshBasicMaterial({ color: tone, transparent: true, opacity: 0.36 }));
+    const haloBMat = new THREE.MeshBasicMaterial({ color: colors.cyan, transparent: true, opacity: 0.24 });
+    const dustMat = new THREE.PointsMaterial({
+      color: colors.green,
+      size: 0.036,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      sizeAttenuation: true,
+    });
+    return { reliefMat, coinMats, bezelMats, emblemMats, haloAMats, haloBMat, dustMat };
+  }, [colors, tones]);
+
+  useEffect(() => {
+    sharedMats.coinMats.forEach((m, i) => {
+      m.emissiveIntensity = i === focus ? 0.22 : 0.04;
+    });
+    sharedMats.emblemMats.forEach((m, i) => {
+      m.emissiveIntensity = i === focus ? 0.35 : 0.08;
+    });
+    sharedMats.haloAMats.forEach((m, i) => {
+      m.opacity = i === focus ? 0.5 : 0.22;
+    });
+  }, [focus, sharedMats]);
 
   const haloGeometry = useMemo(() => {
     const count = 72;
@@ -802,9 +991,15 @@ function Medals({
       sharedGeo.emblem.dispose();
       sharedGeo.haloA.dispose();
       sharedGeo.haloB.dispose();
-      reliefMat.dispose();
+      sharedMats.reliefMat.dispose();
+      sharedMats.coinMats.forEach((m) => m.dispose());
+      sharedMats.bezelMats.forEach((m) => m.dispose());
+      sharedMats.emblemMats.forEach((m) => m.dispose());
+      sharedMats.haloAMats.forEach((m) => m.dispose());
+      sharedMats.haloBMat.dispose();
+      sharedMats.dustMat.dispose();
     },
-    [haloGeometry, sharedGeo, reliefMat],
+    [haloGeometry, sharedGeo, sharedMats],
   );
 
   useFrame((_, delta) => {
@@ -825,24 +1020,43 @@ function Medals({
     if (dustRef.current) {
       dustRef.current.rotation.y = Math.sin(time.current * 0.12) * 0.15;
     }
+
+    let maxDelta = 0;
     items.current.forEach((g, i) => {
       if (!g) return;
       const on = i === focus;
       const offset = i - focus;
-      const s = damp(g.scale.x, on ? 1.32 : 0.74, dt, 5.5);
+      const targetScale = on ? 1.32 : 0.74;
+      const targetX = offset * 2.45;
+      const targetZ = on ? 0.75 : -0.95 - Math.abs(offset) * 0.35;
+      const targetY = (on ? 0.08 : -0.1) + Math.sin(time.current * 1.25 + i * 1.4) * (on ? 0.09 : 0.05);
+      const targetRotY = (on ? input.current.yaw : offset * -0.45) + i * 0.65;
+      const targetRotX = on ? -input.current.y * 0.28 : 0.08;
+
+      const s = damp(g.scale.x, targetScale, dt, 5.5);
       g.scale.setScalar(s);
-      g.position.x = damp(g.position.x, offset * 2.45, dt, 4.8);
-      g.position.z = damp(g.position.z, on ? 0.75 : -0.95 - Math.abs(offset) * 0.35, dt, 4.8);
-      g.position.y = damp(
-        g.position.y,
-        (on ? 0.08 : -0.1) + Math.sin(time.current * 1.25 + i * 1.4) * (on ? 0.11 : 0.07),
-        dt,
-        5,
+      g.position.x = damp(g.position.x, targetX, dt, 5.2);
+      g.position.z = damp(g.position.z, targetZ, dt, 5.2);
+      g.position.y = damp(g.position.y, targetY, dt, 5.2);
+      g.rotation.y = damp(g.rotation.y, targetRotY, dt, 5.8);
+      g.rotation.x = damp(g.rotation.x, targetRotX, dt, 5.2);
+
+      maxDelta = Math.max(
+        maxDelta,
+        Math.abs(g.scale.x - targetScale),
+        Math.abs(g.position.x - targetX),
+        Math.abs(g.rotation.y - targetRotY),
       );
-      const targetRotY = (on ? input.current.yaw : offset * -0.45) + time.current * (on ? 0.72 : 0.24) + i * 0.8;
-      g.rotation.y = damp(g.rotation.y, targetRotY, dt, 5.5);
-      g.rotation.x = damp(g.rotation.x, (on ? -input.current.y * 0.28 : 0.08) + Math.sin(time.current * 0.6 + i) * 0.05, dt, 5);
     });
+
+    const now = performance.now();
+    const stillActive =
+      input.current.dragging ||
+      Math.abs(input.current.velocity) > 0.008 ||
+      maxDelta > 0.006 ||
+      now < input.current.activeUntil ||
+      now < focusChangedUntil.current;
+    if (stillActive) invalidate();
   });
 
   return (
@@ -852,70 +1066,48 @@ function Medals({
       <directionalLight position={[-4, 0, 2]} intensity={1.7} color={colors.green} />
       <pointLight ref={orbitGlint} position={[0, 1.5, 3.2]} color="#F3DFB3" intensity={24} distance={10} />
 
-      <points ref={dustRef} geometry={haloGeometry}>
-        <pointsMaterial
-          color={colors.green}
-          size={0.036}
-          transparent
-          opacity={0.42}
-          depthWrite={false}
-          blending={THREE.AdditiveBlending}
-          sizeAttenuation
-        />
-      </points>
+      <points ref={dustRef} geometry={haloGeometry} material={sharedMats.dustMat} />
 
-      {tones.map((tone, i) => (
-        <group
-          key={i}
-          ref={(el) => {
-            items.current[i] = el;
-          }}
-          position={[(i - focus) * 2.45, 0, 0]}
-        >
-          <mesh geometry={sharedGeo.coin} rotation={[Math.PI / 2, 0, 0]}>
-            <meshStandardMaterial
-              color={tone}
-              metalness={0.94}
-              roughness={0.14}
-              envMapIntensity={1.85}
-              emissive={tone}
-              emissiveIntensity={i === focus ? 0.2 : 0.04}
-            />
-          </mesh>
-          <mesh geometry={sharedGeo.bezel}>
-            <meshStandardMaterial color={tone} metalness={0.95} roughness={0.12} envMapIntensity={1.9} />
-          </mesh>
-          <mesh geometry={sharedGeo.relief} material={reliefMat} position={[0, 0, 0.076]} />
-          <mesh geometry={sharedGeo.relief} material={reliefMat} position={[0, 0, -0.076]} />
-          <mesh geometry={sharedGeo.emblem} position={[0, 0, 0.082]} rotation={[0, 0, Math.PI / 4]}>
-            <meshStandardMaterial
-              color={colors.silver}
-              metalness={0.94}
-              roughness={0.12}
-              emissive={tone}
-              emissiveIntensity={i === focus ? 0.35 : 0.08}
-            />
-          </mesh>
-          <mesh geometry={sharedGeo.haloA} rotation={[1.18, 0.32, 0]}>
-            <meshBasicMaterial color={tone} transparent opacity={i === focus ? 0.5 : 0.22} />
-          </mesh>
-          <mesh geometry={sharedGeo.haloB} rotation={[-0.64, 1.05, 0]}>
-            <meshBasicMaterial color={colors.cyan} transparent opacity={i === focus ? 0.34 : 0.14} />
-          </mesh>
-        </group>
-      ))}
+      {tones.map((_, i) => {
+        const coinMat = sharedMats.coinMats[i];
+        const bezelMat = sharedMats.bezelMats[i];
+        const emblemMat = sharedMats.emblemMats[i];
+        const haloAMat = sharedMats.haloAMats[i];
+        if (!coinMat || !bezelMat || !emblemMat || !haloAMat) return null;
+        return (
+          <group
+            key={i}
+            ref={(el) => {
+              items.current[i] = el;
+            }}
+            position={[(i - focus) * 2.45, 0, 0]}
+          >
+            <mesh geometry={sharedGeo.coin} material={coinMat} rotation={[Math.PI / 2, 0, 0]} />
+            <mesh geometry={sharedGeo.bezel} material={bezelMat} />
+            <mesh geometry={sharedGeo.relief} material={sharedMats.reliefMat} position={[0, 0, 0.076]} />
+            <mesh geometry={sharedGeo.relief} material={sharedMats.reliefMat} position={[0, 0, -0.076]} />
+            <mesh geometry={sharedGeo.emblem} material={emblemMat} position={[0, 0, 0.082]} rotation={[0, 0, Math.PI / 4]} />
+            <mesh geometry={sharedGeo.haloA} material={haloAMat} rotation={[1.18, 0.32, 0]} />
+            <mesh geometry={sharedGeo.haloB} material={sharedMats.haloBMat} rotation={[-0.64, 1.05, 0]} />
+          </group>
+        );
+      })}
     </>
   );
 }
 
 /* ============================================================================
    MAIN WORLD CANVAS ORCHESTRATOR
+   - Adaptive GPU tiering (DPR [1, 1.5] mobile / [1, 2] desktop, AA off on HiDPI)
+   - Shader pre-compilation (gl.compile) on creation to eliminate first-scroll jank
+   - True frameloop="demand" with invalidate() for artifact canvases when idle
+   - IntersectionObserver + hidden-tab pause across all canvases
    ============================================================================ */
 
 export default function World({ mode, focus = 0 }: { mode: Mode; focus?: number }) {
   const isBackground = mode === 'terrain';
   const interactive = !isBackground;
-  const softwareGl = useMemo(() => isSoftwareWebGL(), []);
+  const gpuProfile = useMemo(() => getGpuProfile(), []);
   const artifactColors = useMemo(
     () => ({
       green: tokenColor('--green', '#E5C17B'),
@@ -926,6 +1118,7 @@ export default function World({ mode, focus = 0 }: { mode: Mode; focus?: number 
     [],
   );
   const root = useRef<HTMLDivElement>(null);
+  const invalidateRef = useRef<(() => void) | null>(null);
   const input = useRef<Input>({
     x: 0,
     y: 0,
@@ -938,13 +1131,19 @@ export default function World({ mode, focus = 0 }: { mode: Mode; focus?: number 
     shock: 0,
     shockX: 0,
     shockY: 0,
+    activeUntil: 0,
   });
   const last = useRef({ x: 0, y: 0 });
   const { active, reduce } = useActivity(root, mode === 'terrain');
   const motion = usePortfolioMotion();
   const stopped = motion.paused || reduce;
   const animated = active && !stopped;
-  const initialDpr = useMemo(() => (isBackground || softwareGl ? 1 : Math.min(getCappedDpr(), 1.5)), [isBackground, softwareGl]);
+  const initialDpr = isBackground ? gpuProfile.terrainDpr : gpuProfile.maxDpr;
+
+  const wakeDemandCanvas = (durationMs = 950) => {
+    input.current.activeUntil = performance.now() + durationMs;
+    invalidateRef.current?.();
+  };
 
   useEffect(() => {
     if (!isBackground || stopped) return;
@@ -953,8 +1152,8 @@ export default function World({ mode, focus = 0 }: { mode: Mode; focus?: number 
       const ny = (e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1;
       const dx = nx - input.current.x;
       const dy = ny - input.current.y;
-      input.current.vx = THREE.MathUtils.clamp(input.current.vx * 0.45 + dx * 12, -2.5, 2.5);
-      input.current.vy = THREE.MathUtils.clamp(input.current.vy * 0.45 - dy * 12, -2.5, 2.5);
+      input.current.vx = THREE.MathUtils.clamp(input.current.vx * 0.48 + dx * 15, -3.2, 3.2);
+      input.current.vy = THREE.MathUtils.clamp(input.current.vy * 0.48 - dy * 15, -3.2, 3.2);
       input.current.x = nx;
       input.current.y = ny;
     };
@@ -989,6 +1188,10 @@ export default function World({ mode, focus = 0 }: { mode: Mode; focus?: number 
         ? { position: [0, 0.6, 7] as [number, number, number], fov: 40 }
         : { position: [0, 0, 6.5] as [number, number, number], fov: 42 };
 
+  // Background atmosphere runs smoothly while visible (pauses immediately when hidden/reduced);
+  // Artifact canvases run in true demand mode (0 FPS when idle, waking smoothly on drag/hover/focus).
+  const frameloop: 'always' | 'demand' = isBackground && animated ? 'always' : 'demand';
+
   return (
     <div
       ref={root}
@@ -1012,6 +1215,7 @@ export default function World({ mode, focus = 0 }: { mode: Mode; focus?: number 
             0.6,
           );
         }
+        wakeDemandCanvas(1100);
       }}
       onPointerDown={(e) => {
         if (!interactive || stopped || (e.target as HTMLElement).closest('button')) return;
@@ -1019,6 +1223,7 @@ export default function World({ mode, focus = 0 }: { mode: Mode; focus?: number 
         input.current.shock = 1;
         last.current = { x: e.clientX, y: e.clientY };
         e.currentTarget.setPointerCapture(e.pointerId);
+        wakeDemandCanvas(1400);
       }}
       onPointerMove={(e) => {
         if (!interactive || stopped) return;
@@ -1032,45 +1237,64 @@ export default function World({ mode, focus = 0 }: { mode: Mode; focus?: number 
           input.current.velocity = dx * 0.18;
           last.current = { x: e.clientX, y: e.clientY };
         }
+        wakeDemandCanvas(900);
       }}
       onPointerLeave={() => {
         if (!input.current.dragging) {
           input.current.x = 0;
           input.current.y = 0;
+          wakeDemandCanvas(900);
         }
       }}
       onPointerUp={() => {
         input.current.dragging = false;
+        wakeDemandCanvas(1500);
       }}
       onPointerCancel={() => {
         input.current.dragging = false;
+        wakeDemandCanvas(900);
       }}
     >
       <Canvas
-        dpr={isBackground ? 1 : [1, getCappedDpr()]}
-        frameloop={animated ? 'always' : 'demand'}
+        dpr={isBackground ? [1, gpuProfile.terrainDpr] : [1, gpuProfile.maxDpr]}
+        frameloop={frameloop}
         camera={cameraConfig}
         gl={{
           alpha: true,
-          antialias: !softwareGl && !isBackground,
+          antialias: isBackground ? gpuProfile.antialias && gpuProfile.tier === 'high' : gpuProfile.antialias,
           depth: true,
           stencil: false,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.12,
+          toneMappingExposure: 1.14,
         }}
-        onCreated={({ gl }) => {
+        onCreated={({ gl, scene, camera }) => {
           gl.setPixelRatio(initialDpr);
+          // Pre-compile WebGL shaders immediately to eliminate first-scroll / first-interaction stutter
+          try {
+            gl.compile(scene, camera);
+          } catch {
+            // Safe fallback if a browser context defers shader compilation
+          }
         }}
       >
         <Ready root={root} />
+        {interactive && (
+          <InvalidateBridge
+            onBind={(fn) => {
+              invalidateRef.current = fn;
+            }}
+            focus={focus}
+            active={animated}
+          />
+        )}
         <Quality animated={animated} root={root} />
         {mode === 'terrain' ? (
-          <AmbientDepthLayer input={input} reduce={stopped} />
+          <AmbientDepthLayer input={input} reduce={stopped} profile={gpuProfile} />
         ) : mode === 'monogram' ? (
           <Monogram input={input} reduce={reduce} paused={stopped} root={root} />
         ) : mode === 'king' ? (
-          <King input={input} paused={stopped} colors={artifactColors} />
+          <King input={input} paused={stopped} colors={artifactColors} latheSegments={gpuProfile.latheSegments} />
         ) : (
           <Medals input={input} paused={stopped} colors={artifactColors} focus={focus} />
         )}

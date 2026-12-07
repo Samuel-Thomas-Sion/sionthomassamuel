@@ -90,6 +90,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "author", content: "Sion Thomas Samuel" },
       { name: "theme-color", content: "#070709" },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "Sion Thomas Samuel" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
@@ -114,11 +115,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="bg-background" suppressHydrationWarning>
+    <html lang="en" className="bg-background" style={{ backgroundColor: "#070709" }} suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
-      <body suppressHydrationWarning>
+      <body style={{ backgroundColor: "#070709", color: "#f8f8fa" }} suppressHydrationWarning>
         {children}
         <Scripts />
       </body>

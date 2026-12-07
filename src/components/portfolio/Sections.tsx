@@ -1,11 +1,8 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Surface } from "@/components/experience/Surface";
 import {
-  ArrowRight,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronUp,
   FlaskConical,
   Landmark,
   Palette,
@@ -17,23 +14,23 @@ import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/branding/BrandMark";
 import { branding } from "@/data/branding";
 import {
-  achievements,
   beyondActivities,
   chessResults,
   chessStats,
-  leadership,
   olympiadTimeline,
   olympiadGrades,
   profile,
   techStack,
   type BeyondActivity,
 } from "@/data/portfolio";
+import { AchievementDrum } from "./AchievementDrum";
 import { ChessBoard } from "./ChessBoard";
+import { LeadershipCube } from "./LeadershipCube";
 import { ProjectShowcase } from "./ProjectShowcase";
 import { CountUp, Pill, Reveal, Section, SectionHeading, toneStyle, toneVar } from "./shared";
 
 /* ---------- About ---------- */
-export function About() {
+export const About = memo(function About() {
   return (
     <Section id="about">
       <SectionHeading
@@ -117,329 +114,23 @@ export function About() {
       </div>
     </Section>
   );
-}
+});
 
-/* ---------- Achievements (Section 03 — 3D Horological Vertical Cylinder Drum + Stepped Spine) ---------- */
-export function Achievements() {
-  const total = achievements.length;
-  const [rotationStep, setRotationStep] = useState(0);
-  const [flashTick, setFlashTick] = useState(0);
-  const [dragDeg, setDragDeg] = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const dragStartY = useRef<number | null>(null);
-  const sectionHostRef = useRef<HTMLDivElement>(null);
-
-  // Global ArrowUp / ArrowDown support whenever Section 03 is visible in viewport or focused
-  useEffect(() => {
-    if (total === 0) return;
-    const onWindowKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return;
-      if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-      const target = event.target instanceof HTMLElement ? event.target : null;
-      if (
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          target.isContentEditable ||
-          target.closest(".monolith-cube-stage") ||
-          target.closest(".deck-stage") ||
-          target.closest(".monogram-surface"))
-      ) {
-        return;
-      }
-      const host = sectionHostRef.current;
-      if (!host) return;
-      const rect = host.getBoundingClientRect();
-      const isFocusedInside = host.contains(document.activeElement);
-      const vh = window.innerHeight || 800;
-      const isInViewport = rect.height > 0 && rect.top < vh * 0.65 && rect.bottom > vh * 0.35;
-      if (!isFocusedInside && !isInViewport) return;
-
-      event.preventDefault();
-      setRotationStep((prev) => prev + (event.key === "ArrowDown" ? 1 : -1));
-      setFlashTick((t) => t + 1);
-    };
-
-    window.addEventListener("keydown", onWindowKeyDown);
-    return () => window.removeEventListener("keydown", onWindowKeyDown);
-  }, [total]);
-
-  if (total === 0) return null;
-
-  const faceAngle = 360 / total; // 72deg per face for 5 achievements
-  const activeIndex = ((rotationStep % total) + total) % total;
-
-  const rotateBy = (delta: number) => {
-    if (delta === 0) return;
-    setRotationStep((prev) => prev + delta);
-    setFlashTick((t) => t + 1);
-  };
-
-  const selectIndex = (targetIdx: number) => {
-    const current = ((rotationStep % total) + total) % total;
-    if (targetIdx === current) return;
-    let diff = targetIdx - current;
-    if (diff > total / 2) diff -= total;
-    if (diff < -total / 2) diff += total;
-    rotateBy(diff);
-  };
-
-  const handleDrumKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "ArrowDown" || event.key === "ArrowRight") {
-      event.preventDefault();
-      event.stopPropagation();
-      rotateBy(1);
-    } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
-      event.preventDefault();
-      event.stopPropagation();
-      rotateBy(-1);
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      selectIndex(0);
-    } else if (event.key === "End") {
-      event.preventDefault();
-      selectIndex(total - 1);
-    }
-  };
-
-  const handleDrumPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if ((event.target as HTMLElement).closest("button")) return;
-    dragStartY.current = event.clientY;
-    setDragging(true);
-    event.currentTarget.setPointerCapture(event.pointerId);
-  };
-
-  const handleDrumPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (dragStartY.current === null) return;
-    const dy = event.clientY - dragStartY.current;
-    setDragDeg(Math.max(-52, Math.min(52, -dy * 0.24)));
-  };
-
-  const finishDrumDrag = () => {
-    if (dragStartY.current === null) return;
-    const settled = dragDeg;
-    dragStartY.current = null;
-    setDragging(false);
-    setDragDeg(0);
-    if (settled > 14) rotateBy(1);
-    else if (settled < -14) rotateBy(-1);
-  };
-
-  const cylinderAngle = rotationStep * faceAngle + dragDeg;
-
+/* ---------- Achievements (Section 03 — Centered Sticky Scroll-Pinned Vertical Drum) ---------- */
+export const Achievements = memo(function Achievements() {
   return (
-    <Section id="achievements" className="overflow-x-clip">
-      <div ref={sectionHostRef}>
-      <SectionHeading
-        id="achievements"
-        index="03"
-        eyebrow="Achievements"
-        title="Results across code, competition and community."
-        intro="A record of what has been won, built and led, each with its real context."
-      />
-
-      <div className="grid items-center gap-[clamp(1.5rem,3vw,2.75rem)] lg:grid-cols-[minmax(250px,clamp(260px,24vw,340px))_minmax(0,1fr)]">
-        {/* Left Column — 3D Stepped Architectural Blade Spine */}
-        <Reveal className="spine-perspective relative">
-          <div className="relative pl-5">
-            {/* Vertical Champagne Spine Rail */}
-            <span className="pointer-events-none absolute bottom-3 left-1 top-3 w-px bg-white/[0.1]" aria-hidden="true" />
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute left-[3px] top-3 w-[3px] rounded-full bg-gradient-to-b from-[#F3DFB3] via-[#E5C17B] to-[#D4AF37] shadow-[0_0_16px_rgba(229,193,123,0.7)] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
-              style={{
-                height: `calc((100% - 24px) / ${total})`,
-                transform: `translateY(${activeIndex * 100}%)`,
-              }}
-            />
-
-            <div
-              role="tablist"
-              aria-label="Select achievement"
-              aria-orientation="vertical"
-              onKeyDown={handleDrumKeyDown}
-              className="flex flex-col gap-2.5"
-            >
-              {achievements.map((item, idx) => {
-                const selected = idx === activeIndex;
-                return (
-                  <button
-                    key={item.title}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    onClick={() => selectIndex(idx)}
-                    className={`spine-blade group relative w-full rounded-xl border px-4 py-3.5 text-left ${
-                      selected
-                        ? "is-active border-primary/55 bg-gradient-to-r from-[#E5C17B]/16 via-[#16151c]/90 to-[#111116]/90 shadow-[0_14px_30px_-14px_rgba(212,175,55,0.45)]"
-                        : "border-white/[0.08] bg-[#0e0e13]/75 hover:border-primary/35 hover:bg-[#14141b]/85"
-                    }`}
-                  >
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="font-mono text-[10px] tracking-[0.2em] text-primary">0{idx + 1}</span>
-                      <span className="truncate font-mono text-[10px] tracking-[0.12em] text-faint">
-                        {item.category}
-                      </span>
-                    </div>
-                    <p
-                      className={`mt-1 truncate font-sans text-sm font-semibold transition-colors ${
-                        selected ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"
-                      }`}
-                    >
-                      {item.title}
-                    </p>
-                    <p className="mt-0.5 truncate text-xs text-primary/85">{item.result}</p>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Vertical Drum Controls */}
-          <div className="mt-5 flex items-center justify-between pl-5">
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                aria-label="Previous achievement"
-                onClick={() => rotateBy(-1)}
-                className="btn-gold-glass ripple grid size-10 place-items-center rounded-full"
-              >
-                <ChevronUp className="size-4" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                aria-label="Next achievement"
-                onClick={() => rotateBy(1)}
-                className="btn-gold-glass ripple grid size-10 place-items-center rounded-full"
-              >
-                <ChevronDown className="size-4" aria-hidden="true" />
-              </button>
-            </div>
-            <p className="font-mono text-[11px] tabular-nums tracking-[0.18em] text-muted-foreground">
-              <span className="text-primary">0{activeIndex + 1}</span> / 0{total} · {activeIndex * 72}°
-            </p>
-          </div>
-        </Reveal>
-
-        {/* Right Column — True 3D Horological Vertical Cylinder Drum (rotateX) */}
-        <div
-          role="region"
-          aria-label="Achievements 3D vertical drum"
-          tabIndex={0}
-          onKeyDown={handleDrumKeyDown}
-          onPointerDown={handleDrumPointerDown}
-          onPointerMove={handleDrumPointerMove}
-          onPointerUp={finishDrumDrag}
-          onPointerCancel={finishDrumDrag}
-          className={`drum-stage relative flex h-[clamp(475px,58vh,560px)] w-full items-center justify-center overflow-hidden rounded-3xl border border-white/[0.08] bg-[#09090d]/70 px-[clamp(1rem,3vw,3rem)] focus-visible:outline-none ${
-            dragging ? "cursor-grabbing" : "cursor-grab"
-          }`}
-        >
-          {/* Engraved Horological Brass Degree Rails (Left & Right Drum Edges) */}
-          <div className="drum-rail drum-rail-left pointer-events-none" aria-hidden="true" />
-          <div className="drum-rail drum-rail-right pointer-events-none" aria-hidden="true" />
-          {/* Chamber Depth Vignettes */}
-          <div
-            className="pointer-events-none absolute inset-x-0 top-0 z-20 h-20 bg-gradient-to-b from-[#070709] via-[#070709]/65 to-transparent"
-            aria-hidden="true"
-          />
-          <div
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-20 bg-gradient-to-t from-[#070709] via-[#070709]/65 to-transparent"
-            aria-hidden="true"
-          />
-
-          <div
-            className={`drum-cylinder relative h-[clamp(320px,42vh,390px)] w-full max-w-[min(100%,680px)] ${
-              dragging ? "is-dragging" : ""
-            }`}
-            style={{ "--drum-angle": `${cylinderAngle}deg` } as CSSProperties}
-          >
-            {achievements.map((a, idx) => {
-              let signedDiff = idx - activeIndex;
-              if (signedDiff > Math.floor(total / 2)) signedDiff -= total;
-              if (signedDiff < -Math.floor(total / 2)) signedDiff += total;
-              const absDiff = Math.abs(signedDiff);
-              const isFront = signedDiff === 0;
-              const isNeighbor = absDiff === 1;
-
-              return (
-                <div
-                  key={a.title}
-                  onClick={() => {
-                    if (!isFront && isNeighbor) rotateBy(signedDiff);
-                  }}
-                  style={
-                    {
-                      "--face-angle": `${-idx * faceAngle}deg`,
-                      opacity: isFront ? 1 : isNeighbor ? 0.38 : 0,
-                      pointerEvents: isFront || isNeighbor ? "auto" : "none",
-                    } as CSSProperties
-                  }
-                  className={`drum-face absolute inset-0 ${isFront ? "is-front" : "cursor-pointer"}`}
-                >
-                  <article
-                    style={toneStyle(a.tone)}
-                    className={`glass-card luxury-frame relative flex h-full flex-col justify-between overflow-hidden rounded-2xl p-6 sm:p-8 ${
-                      isFront ? "card-spotlight-active luxury-pulse-border" : "border-white/[0.08]"
-                    }`}
-                  >
-                    {isFront && <span key={flashTick} className="flash-sweep" aria-hidden="true" />}
-                    {idx === 0 && (
-                      <Trophy
-                        className="float-y pointer-events-none absolute -right-5 -top-5 size-36 text-primary opacity-[0.06]"
-                        aria-hidden
-                      />
-                    )}
-                    <div>
-                      <div className="relative flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] tracking-[0.16em] text-muted-foreground">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span style={{ color: toneVar(a.tone) }}>{a.category}</span>
-                          {a.when && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span>{a.when}</span>
-                            </>
-                          )}
-                        </div>
-                        <span className="tabular-nums text-primary">
-                          0{idx + 1} / 0{total}
-                        </span>
-                      </div>
-
-                      <h3 className="relative mt-4 font-serif text-2xl font-semibold leading-tight tracking-[-0.015em] text-foreground sm:text-4xl">
-                        {a.title}
-                      </h3>
-                      <p className="relative mt-1.5 font-sans text-sm font-medium text-primary sm:text-base">{a.result}</p>
-                      <p className="relative mt-0.5 text-xs text-faint">{a.org}</p>
-                    </div>
-
-                    <ul className="relative mt-4 grid gap-2.5 border-t border-white/[0.08] pt-4 sm:grid-cols-2">
-                      {a.points.map((p) => (
-                        <li key={p} className="flex gap-2 text-xs leading-relaxed text-muted-foreground sm:text-[13px]">
-                          <span className="mt-1.5 size-1 shrink-0 rounded-full bg-primary" />
-                          <span>{p}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </article>
-                </div>
-              );
-            })}
-          </div>
-
-          <p className="pointer-events-none absolute bottom-3 left-1/2 z-30 w-full -translate-x-1/2 px-4 text-center font-mono text-[10px] tracking-[0.16em] text-faint">
-            Use ↑ / ↓ arrow keys, drag vertically, or click blades to spin
-          </p>
-        </div>
-      </div>
-      </div>
-    </Section>
+    <section
+      id="achievements"
+      aria-labelledby="achievements-h"
+      className="relative scroll-mt-0 overflow-x-clip border-t border-white/[0.06]"
+    >
+      <AchievementDrum />
+    </section>
   );
-}
+});
 
 /* ---------- Olympiads ---------- */
-function GradeExplorer() {
+const GradeExplorer = memo(function GradeExplorer() {
   const [active, setActive] = useState(0);
   const g = olympiadGrades[active] ?? olympiadGrades[0];
   if (!g) return null;
@@ -541,9 +232,9 @@ function GradeExplorer() {
       </div>
     </div>
   );
-}
+});
 
-export function Olympiads() {
+export const Olympiads = memo(function Olympiads() {
   const [activeRound, setActiveRound] = useState(2);
   const lq = olympiadTimeline.find((o) => o.title === "LogiQuids");
   return (
@@ -607,10 +298,10 @@ export function Olympiads() {
       )}
     </Section>
   );
-}
+});
 
-/* ---------- Chess ---------- */
-export function Chess() {
+/* ---------- Chess (Synchronous wrapper for unit tests) ---------- */
+export const Chess = memo(function Chess() {
   const [activeTournament, setActiveTournament] = useState(0);
 
   return (
@@ -700,249 +391,23 @@ export function Chess() {
       </div>
     </Section>
   );
-}
+});
 
-/* ---------- Leadership (Section 06 — True 4-Faced 3D Obsidian Architectural Cube + Isometric Metric Pillars) ---------- */
-export function Leadership() {
-  const total = leadership.length; // 4 milestones -> 4 orthogonal faces of a solid 3D architectural cube
-  const [cubeStep, setCubeStep] = useState(0);
-  const [flashTick, setFlashTick] = useState(0);
-  const [dragDeg, setDragDeg] = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const [hoverTilt, setHoverTilt] = useState({ rx: -4.5, ry: 0 });
-  const dragStartX = useRef<number | null>(null);
-
-  if (total === 0) return null;
-
-  const activeIndex = ((cubeStep % total) + total) % total;
-  const pillarHeights = [82, 96, 114, 88];
-
-  const spinBy = (delta: number) => {
-    if (delta === 0) return;
-    setCubeStep((prev) => prev + delta);
-    setFlashTick((t) => t + 1);
-  };
-
-  const selectMilestone = (targetIdx: number) => {
-    const current = ((cubeStep % total) + total) % total;
-    if (targetIdx === current) return;
-    let diff = targetIdx - current;
-    if (diff > total / 2) diff -= total;
-    if (diff < -total / 2) diff += total;
-    spinBy(diff);
-  };
-
-  const handleCubeKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "ArrowRight") {
-      event.preventDefault();
-      event.stopPropagation();
-      spinBy(1);
-    } else if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      event.stopPropagation();
-      spinBy(-1);
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      selectMilestone(0);
-    } else if (event.key === "End") {
-      event.preventDefault();
-      selectMilestone(total - 1);
-    }
-  };
-
-  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if ((event.target as HTMLElement).closest("button")) return;
-    dragStartX.current = event.clientX;
-    setDragging(true);
-    event.currentTarget.setPointerCapture(event.pointerId);
-  };
-
-  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    if (dragStartX.current !== null) {
-      const dx = event.clientX - dragStartX.current;
-      setDragDeg(Math.max(-68, Math.min(68, dx * 0.28)));
-      return;
-    }
-    if (rect.width > 0 && rect.height > 0) {
-      const nx = (event.clientX - rect.left) / rect.width - 0.5;
-      const ny = (event.clientY - rect.top) / rect.height - 0.5;
-      setHoverTilt({ rx: -4.5 - ny * 7.5, ry: nx * 9 });
-    }
-  };
-
-  const finishCubeDrag = () => {
-    if (dragStartX.current === null) return;
-    const settled = dragDeg;
-    dragStartX.current = null;
-    setDragging(false);
-    setDragDeg(0);
-    if (settled < -16) spinBy(1);
-    else if (settled > 16) spinBy(-1);
-  };
-
-  const cubeYaw = -cubeStep * 90 + dragDeg + (dragging ? 0 : hoverTilt.ry);
-  const cubePitch = dragging ? -5.5 : hoverTilt.rx;
-
+/* ---------- Leadership (Section 06 — Centered Sticky Scroll-Pinned 4-Faced Cube) ---------- */
+export const Leadership = memo(function Leadership() {
   return (
-    <Section id="leadership" className="overflow-x-clip">
-      <SectionHeading
-        id="leadership"
-        index="06"
-        eyebrow="Leadership"
-        tone="gold"
-        title="Bringing people together, at scale."
-        intro="Starting communities, running leagues and leading a bloc in debate."
-      />
-
-      {/* 3D Isometric Four-Pillar Architectural Metric Plinths */}
-      <Reveal className="mb-12">
-        <div
-          role="tablist"
-          aria-label="Select leadership milestone"
-          className="pillar-skyline grid grid-cols-2 items-end gap-4 sm:grid-cols-4 sm:gap-5"
-        >
-          {leadership.map((item, idx) => {
-            const selected = activeIndex === idx;
-            const plinthHeight = pillarHeights[idx] ?? 88;
-            return (
-              <button
-                key={item.name}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => selectMilestone(idx)}
-                style={{ minHeight: `${plinthHeight + 34}px` }}
-                className={`pillar-plinth group relative flex flex-col justify-between rounded-xl border p-4 text-left ${
-                  selected
-                    ? "is-active border-primary/60 bg-gradient-to-b from-[#E5C17B]/16 via-[#16151c]/92 to-[#0d0d12]/95"
-                    : "border-white/[0.08] bg-[#0e0e13]/80 hover:border-primary/35"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2 font-mono text-[10px] tracking-[0.18em]">
-                  <span className="text-primary">{item.no}</span>
-                  <span className="truncate text-faint">{item.role}</span>
-                </div>
-                <div className="mt-3">
-                  <p className="font-serif text-2xl font-semibold leading-none tabular-nums text-primary sm:text-3xl">
-                    {item.metric}
-                  </p>
-                  <p className="mt-1.5 truncate font-sans text-xs font-medium text-foreground/90">{item.name}</p>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </Reveal>
-
-      {/* True 4-Faced Solid 3D Obsidian Architectural Cube on a Luminous 3D Turntable */}
-      <div
-        role="region"
-        aria-label="Leadership 3D rotating cube"
-        tabIndex={0}
-        onKeyDown={handleCubeKeyDown}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={finishCubeDrag}
-        onPointerCancel={finishCubeDrag}
-        onPointerLeave={() => {
-          if (!dragging) setHoverTilt({ rx: -4.5, ry: 0 });
-        }}
-        className={`monolith-cube-stage relative mx-auto flex flex-col items-center justify-center focus-visible:outline-none ${
-          dragging ? "cursor-grabbing" : "cursor-grab"
-        }`}
-      >
-        <div
-          className={`monolith-cube relative ${dragging ? "is-dragging" : ""}`}
-          style={
-            {
-              "--cube-yaw": `${cubeYaw}deg`,
-              "--cube-pitch": `${cubePitch}deg`,
-            } as CSSProperties
-          }
-        >
-          {/* Architectural Brushed-Gold Etched Top Roof & Bottom Cap */}
-          <div className="monolith-cap monolith-cap-top pointer-events-none" aria-hidden="true" />
-          <div className="monolith-cap monolith-cap-bottom pointer-events-none" aria-hidden="true" />
-
-          {leadership.map((l, idx) => {
-            const isFront = idx === activeIndex;
-            return (
-              <div
-                key={l.name}
-                style={{ "--face-yaw": `${idx * 90}deg` } as CSSProperties}
-                className={`monolith-face absolute inset-0 ${isFront ? "is-front" : ""}`}
-              >
-                <article
-                  style={toneStyle(l.tone)}
-                  className={`monolith-wall luxury-frame relative grid h-full content-center gap-6 overflow-hidden rounded-2xl p-6 sm:p-8 md:grid-cols-[1.4fr_1fr] md:gap-8 md:p-10 ${
-                    isFront ? "card-spotlight-active luxury-pulse-border" : ""
-                  }`}
-                >
-                  {isFront && <span key={flashTick} className="flash-sweep" aria-hidden="true" />}
-                  <div className="flex flex-col justify-center">
-                    <p className="mb-3 font-mono text-[11px] tracking-[0.18em] text-faint">
-                      Face {l.no} · <span style={{ color: toneVar(l.tone) }}>{l.role}</span>
-                    </p>
-                    <h3 className="font-serif text-3xl font-semibold text-foreground md:text-4xl">{l.name}</h3>
-                    <p className="mt-3.5 max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">
-                      {l.body}
-                    </p>
-                  </div>
-                  <div className="flex flex-col justify-center border-t border-white/[0.08] pt-4 md:border-l md:border-t-0 md:pl-8 md:pt-0 md:text-right">
-                    <p className="font-serif text-[clamp(2.65rem,5vw,4.35rem)] font-semibold leading-none tabular-nums text-primary">
-                      {l.metric}
-                    </p>
-                    <p className="mt-2.5 text-sm text-faint">{l.metricLabel}</p>
-                  </div>
-                </article>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Synchronized Tilted 3D Compass Turntable Ring Underneath the Cube */}
-        <div className="turntable-floor pointer-events-none" aria-hidden="true">
-          <div
-            className="turntable-ring"
-            style={{ "--turntable-rot": `${cubeStep * 90 - dragDeg}deg` } as CSSProperties}
-          >
-            <span className="turntable-mark turntable-mark-0">I</span>
-            <span className="turntable-mark turntable-mark-90">II</span>
-            <span className="turntable-mark turntable-mark-180">III</span>
-            <span className="turntable-mark turntable-mark-270">IV</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Architectural Cube Turntable Control — Clean Next Face Action */}
-      <div className="mt-6 flex flex-col items-center gap-3">
-        <div className="flex items-center justify-center gap-4">
-          <span className="font-mono text-[11px] tabular-nums tracking-[0.2em] text-muted-foreground">
-            <span className="text-primary">0{activeIndex + 1}</span> / 0{total}
-          </span>
-          <button
-            type="button"
-            onClick={() => spinBy(1)}
-            className="btn-gold-glass ripple magnetic group inline-flex h-11 items-center gap-2.5 whitespace-nowrap rounded-full px-6 font-mono text-xs tracking-[0.16em]"
-          >
-            <span>Next Face</span>
-            <ArrowRight
-              className="size-4 text-primary transition-transform duration-300 group-hover:translate-x-1"
-              aria-hidden="true"
-            />
-          </button>
-        </div>
-        <p className="font-mono text-[10px] tracking-[0.18em] text-faint">
-          Click Next Face, select a pillar, or drag the cube to inspect
-        </p>
-      </div>
-    </Section>
+    <section
+      id="leadership"
+      aria-labelledby="leadership-h"
+      className="relative scroll-mt-0 overflow-x-clip border-t border-white/[0.06]"
+    >
+      <LeadershipCube />
+    </section>
   );
-}
+});
 
 /* ---------- Future Projects ---------- */
-export function Projects() {
+export const Projects = memo(function Projects() {
   return (
     <Section id="projects">
       <SectionHeading
@@ -973,10 +438,10 @@ export function Projects() {
       </Reveal>
     </Section>
   );
-}
+});
 
 /* ---------- Beyond Academics (Section 07 — 3D Fanned Card Deck ONLY, Arrow-Key Controlled) ---------- */
-function BeyondIcon({ icon }: { icon: BeyondActivity["icon"] }) {
+const BeyondIcon = memo(function BeyondIcon({ icon }: { icon: BeyondActivity["icon"] }) {
   const cls = "lift-icon size-6 text-primary";
   switch (icon) {
     case "users":
@@ -990,19 +455,22 @@ function BeyondIcon({ icon }: { icon: BeyondActivity["icon"] }) {
     case "landmark":
       return <Landmark className={cls} aria-hidden />;
   }
-}
+});
 
-export function Beyond() {
+export const Beyond = memo(function Beyond() {
   const [deckIndex, setDeckIndex] = useState(0);
   const [flashTick, setFlashTick] = useState(0);
   const sectionHostRef = useRef<HTMLDivElement>(null);
   const total = beyondActivities.length;
 
-  const goToCard = (next: number) => {
-    const wrapped = (next + total) % total;
-    setDeckIndex(wrapped);
-    setFlashTick((t) => t + 1);
-  };
+  const goToCard = useCallback(
+    (next: number) => {
+      const wrapped = (next + total) % total;
+      setDeckIndex(wrapped);
+      setFlashTick((t) => t + 1);
+    },
+    [total],
+  );
 
   // Global ArrowLeft / ArrowRight support whenever Section 07 is visible in viewport
   useEffect(() => {
@@ -1025,7 +493,6 @@ export function Beyond() {
       const host = sectionHostRef.current;
       if (!host) return;
       const rect = host.getBoundingClientRect();
-      // Only intercept window arrow keys when Section 07 is actively on screen (or deck is focused)
       const isFocusedInside = host.contains(document.activeElement);
       const vh = window.innerHeight || 800;
       const isInViewport = rect.height > 0 && rect.top < vh * 0.72 && rect.bottom > vh * 0.28;
@@ -1040,25 +507,28 @@ export function Beyond() {
     return () => window.removeEventListener("keydown", onWindowKeyDown);
   }, [total]);
 
-  const handleDeckKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "ArrowRight") {
-      event.preventDefault();
-      event.stopPropagation();
-      goToCard(deckIndex + 1);
-    } else if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      event.stopPropagation();
-      goToCard(deckIndex - 1);
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      event.stopPropagation();
-      goToCard(0);
-    } else if (event.key === "End") {
-      event.preventDefault();
-      event.stopPropagation();
-      goToCard(total - 1);
-    }
-  };
+  const handleDeckKeyDown = useCallback(
+    (event: ReactKeyboardEvent<HTMLDivElement>) => {
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        event.stopPropagation();
+        goToCard(deckIndex + 1);
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        event.stopPropagation();
+        goToCard(deckIndex - 1);
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        event.stopPropagation();
+        goToCard(0);
+      } else if (event.key === "End") {
+        event.preventDefault();
+        event.stopPropagation();
+        goToCard(total - 1);
+      }
+    },
+    [deckIndex, goToCard, total],
+  );
 
   return (
     <Section id="beyond" className="overflow-x-clip">
@@ -1202,9 +672,9 @@ export function Beyond() {
       </div>
     </Section>
   );
-}
+});
 
-export function Footer() {
+export const Footer = memo(function Footer() {
   return (
     <footer className="border-t border-white/[0.07] px-[var(--gutter-x)] py-[clamp(2.5rem,5vw,4.5rem)]">
       <div className="mx-auto flex w-full max-w-[var(--container-max)] flex-col justify-between gap-6 md:flex-row md:items-end">
@@ -1224,4 +694,4 @@ export function Footer() {
       </div>
     </footer>
   );
-}
+});

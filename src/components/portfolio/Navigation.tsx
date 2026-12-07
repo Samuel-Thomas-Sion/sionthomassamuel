@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Menu, X, ArrowUpRight } from "lucide-react";
 import { navigation, profile, socialLinks } from "@/data/portfolio";
 import { Button } from "@/components/ui/button";
@@ -75,7 +75,7 @@ function Socials() {
   );
 }
 
-export function Navigation() {
+export const Navigation = memo(function Navigation() {
   const active = useActiveSection();
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -214,4 +214,4 @@ export function Navigation() {
       </div>
     </>
   );
-}
+});

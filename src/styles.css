@@ -4,11 +4,37 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Metric-matched fallback fonts for 0.000 Cumulative Layout Shift (CLS) while web fonts swap */
+@font-face {
+  font-family: "Cormorant Fallback";
+  src: local("Georgia"), local("Times New Roman");
+  size-adjust: 94%;
+  ascent-override: 98%;
+  descent-override: 26%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Jakarta Fallback";
+  src: local("Arial"), local("Helvetica Neue"), local("Segoe UI");
+  size-adjust: 103%;
+  ascent-override: 94%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "JetBrains Fallback";
+  src: local("Courier New"), local("Menlo"), local("Consolas");
+  size-adjust: 100%;
+  ascent-override: 96%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+
 @theme inline {
-  --font-serif: "Cormorant Garamond", Georgia, ui-serif, serif;
-  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-serif: "Cormorant Garamond", "Cormorant Fallback", Georgia, ui-serif, serif;
+  --font-display: "Plus Jakarta Sans", "Jakarta Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Jakarta Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "JetBrains Fallback", ui-monospace, monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -446,9 +472,12 @@ h1:hover .text-stroke { color: rgba(248, 248, 250, 0.92); }
   color: transparent;
 }
 
-.marquee-track { animation: marquee 44s linear infinite; }
+.marquee-track {
+  animation: marquee 44s linear infinite;
+  will-change: transform;
+}
 .marquee:hover .marquee-track { animation-play-state: paused; }
-@keyframes marquee { to { transform: translateX(-50%); } }
+@keyframes marquee { to { transform: translate3d(-50%, 0, 0); } }
 
 .btn-shine {
   position: absolute;
@@ -677,6 +706,9 @@ html[data-tab-hidden='true'] .portfolio-motion * { animation-play-state: paused;
   transition: transform 780ms cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform;
 }
+.drum-cylinder.is-scroll-driven {
+  transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1);
+}
 .drum-cylinder.is-dragging {
   transition: none;
 }
@@ -779,12 +811,12 @@ html[data-tab-hidden='true'] .portfolio-motion * { animation-play-state: paused;
 }
 
 .monolith-cube-stage {
-  --cube-w: clamp(280px, 66vw, 680px);
-  --cube-h: clamp(310px, 38vh, 380px);
+  --cube-w: clamp(280px, 64vw, 660px);
+  --cube-h: clamp(270px, 34vh, 345px);
   --cube-z: calc(var(--cube-w) / 2);
   perspective: clamp(1100px, 125vw, 2000px);
-  padding-top: clamp(1rem, 2.5vw, 2rem);
-  padding-bottom: clamp(2.25rem, 5vw, 4rem);
+  padding-top: clamp(0.5rem, 1.5vw, 1.25rem);
+  padding-bottom: clamp(1.5rem, 3.2vw, 2.75rem);
   touch-action: pan-y;
 }
 .monolith-cube {
@@ -794,6 +826,9 @@ html[data-tab-hidden='true'] .portfolio-motion * { animation-play-state: paused;
   transform: translateZ(calc(var(--cube-z) * -1)) rotateX(var(--cube-pitch, -4.5deg)) rotateY(var(--cube-yaw, 0deg));
   transition: transform 840ms cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform;
+}
+.monolith-cube.is-scroll-driven {
+  transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .monolith-cube.is-dragging {
   transition: none;
@@ -844,8 +879,8 @@ html[data-tab-hidden='true'] .portfolio-motion * { animation-play-state: paused;
 }
 .turntable-ring {
   position: relative;
-  width: clamp(265px, 62vw, 600px);
-  height: clamp(265px, 62vw, 600px);
+  width: clamp(265px, 60vw, 570px);
+  height: clamp(265px, 60vw, 570px);
   border-radius: 9999px;
   border: 1px solid rgba(229, 193, 123, 0.34);
   background: radial-gradient(
@@ -859,6 +894,9 @@ html[data-tab-hidden='true'] .portfolio-motion * { animation-play-state: paused;
     0 0 42px rgba(212, 175, 55, 0.16);
   transform: translateY(-34%) rotateX(78deg) rotateZ(var(--turntable-rot, 0deg));
   transition: transform 840ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.turntable-ring.is-scroll-driven {
+  transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .turntable-ring::before {
   content: "";
@@ -1566,4 +1604,79 @@ html[data-tab-hidden='true'] .portfolio-motion * { animation-play-state: paused;
 .chess-sq-selected.chess-sq-dark { background-color: #5a4929; }
 .chess-sq-hint {
   box-shadow: inset 0 0 0 2.5px #e5c17b;
+}
+
+/* Active-Theory-style Scroll-Pinned Runways (Sections 03 & 06)
+   User scrolls naturally through every single card/face before releasing to the next page. */
+.scroll-runway {
+  position: relative;
+  width: 100%;
+}
+.scroll-runway-achievements {
+  min-height: 450vh;
+}
+.scroll-runway-leadership {
+  min-height: 365vh;
+}
+.scroll-sticky-stage {
+  position: sticky;
+  top: 0;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(4.75rem, 8vh, 6rem) var(--gutter-x) clamp(1.5rem, 3.2vh, 2.5rem);
+}
+.sticky-section-header .section-heading {
+  margin-bottom: clamp(1.1rem, 2.4vh, 2rem);
+}
+.sticky-section-header .section-heading h2 {
+  font-size: clamp(1.75rem, 3.6vw, 3.15rem);
+}
+.sticky-section-header .section-heading p {
+  margin-top: 0.65rem;
+  font-size: clamp(0.88rem, 1.05vw, 1rem);
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-runway-achievements,
+  .scroll-runway-leadership {
+    min-height: auto;
+  }
+  .scroll-sticky-stage {
+    position: relative;
+    min-height: auto;
+    padding-block: var(--section-py);
+  }
+}
+.portfolio-motion[data-motion='calm'] .scroll-runway-achievements,
+.portfolio-motion[data-motion='calm'] .scroll-runway-leadership {
+  min-height: auto;
+}
+.portfolio-motion[data-motion='calm'] .scroll-sticky-stage {
+  position: relative;
+  min-height: auto;
+  padding-block: var(--section-py);
+}
+
+/* CSS Rendering Containment (content-visibility) for Non-Sticky Below-the-Fold Sections
+   Note: Omitted intentionally on #achievements and #leadership so position: sticky pins reliably. */
+#about {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1080px;
+}
+#olympiads {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1120px;
+}
+#chess {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1040px;
+}
+#beyond {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 760px;
+}
+#projects {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 560px;
 }

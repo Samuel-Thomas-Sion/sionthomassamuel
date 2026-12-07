@@ -1,9 +1,10 @@
+import { memo } from "react";
 import { ArrowDown } from "lucide-react";
 import { heroStats, profile } from "@/data/portfolio";
 import { BrandMark } from "@/components/branding/BrandMark";
 import { Reveal, Typewriter } from "./shared";
 
-export function Hero() {
+export const Hero = memo(function Hero() {
   const [first, ...rest] = profile.name.split(" ");
   return (
     <section
@@ -137,4 +138,4 @@ export function Hero() {
       </div>
     </section>
   );
-}
+});

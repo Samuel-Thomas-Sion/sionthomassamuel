@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { socialLinks } from "@/data/portfolio";
 
-export function SocialDock() {
+export const SocialDock = memo(function SocialDock() {
   const [expanded, setExpanded] = useState(false);
 
   if (socialLinks.length === 0) return null;
@@ -62,4 +62,4 @@ export function SocialDock() {
       </div>
     </nav>
   );
-}
+});
