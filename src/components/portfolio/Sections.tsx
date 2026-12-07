@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/branding/BrandMark";
 import { branding } from "@/data/branding";
 import {
+  achievements,
   beyondActivities,
   chessResults,
   chessStats,
@@ -23,109 +24,214 @@ import {
   techStack,
   type BeyondActivity,
 } from "@/data/portfolio";
-import { AchievementDrum } from "./AchievementDrum";
 import { ChessBoard } from "./ChessBoard";
 import { LeadershipCube } from "./LeadershipCube";
 import { ProjectShowcase } from "./ProjectShowcase";
-import { CountUp, Pill, Reveal, Section, SectionHeading, toneStyle, toneVar } from "./shared";
+import { CountUp, Pill, Reveal, Section, SectionCrosshairs, SectionHeading, toneStyle, toneVar } from "./shared";
 
-/* ---------- About ---------- */
+/* ---------- Section 02: About & Featured Work (2-Column Luxury Bento Grid) ---------- */
 export const About = memo(function About() {
   return (
     <Section id="about">
       <SectionHeading
         id="about"
         index="02"
-        eyebrow="About"
+        eyebrow="About & Featured Work"
         title={
           <>
             A student who builds, <span className="italic text-muted-foreground">competes and organises.</span>
           </>
         }
       />
-      <div className="about-layout grid gap-12">
-        <Reveal className="space-y-6 text-base font-light leading-relaxed text-muted-foreground sm:text-lg">
-          <p>
-            <span className="float-left mr-3 mt-1 font-serif text-6xl font-semibold leading-[0.8] text-primary">I</span>
-            ’m {profile.firstName}
-            {profile.age ? `, ${profile.age},` : ""} a student at{" "}
-            <span className="font-medium text-foreground">{profile.school}</span> in {profile.city}. My work sits where
-            three interests meet: writing software, playing competitive chess and bringing people together into
-            communities.
-          </p>
-          <p>
-            I led my team to first place at the HridhAi Hackathon 2026 by building its backend and a retrieval-based
-            knowledge base. Before that, I built and launched club software for Chess.com that found 18 clients in two
-            days.
-          </p>
-          <p>
-            Away from the keyboard I’ve represented my school in chess for five years, competed in science and logic
-            olympiads, and served as a bloc leader at Model UN.
-          </p>
-          <div className="glass-card luxury-frame grid grid-cols-1 divide-y divide-white/[0.08] overflow-hidden rounded-2xl pt-0 text-center min-[420px]:grid-cols-3 min-[420px]:divide-x min-[420px]:divide-y-0">
-            {[
-              ["Technology", "Building software", "gold"],
-              ["Strategy", "Chess & olympiads", "purple"],
-              ["Leadership", "Clubs & leagues", "cyan"],
-            ].map(([a, b, t]) => (
-              <div key={a} className="stat-cell p-[clamp(0.9rem,1.6vw,1.35rem)]">
-                <p className="font-sans text-sm font-semibold sm:text-base" style={{ color: `var(--${t})` }}>
-                  {a}
+
+      {/* Primary 2-Column Luxury Bento Grid: Bio + 3 Pillars (Left) | Interactive 2-Tab Showcase (Right) */}
+      <div className="about-layout grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12 lg:gap-7">
+        {/* Left Bento Column: Biography Card + 3 Pillars Strip */}
+        <div className="flex flex-col gap-6 lg:col-span-5">
+          <Reveal className="flex-1">
+            <div
+              data-tilt-max="2.5"
+              className="glass-card bento-spotlight luxury-frame tilt-specular flex h-full flex-col justify-between rounded-2xl p-6 sm:p-8"
+            >
+              <div className="relative z-10 space-y-5 text-base font-light leading-relaxed text-muted-foreground">
+                <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-primary">
+                  Profile · {profile.city}
                 </p>
-                <p className="mt-1 text-xs text-faint">{b}</p>
+                <p>
+                  <span className="float-left mr-3 mt-1 font-serif text-6xl font-semibold leading-[0.8] text-primary">
+                    I
+                  </span>
+                  ’m {profile.firstName}
+                  {profile.age ? `, ${profile.age},` : ""} a student at{" "}
+                  <span className="font-medium text-foreground">{profile.school}</span> in {profile.city}. My work sits
+                  where three interests meet: writing software, playing competitive chess and bringing people together
+                  into communities.
+                </p>
+                <p>
+                  I led my team to first place at the HridhAi Hackathon 2026 by building its backend and a retrieval-based
+                  knowledge base. Before that, I built and launched club software for Chess.com that found 18 clients in
+                  two days.
+                </p>
+                <p>
+                  Away from the keyboard I’ve represented my school in chess for five years, competed in science and
+                  logic olympiads, and served as a bloc leader at Model UN.
+                </p>
               </div>
-            ))}
-          </div>
-        </Reveal>
-        <div className="about-workbench grid items-start gap-[clamp(1.5rem,3vw,2.5rem)] xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
-          <Reveal delay={80}>
-            <ProjectShowcase />
+            </div>
           </Reveal>
-          <Reveal delay={140}>
-            <div className="glass-card luxury-frame about-stack rounded-2xl p-6 sm:p-7">
-              <p className="mb-6 font-mono text-[11px] uppercase tracking-[0.25em] text-primary">Stack · by real use</p>
-              <div className="space-y-7">
-                {techStack.map((g) => (
-                  <div key={g.group}>
-                    <div className="mb-3 flex items-center gap-3">
-                      <span className="size-1.5 rounded-full" style={{ background: toneVar(g.tone) }} />
-                      <h3 className="font-sans text-sm font-semibold text-foreground">{g.group}</h3>
-                      <span className="h-px flex-1 bg-white/[0.08]" />
-                    </div>
-                    <ul className="flex flex-wrap gap-2">
-                      {g.items.map((it) => (
-                        <li
-                          key={it}
-                          className="btn-champagne cursor-default rounded-lg border border-white/[0.08] bg-[#070709]/70 px-3 py-1.5 font-mono text-xs text-foreground/90 hover:-translate-y-0.5 hover:text-primary"
-                        >
-                          {it}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-              <p className="mt-7 border-t border-white/[0.08] pt-4 text-xs leading-relaxed text-faint">
-                Grouped by how each was used, not by claimed expertise.
-              </p>
+
+          {/* 3 Pillars Bento Strip */}
+          <Reveal delay={70}>
+            <div
+              data-tilt-max="2.5"
+              className="glass-card bento-spotlight luxury-frame tilt-specular grid grid-cols-1 divide-y divide-white/[0.08] overflow-hidden rounded-2xl text-center min-[420px]:grid-cols-3 min-[420px]:divide-x min-[420px]:divide-y-0"
+            >
+              {[
+                ["01", "Technology", "Building software", "gold"],
+                ["02", "Strategy", "Chess & olympiads", "purple"],
+                ["03", "Leadership", "Clubs & leagues", "cyan"],
+              ].map(([num, label, detail, tone]) => (
+                <div key={label} className="stat-cell relative z-10 p-5 sm:p-6">
+                  <p className="font-mono text-[10px] tabular-nums tracking-[0.2em] text-faint">{num}</p>
+                  <p className="mt-2 font-sans text-sm font-semibold sm:text-base" style={{ color: `var(--${tone})` }}>
+                    {label}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
+                </div>
+              ))}
             </div>
           </Reveal>
         </div>
+
+        {/* Right Bento Column: Interactive 2-Tab Showcase */}
+        <Reveal delay={100} className="lg:col-span-7">
+          <ProjectShowcase />
+        </Reveal>
+
+        {/* Full-Width Lower Bento Bar: Stack · by real use */}
+        <Reveal delay={140} className="lg:col-span-12">
+          <div className="glass-card bento-spotlight luxury-frame about-stack rounded-2xl p-6 sm:p-8">
+            <div className="relative z-10 mb-6 flex flex-wrap items-baseline justify-between gap-2 border-b border-white/[0.08] pb-4">
+              <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-primary">Stack · by real use</p>
+              <p className="text-xs text-faint">Grouped by how each was used, not by claimed expertise.</p>
+            </div>
+            <div className="relative z-10 grid gap-6 md:grid-cols-3 md:gap-8">
+              {techStack.map((g) => (
+                <div key={g.group}>
+                  <div className="mb-3 flex items-center gap-3">
+                    <h3 className="font-sans text-sm font-semibold text-foreground">{g.group}</h3>
+                    <span className="h-px flex-1 bg-white/[0.08]" />
+                  </div>
+                  <ul className="flex flex-wrap gap-2">
+                    {g.items.map((it) => (
+                      <li
+                        key={it}
+                        className="btn-champagne cursor-default rounded-lg border border-white/[0.08] bg-[#070709]/75 px-3 py-1.5 font-mono text-xs text-foreground/90 hover:-translate-y-0.5 hover:text-primary"
+                      >
+                        {it}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Reveal>
       </div>
     </Section>
   );
 });
 
-/* ---------- Achievements (Section 03 — Centered Sticky Scroll-Pinned Vertical Drum) ---------- */
+/* ---------- Section 03: Achievements (Clean 5-Card Luxury Bento Grid — Top 5 Flagship Only) ---------- */
 export const Achievements = memo(function Achievements() {
+  const topFive = achievements.slice(0, 5);
+
   return (
-    <section
-      id="achievements"
-      aria-labelledby="achievements-h"
-      className="relative scroll-mt-0 overflow-x-clip border-t border-white/[0.06]"
-    >
-      <AchievementDrum />
-    </section>
+    <Section id="achievements">
+      <SectionHeading
+        id="achievements"
+        index="03"
+        eyebrow="Achievements"
+        title="Five flagship results across code, olympiads and chess."
+        intro="Selected headline honours only — no repeats from other sections."
+      />
+
+      <div
+        role="region"
+        aria-label="Top 5 flagship achievements"
+        className="grid grid-cols-1 gap-5 md:grid-cols-6 lg:gap-6"
+      >
+        {topFive.map((item, idx) => {
+          const isPrimarySpotlight = idx === 0;
+          const isSecondarySpotlight = idx === 1;
+          const colSpan = isPrimarySpotlight
+            ? "md:col-span-6 lg:col-span-4"
+            : isSecondarySpotlight
+              ? "md:col-span-6 lg:col-span-2"
+              : "md:col-span-3 lg:col-span-2";
+
+          return (
+            <Reveal key={item.title} delay={idx * 70} className={colSpan}>
+              <article
+                data-tilt-max="3"
+                data-cursor="VIEW"
+                style={toneStyle(item.tone)}
+                className={`glass-card bento-spotlight luxury-frame tilt-specular group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl p-6 sm:p-8 ${
+                  isPrimarySpotlight
+                    ? "border-[#E2C07D]/30 bg-gradient-to-br from-[#17140E]/90 via-[#0F0F13]/85 to-[#0B0B0F]/90"
+                    : ""
+                }`}
+              >
+                <span className="flash-sweep" aria-hidden="true" />
+                <div className="relative z-10">
+                  {/* Quiet Unboxed Editorial Metadata Header */}
+                  <div className="flex items-center justify-between gap-3 font-mono text-[11px] tracking-[0.2em]">
+                    <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
+                      <span className="text-primary">{item.category}</span>
+                      {item.when && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="tabular-nums">{item.when}</span>
+                        </>
+                      )}
+                    </div>
+                    <span className="shrink-0 tabular-nums text-faint">0{idx + 1} / 05</span>
+                  </div>
+
+                  {/* Flagship Title & Result */}
+                  <h3
+                    className={`mt-5 font-serif font-semibold tracking-[-0.015em] text-foreground [text-wrap:balance] ${
+                      isPrimarySpotlight ? "text-3xl sm:text-4xl" : "text-2xl sm:text-[1.75rem]"
+                    }`}
+                  >
+                    {item.title}
+                  </h3>
+                  <p className="mt-2 font-sans text-sm font-medium text-primary sm:text-base">{item.result}</p>
+                  <p className="mt-1 text-xs text-faint">{item.org}</p>
+                </div>
+
+                {/* Key Fact Points */}
+                <ul
+                  className={`relative z-10 mt-6 grid gap-2.5 border-t border-white/[0.08] pt-5 text-sm leading-relaxed text-muted-foreground ${
+                    isPrimarySpotlight ? "sm:grid-cols-2 sm:gap-x-6" : "grid-cols-1"
+                  }`}
+                >
+                  {item.points.map((pt) => (
+                    <li key={pt} className="flex items-start gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        className="mt-2 size-1 shrink-0 rounded-full bg-primary/80"
+                      />
+                      <span>{pt}</span>
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            </Reveal>
+          );
+        })}
+      </div>
+    </Section>
   );
 });
 
@@ -166,6 +272,7 @@ const GradeExplorer = memo(function GradeExplorer() {
                 const grade = olympiadGrades[next];
                 if (grade) document.getElementById(`grade-tab-${grade.grade}`)?.focus();
               }}
+              data-cursor="VIEW"
               className={`grade-monolith group ${on ? "is-active" : ""}`}
               style={toneStyle(x.tone)}
             >
@@ -334,58 +441,60 @@ export const Chess = memo(function Chess() {
         ))}
       </div>
 
-      <div className="mt-12 grid items-start gap-[clamp(1.75rem,3.2vw,3rem)] lg:grid-cols-[minmax(0,clamp(380px,42vw,540px))_minmax(0,1fr)]">
-        <Reveal className="w-full min-w-0">
+      <div className="mt-8 grid items-stretch gap-6 lg:grid-cols-12 lg:gap-8">
+        <Reveal className="w-full min-w-0 lg:col-span-7">
           <ChessBoard />
         </Reveal>
-        <Reveal delay={120}>
-          <div data-tilt-max="3.5" className="glass-card luxury-frame tilt-specular rounded-2xl p-6 sm:p-8">
-            <div className="mb-5 flex items-center justify-between gap-3">
-              <h3 className="font-mono text-[11px] uppercase tracking-[0.25em] text-primary">Tournament results</h3>
-              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-faint">
-                0{activeTournament + 1} / 0{chessResults.length}
-              </span>
-            </div>
-            <ul className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
-              {chessResults.map((r, idx) => {
-                const isSelected = activeTournament === idx;
-                return (
-                  <li
-                    key={r.title + r.result}
-                    onMouseEnter={() => setActiveTournament(idx)}
-                    onClick={() => setActiveTournament(idx)}
-                    className={`group relative grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-4 transition-all duration-300 ${
-                      isSelected ? "bg-[#E5C17B]/[0.05] pl-3.5 pr-2" : "hover:pl-2"
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`absolute inset-y-2 left-0 w-[2px] rounded-full bg-primary transition-opacity duration-300 ${
-                        isSelected ? "opacity-100" : "opacity-0"
-                      }`}
-                    />
-                    <div className="min-w-0">
-                      <p className="font-sans text-base font-semibold text-foreground">{r.title}</p>
-                      <p className="mt-0.5 text-sm text-muted-foreground">{r.result}</p>
-                    </div>
-                    <span
-                      className={`font-serif text-3xl font-semibold tabular-nums text-primary transition-transform duration-300 ${
-                        isSelected ? "scale-110" : "group-hover:scale-105"
+        <Reveal delay={120} className="lg:col-span-5">
+          <div
+            data-tilt-max="3"
+            className="glass-card bento-spotlight luxury-frame tilt-specular flex h-full flex-col justify-between rounded-2xl p-6 sm:p-8"
+          >
+            <div className="relative z-10">
+              <div className="mb-5 flex items-center justify-between gap-3">
+                <h3 className="font-mono text-[11px] uppercase tracking-[0.25em] text-primary">Tournament results</h3>
+                <span className="font-mono text-[10px] tabular-nums uppercase tracking-[0.18em] text-faint">
+                  0{activeTournament + 1} / 0{chessResults.length}
+                </span>
+              </div>
+              <ul className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+                {chessResults.map((r, idx) => {
+                  const isSelected = activeTournament === idx;
+                  return (
+                    <li
+                      key={r.title + r.result}
+                      onMouseEnter={() => setActiveTournament(idx)}
+                      onClick={() => setActiveTournament(idx)}
+                      className={`group relative grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-4 transition-all duration-300 ${
+                        isSelected ? "bg-[#E2C07D]/[0.06] pl-3.5 pr-2" : "hover:pl-2"
                       }`}
                     >
-                      {r.count}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-            <blockquote className="mt-7 rounded-xl border border-white/[0.08] bg-[#070709]/65 px-5 py-4 text-base font-light leading-relaxed text-muted-foreground">
-              Represented <span className="font-medium text-foreground">{profile.school}</span> on its chess team for
-              five consecutive years, from Grade 4 through Grade 8.
-            </blockquote>
-            <p className="mt-4 text-xs text-faint">
-              Online podium finishes are from Chess.com tournaments, not official over-the-board titles.
-            </p>
+                      <div className="min-w-0">
+                        <p className="font-sans text-base font-semibold text-foreground">{r.title}</p>
+                        <p className="mt-0.5 text-sm text-muted-foreground">{r.result}</p>
+                      </div>
+                      <span
+                        className={`font-serif text-3xl font-semibold tabular-nums text-primary transition-transform duration-300 ${
+                          isSelected ? "scale-110" : "group-hover:scale-105"
+                        }`}
+                      >
+                        {r.count}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            <div className="relative z-10 mt-7">
+              <blockquote className="rounded-xl border border-white/[0.08] bg-[#070709]/65 px-5 py-4 text-base font-light leading-relaxed text-muted-foreground">
+                Represented <span className="font-medium text-foreground">{profile.school}</span> on its chess team for
+                five consecutive years, from Grade 4 through Grade 8.
+              </blockquote>
+              <p className="mt-4 text-xs text-faint">
+                Online podium finishes are from Chess.com tournaments, not official over-the-board titles.
+              </p>
+            </div>
           </div>
         </Reveal>
       </div>
@@ -401,6 +510,7 @@ export const Leadership = memo(function Leadership() {
       aria-labelledby="leadership-h"
       className="relative scroll-mt-0 overflow-x-clip border-t border-white/[0.06]"
     >
+      <SectionCrosshairs />
       <LeadershipCube />
     </section>
   );
@@ -549,7 +659,7 @@ export const Beyond = memo(function Beyond() {
           onKeyDown={handleDeckKeyDown}
           className="overflow-x-clip py-2 focus-visible:outline-none"
         >
-          <div className="deck-stage relative mx-auto flex h-[clamp(395px,46vh,470px)] max-w-5xl items-center justify-center">
+          <div data-cursor="EXPLORE" className="deck-stage relative mx-auto flex h-[clamp(395px,46vh,470px)] max-w-5xl items-center justify-center">
             {beyondActivities.map((item, idx) => {
               let offset = idx - deckIndex;
               if (offset > Math.floor(total / 2)) offset -= total;

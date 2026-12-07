@@ -77,7 +77,7 @@ describe("Interactive ChessBoard component", () => {
     expect(screen.getByText(/Checkmate! 2\. Rd8#/i)).toBeInTheDocument();
   });
 
-  it("supports Hint, Solution, Flip Board, Reset Board, and Free Play mode", () => {
+  it("supports Hint, Solution, Flip Board, Reset Board, and Free Play mode", async () => {
     vi.useFakeTimers();
     const { container } = render(<ChessBoard />);
 
@@ -103,17 +103,37 @@ describe("Interactive ChessBoard component", () => {
     fireEvent.click(screen.getByRole("button", { name: /Reset Board/i }));
     expect(screen.getByText(/White to move — find the winning tactic/i)).toBeInTheDocument();
 
-    // Switch to Free Play and make White + Black moves
+    // Switch to Free Play vs Stockfish (defaults to White vs Club)
     fireEvent.click(screen.getByRole("tab", { name: /Free Play/i }));
-    expect(screen.getByText(/Free Play — White to move/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Free Play vs Stockfish/i })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: /Choose your piece color/i })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: /Stockfish difficulty level/i })).toBeInTheDocument();
 
+    // Change Stockfish difficulty level
+    fireEvent.click(screen.getByRole("button", { name: /^Beginner$/i }));
+    expect(screen.getByRole("button", { name: /^Beginner$/i })).toHaveAttribute("aria-pressed", "true");
+
+    // Play White move e2 -> e4 and verify Stockfish responds as Black
     fireEvent.click(container.querySelector('[data-square="e2"]')!);
     fireEvent.click(container.querySelector('[data-square="e4"]')!);
-    expect(screen.getByText(/Black to move\./i)).toBeInTheDocument();
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(screen.getByText(/Stockfish played .* — Your move as White/i)).toBeInTheDocument();
 
-    fireEvent.click(container.querySelector('[data-square="e7"]')!);
-    fireEvent.click(container.querySelector('[data-square="e5"]')!);
-    expect(screen.getByText(/White to move\./i)).toBeInTheDocument();
+    // Undo rewinds the exchange back to White's turn
+    fireEvent.click(screen.getByRole("button", { name: /Undo Move/i }));
+    expect(screen.getByText(/Your move as White/i)).toBeInTheDocument();
+
+    // Pick Black — board flips to Black's perspective and Stockfish opens as White
+    fireEvent.click(screen.getByRole("button", { name: /^Black$/i }));
+    expect(container.querySelector("[data-square]")?.getAttribute("data-square")).toBe("h1");
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(screen.getByText(/Stockfish played .* — Your move as Black/i)).toBeInTheDocument();
   });
 
   it("renders cleanly inside Section 05 alongside stats and tournament results", () => {

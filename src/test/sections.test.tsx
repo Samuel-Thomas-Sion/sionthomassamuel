@@ -88,10 +88,11 @@ describe("SocialDock — Collapsible & Expandable Sidebar", () => {
   });
 });
 
-describe("Section 03 — Top 5 Flagship Achievements (3D Vertical Drum)", () => {
-  it("renders only the top 5 achievements on the vertical 3D drum and supports Up/Down arrow rotation", () => {
+describe("Section 03 — Top 5 Flagship Achievements (5-Card Luxury Bento Grid)", () => {
+  it("renders a clean 5-card luxury Bento Grid displaying only the top 5 flagship achievements with zero duplicates", () => {
     const { container } = render(<Achievements />);
-    const cards = container.querySelectorAll("article");
+    const region = screen.getByRole("region", { name: "Top 5 flagship achievements" });
+    const cards = within(region).getAllByRole("article");
     expect(cards).toHaveLength(5);
 
     for (const expected of [
@@ -113,25 +114,8 @@ describe("Section 03 — Top 5 Flagship Achievements (3D Vertical Drum)", () => 
       expect(screen.queryByText(removed)).not.toBeInTheDocument();
     }
 
-    // Left sidebar blades are removed; deck is centered with 5 progress tabs
     expect(container.querySelector(".spine-blade")).toBeNull();
-    const drum = screen.getByRole("region", { name: "Achievements 3D vertical drum" });
-    const tabs = screen.getAllByRole("tab");
-    expect(tabs).toHaveLength(5);
-    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
-
-    fireEvent.keyDown(drum, { key: "ArrowDown" });
-    expect(tabs[1]).toHaveAttribute("aria-selected", "true");
-
-    fireEvent.keyDown(drum, { key: "ArrowUp" });
-    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
-
-    // Verify window-level ArrowDown / ArrowUp works when Section 03 is active
-    drum.focus();
-    fireEvent.keyDown(window, { key: "ArrowDown" });
-    expect(tabs[1]).toHaveAttribute("aria-selected", "true");
-    fireEvent.keyDown(window, { key: "ArrowUp" });
-    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+    expect(container.querySelector(".drum-stage")).toBeNull();
   });
 
   it("renders Section 06 Leadership as a centered 4-faced 3D rotating cube with Next Face button, scroll runway, and window arrow keys", () => {

@@ -337,20 +337,21 @@ export const LeadershipCube = memo(function LeadershipCube() {
           </div>
 
           {/* True 4-Faced Solid 3D Obsidian Architectural Cube on a Luminous 3D Turntable */}
-          <div
-            role="region"
-            aria-label="Leadership 3D rotating cube"
-            tabIndex={0}
-            onKeyDown={handleCubeKeyDown}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={finishCubeDrag}
-            onPointerCancel={finishCubeDrag}
-            onPointerLeave={handlePointerLeave}
-            className={`monolith-cube-stage relative mx-auto flex flex-col items-center justify-center focus-visible:outline-none ${
-              dragging ? "cursor-grabbing" : "cursor-grab"
-            }`}
-          >
+            <div
+              role="region"
+              aria-label="Leadership 3D rotating cube"
+              tabIndex={0}
+              data-cursor="EXPLORE"
+              onKeyDown={handleCubeKeyDown}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={finishCubeDrag}
+              onPointerCancel={finishCubeDrag}
+              onPointerLeave={handlePointerLeave}
+              className={`monolith-cube-stage relative mx-auto flex flex-col items-center justify-center focus-visible:outline-none ${
+                dragging ? "cursor-grabbing" : "cursor-grab"
+              }`}
+            >
             <div
               ref={cubeRef}
               className={`monolith-cube is-scroll-driven relative ${dragging ? "is-dragging" : ""}`}
@@ -431,6 +432,7 @@ export const LeadershipCube = memo(function LeadershipCube() {
               </span>
               <button
                 type="button"
+                data-cursor="EXPLORE"
                 onClick={() => spinBy(1, true)}
                 className="btn-gold-glass ripple magnetic group inline-flex h-10 items-center gap-2.5 whitespace-nowrap rounded-full px-5 font-mono text-xs tracking-[0.16em]"
               >

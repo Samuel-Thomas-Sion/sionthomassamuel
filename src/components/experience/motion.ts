@@ -1,5 +1,5 @@
-export const INTRO_DURATION_MS = 6000;
-export const INTRO_EXIT_MS = 450;
+export const INTRO_DURATION_MS = 1000;
+export const INTRO_EXIT_MS = 650;
 
 export function introProgress(elapsed: number) {
   return Math.min(1, Math.max(0, elapsed / INTRO_DURATION_MS));

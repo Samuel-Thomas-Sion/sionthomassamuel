@@ -39,7 +39,7 @@ function ChessClubVisual({ project }: { project: ShowcaseProject }) {
           <div className="grid gap-5 sm:grid-cols-2">
             {project.features.map((feature, idx) => (
               <div key={feature.title} className="border-t border-white/[0.08] pt-4">
-                <p className="font-mono text-[11px] text-primary">0{idx + 1}</p>
+                <p className="font-mono text-[11px] tabular-nums text-primary">0{idx + 1}</p>
                 <h4 className="mt-1.5 font-sans text-sm font-semibold text-foreground">{feature.title}</h4>
                 <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{feature.detail}</p>
               </div>
@@ -79,8 +79,12 @@ export function ProjectShowcase() {
   };
 
   return (
-    <div data-tilt-max="3" className="about-showcase showcase-panel luxury-frame tilt-specular rounded-2xl p-5 sm:p-7">
-      <div className="flex flex-col gap-4 border-b border-white/[0.08] pb-5 sm:flex-row sm:items-center sm:justify-between">
+    <div
+      data-tilt-max="2.5"
+      data-cursor="VIEW"
+      className="about-showcase showcase-panel bento-spotlight glass-card luxury-frame tilt-specular flex h-full flex-col rounded-2xl p-6 sm:p-8"
+    >
+      <div className="relative z-10 flex flex-col gap-4 border-b border-white/[0.08] pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-primary">Featured Work</p>
         </div>
@@ -88,12 +92,12 @@ export function ProjectShowcase() {
         <div
           role="tablist"
           aria-label="Flagship builds"
-          className="relative grid w-full grid-cols-2 items-center rounded-full border border-white/[0.08] bg-[#070709]/85 p-1 sm:w-auto sm:min-w-[clamp(280px,28vw,380px)]"
+          className="relative grid w-full grid-cols-2 items-center rounded-full border border-white/[0.09] bg-[#070709]/85 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] sm:w-auto sm:min-w-[clamp(280px,28vw,380px)]"
         >
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-gradient-to-b from-[#E5C17B]/20 to-[#D4AF37]/10 ring-1 ring-[#E5C17B]/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_6px_18px_-6px_rgba(212,175,55,0.35)] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
-            style={{ transform: `translateX(${activeIndex * 100}%)` }}
+            className="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-gradient-to-b from-[#E5C17B]/26 to-[#D4AF37]/12 ring-1 ring-[#E5C17B]/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_20px_-6px_rgba(212,175,55,0.42)] transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] will-change-transform"
+            style={{ transform: `translate3d(${activeIndex * 100}%, 0, 0)` }}
           />
           {showcaseProjects.map((project, index) => {
             const selected = index === activeIndex;
@@ -106,6 +110,7 @@ export function ProjectShowcase() {
                 aria-selected={selected}
                 aria-controls={`showcase-panel-${project.id}`}
                 tabIndex={selected ? 0 : -1}
+                data-cursor="VIEW"
                 onClick={() => setActiveIndex(index)}
                 onKeyDown={(event) => handleKeyDown(event, index)}
                 className={`relative z-10 min-h-9 min-w-0 truncate whitespace-nowrap rounded-full px-2.5 py-2 text-center text-[11px] font-medium transition-colors duration-300 sm:px-4 sm:text-xs ${
@@ -124,15 +129,15 @@ export function ProjectShowcase() {
         role="tabpanel"
         aria-labelledby={`showcase-tab-${activeProject.id}`}
         key={activeProject.id}
-        className="showcase-fade relative pt-6"
+        className="showcase-fade relative z-10 flex flex-1 flex-col pt-6"
       >
         <span className="flash-sweep" aria-hidden="true" />
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <span className="inline-block rounded-full border border-primary/30 bg-primary/10 px-3 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-primary">
+            <p className="font-mono text-[11px] font-medium tracking-[0.16em] text-primary">
               {activeProject.badge}
-            </span>
-            <h3 className="mt-3 font-serif text-2xl font-semibold tracking-[-0.015em] text-foreground sm:text-3xl">
+            </p>
+            <h3 className="mt-2 font-serif text-2xl font-semibold tracking-[-0.015em] text-foreground [text-wrap:balance] sm:text-3xl">
               {activeProject.title}
             </h3>
             <p className="mt-1 font-mono text-xs text-faint">{activeProject.subtitle}</p>
@@ -144,6 +149,7 @@ export function ProjectShowcase() {
                 <Button
                   variant="outline"
                   size="icon"
+                  data-cursor="VIEW"
                   aria-label={`Expand ${activeProject.title} preview`}
                   title="Expand preview"
                   className="btn-champagne shrink-0 rounded-full border-white/[0.1] bg-surface/80 hover:text-primary"
@@ -179,36 +185,38 @@ export function ProjectShowcase() {
           )}
         </div>
 
-        {activeProject.embedUrl ? (
-          <div className="rounded-xl bg-gradient-to-b from-[#E5C17B]/25 via-white/[0.08] to-white/[0.02] p-[1px] shadow-[0_20px_44px_-22px_rgba(0,0,0,0.85)]">
-            <div className="overflow-hidden rounded-[11px] bg-background">
-              <iframe
-                src={activeProject.embedUrl}
-                title={`${activeProject.title} live preview`}
-                loading="lazy"
-                referrerPolicy="no-referrer"
-                sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
-                className="block h-[clamp(290px,46vh,560px)] w-full border-0 bg-background"
-              />
+        <div className="flex-1">
+          {activeProject.embedUrl ? (
+            <div className="rounded-xl bg-gradient-to-b from-[#E5C17B]/28 via-white/[0.08] to-white/[0.02] p-[1px] shadow-[0_20px_44px_-22px_rgba(0,0,0,0.85)]">
+              <div className="overflow-hidden rounded-[11px] bg-background">
+                <iframe
+                  src={activeProject.embedUrl}
+                  title={`${activeProject.title} live preview`}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+                  className="block h-[clamp(290px,42vh,460px)] w-full border-0 bg-background"
+                />
+              </div>
             </div>
-          </div>
-        ) : activeProject.image ? (
-          <figure className="rounded-xl bg-gradient-to-b from-[#E5C17B]/25 via-white/[0.08] to-white/[0.02] p-[1px]">
-            <div className="overflow-hidden rounded-[11px] bg-background">
-              <img
-                src={activeProject.image.url}
-                alt={activeProject.image.alt}
-                loading="lazy"
-                width={activeProject.image.width}
-                height={activeProject.image.height}
-                referrerPolicy="no-referrer"
-                className="block h-auto w-full"
-              />
-            </div>
-          </figure>
-        ) : (
-          <ChessClubVisual project={activeProject} />
-        )}
+          ) : activeProject.image ? (
+            <figure className="rounded-xl bg-gradient-to-b from-[#E5C17B]/28 via-white/[0.08] to-white/[0.02] p-[1px]">
+              <div className="overflow-hidden rounded-[11px] bg-background">
+                <img
+                  src={activeProject.image.url}
+                  alt={activeProject.image.alt}
+                  loading="lazy"
+                  width={activeProject.image.width}
+                  height={activeProject.image.height}
+                  referrerPolicy="no-referrer"
+                  className="block h-auto w-full"
+                />
+              </div>
+            </figure>
+          ) : (
+            <ChessClubVisual project={activeProject} />
+          )}
+        </div>
 
         <p className="mt-5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
           {activeProject.summary}
@@ -224,10 +232,11 @@ export function ProjectShowcase() {
                   href={link.href}
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-cursor="OPEN"
                   className={
                     isPrimary
-                      ? "btn-gold-primary inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-semibold"
-                      : "btn-gold-glass inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-medium"
+                      ? "btn-gold-primary magnetic inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-semibold"
+                      : "btn-gold-glass magnetic inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-medium"
                   }
                 >
                   <span>{link.label}</span>

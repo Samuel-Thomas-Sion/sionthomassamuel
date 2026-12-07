@@ -88,7 +88,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "Portfolio of Sion Thomas Samuel — student developer, HridhAi Hackathon 2026 winner, Olympiad medalist, and competitive chess player from Hyderabad, India.",
       },
       { name: "author", content: "Sion Thomas Samuel" },
-      { name: "theme-color", content: "#070709" },
+      { name: "theme-color", content: "#050507" },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "Sion Thomas Samuel" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -103,7 +103,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap",
       },
     ],
   }),
@@ -115,11 +115,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="bg-background" style={{ backgroundColor: "#070709" }} suppressHydrationWarning>
+    <html lang="en" className="bg-background" style={{ backgroundColor: "#050507" }} suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
-      <body style={{ backgroundColor: "#070709", color: "#f8f8fa" }} suppressHydrationWarning>
+      <body style={{ backgroundColor: "#050507", color: "#FAFAFA" }} suppressHydrationWarning>
         {children}
         <Scripts />
       </body>

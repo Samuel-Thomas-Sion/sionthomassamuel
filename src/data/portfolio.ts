@@ -99,7 +99,6 @@ export const socialLinks: { label: string; href: string }[] = [
   { label: "Lichess", href: "https://lichess.org/@/Sion_Thomas" },
   { label: "World Chess", href: "https://worldchess.com/@sionthomassamuel" },
   { label: "Chessable", href: "https://www.chessable.com/profile/TheMysticalAvenger" },
-  { label: "JustChess", href: "https://justchess.com/app/ux/profile" },
 ].filter((l) => l.href.trim() !== "");
 
 export const navigation = [

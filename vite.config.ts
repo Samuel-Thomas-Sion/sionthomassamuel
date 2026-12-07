@@ -35,7 +35,7 @@ export default defineConfig({
                   { name: "vendor-three", test: /[\\/]node_modules[\\/]three[\\/]/ },
                   { name: "vendor-r3f", test: /[\\/]node_modules[\\/]@react-three[\\/]/ },
                   { name: "vendor-icons", test: /[\\/]node_modules[\\/]lucide-react[\\/]/ },
-                  { name: "chess-engine", test: /[\\/]src[\\/]lib[\\/]chess/ },
+                  { name: "chess-engine", test: /[\\/](src[\\/]lib[\\/](chess|stockfish)|node_modules[\\/]chess\.js)/ },
                 ],
               },
             },

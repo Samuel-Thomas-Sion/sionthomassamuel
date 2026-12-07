@@ -5,12 +5,10 @@ import { MotionProvider } from "@/components/experience/MotionProvider";
 import { Navigation } from "@/components/portfolio/Navigation";
 import { Effects } from "@/components/portfolio/Effects";
 import { Marquee } from "@/components/portfolio/Marquee";
-import { SocialDock } from "@/components/portfolio/SocialDock";
 import { Hero } from "@/components/portfolio/Hero";
 import { Preloader } from "@/components/branding/Preloader";
-import { About, Beyond, Footer, Olympiads, Projects } from "@/components/portfolio/Sections";
+import { About, Achievements, Beyond, Footer, Olympiads, Projects } from "@/components/portfolio/Sections";
 import {
-  LazyAchievementsSection,
   LazyChessSection,
   LazyLeadershipSection,
 } from "@/components/portfolio/LazySections";
@@ -72,6 +70,7 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const [entered, setEntered] = useState(false);
+  const [heroRevealed, setHeroRevealed] = useState(false);
   const [terrainReady, setTerrainReady] = useState(false);
 
   // Predictively prefetch lazy 3D/interactive chunks during idle time right after Hero mounts
@@ -86,24 +85,37 @@ function Index() {
 
   const handleRevealStart = useCallback(() => {
     setTerrainReady(true);
+    setHeroRevealed(true);
   }, []);
 
   const handleComplete = useCallback(() => {
     setTerrainReady(true);
+    setHeroRevealed(true);
     setEntered(true);
   }, []);
 
   return (
     <div className="relative min-h-screen overflow-x-clip">
       <Preloader onRevealStart={handleRevealStart} onComplete={handleComplete} />
-      <div data-portfolio-content inert={!entered} aria-hidden={!entered}>
+      <div data-portfolio-content>
         <MotionProvider entered={entered} terrainReady={terrainReady}>
-          <div className="atmosphere" aria-hidden>
+          <div className="atmosphere" aria-hidden="true">
             <div className="ambient-gold" />
             <div className="ambient-bronze" />
             <Surface mode="terrain" />
             <div className="noise" />
           </div>
+
+          {/* Swiss Architectural Vertical Grid Lines Framing the Monograph Layout */}
+          <div className="arch-grid-overlay" aria-hidden="true">
+            <div className="arch-grid-inner">
+              <span className="arch-grid-col" />
+              <span className="arch-grid-col hidden md:block" />
+              <span className="arch-grid-col hidden lg:block" />
+              <span className="arch-grid-col" />
+            </div>
+          </div>
+
           <a
             href="#about"
             className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground"
@@ -112,12 +124,11 @@ function Index() {
           </a>
           <Effects />
           <Navigation />
-          <SocialDock />
           <main className="relative z-10">
-            <Hero />
+            <Hero revealed={heroRevealed} />
             <Marquee />
             <About />
-            <LazyAchievementsSection />
+            <Achievements />
             <Olympiads />
             <LazyChessSection />
             <LazyLeadershipSection />

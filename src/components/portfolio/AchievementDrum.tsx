@@ -278,6 +278,7 @@ export const AchievementDrum = memo(function AchievementDrum() {
               role="region"
               aria-label="Achievements 3D vertical drum"
               tabIndex={0}
+              data-cursor="EXPLORE"
               onKeyDown={handleDrumKeyDown}
               onPointerDown={handleDrumPointerDown}
               onPointerMove={handleDrumPointerMove}
@@ -292,11 +293,11 @@ export const AchievementDrum = memo(function AchievementDrum() {
               <div className="drum-rail drum-rail-right pointer-events-none" aria-hidden="true" />
               {/* Chamber Depth Vignettes */}
               <div
-                className="pointer-events-none absolute inset-x-0 top-0 z-20 h-16 bg-gradient-to-b from-[#070709] via-[#070709]/65 to-transparent"
+                className="pointer-events-none absolute inset-x-0 top-0 z-20 h-16 bg-gradient-to-b from-[#050507] via-[#050507]/65 to-transparent"
                 aria-hidden="true"
               />
               <div
-                className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-16 bg-gradient-to-t from-[#070709] via-[#070709]/65 to-transparent"
+                className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-16 bg-gradient-to-t from-[#050507] via-[#050507]/65 to-transparent"
                 aria-hidden="true"
               />
 
@@ -387,7 +388,7 @@ export const AchievementDrum = memo(function AchievementDrum() {
               <div className="pointer-events-none absolute inset-x-8 bottom-3 z-30 h-[2px] overflow-hidden rounded-full bg-white/[0.08]">
                 <div
                   ref={progressBarRef}
-                  className="h-full w-full origin-left bg-gradient-to-r from-[#B89867] via-[#E5C17B] to-[#F7E7C4]"
+                  className="h-full w-full origin-left bg-gradient-to-r from-[#B59460] via-[#E2C07D] to-[#F5E5C2]"
                   style={{ transform: `scaleX(${maxIdx > 0 ? activeIndex / maxIdx : 1})` }}
                 />
               </div>

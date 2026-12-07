@@ -35,6 +35,7 @@ export const SocialDock = memo(function SocialDock() {
                     href={s.href}
                     target="_blank"
                     rel="noreferrer me"
+                    data-cursor="OPEN"
                     aria-label={`${s.label} profile`}
                     className="group flex min-h-10 items-center justify-end gap-1 whitespace-nowrap rounded-md px-2.5 font-mono text-[10px] uppercase tracking-widest text-muted-foreground transition-all duration-200 hover:-translate-x-0.5 hover:bg-accent/40 hover:text-primary"
                   >
@@ -48,6 +49,7 @@ export const SocialDock = memo(function SocialDock() {
         ) : (
           <button
             type="button"
+            data-cursor="EXPLORE"
             onClick={() => setExpanded(true)}
             aria-expanded={false}
             aria-controls="social-dock-list"

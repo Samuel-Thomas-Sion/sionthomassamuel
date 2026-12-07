@@ -6,7 +6,7 @@ import {
   loadChessBoardChunk,
   loadLeadershipCubeChunk,
 } from "@/lib/idlePrefetch";
-import { CountUp, Reveal, Section, SectionHeading } from "./shared";
+import { CountUp, Reveal, Section, SectionCrosshairs, SectionHeading } from "./shared";
 
 const LazyAchievementDrum = lazy(loadAchievementDrumChunk);
 const LazyChessBoard = lazy(loadChessBoardChunk);
@@ -105,6 +105,7 @@ export const LazyAchievementsSection = memo(function LazyAchievementsSection() {
       aria-labelledby="achievements-h"
       className="relative scroll-mt-0 overflow-x-clip border-t border-white/[0.06]"
     >
+      <SectionCrosshairs />
       <ClientOnly fallback={fallback}>
         <Suspense fallback={fallback}>
           <LazyAchievementDrum />
@@ -148,62 +149,64 @@ export const LazyChessSection = memo(function LazyChessSection() {
         ))}
       </div>
 
-      <div className="mt-12 grid items-start gap-[clamp(1.75rem,3.2vw,3rem)] lg:grid-cols-[minmax(0,clamp(380px,42vw,540px))_minmax(0,1fr)]">
-        <Reveal className="w-full min-w-0">
+      <div className="mt-8 grid items-stretch gap-6 lg:grid-cols-12 lg:gap-8">
+        <Reveal className="w-full min-w-0 lg:col-span-7">
           <ClientOnly fallback={boardFallback}>
             <Suspense fallback={boardFallback}>
               <LazyChessBoard />
             </Suspense>
           </ClientOnly>
         </Reveal>
-        <Reveal delay={120}>
-          <div data-tilt-max="3.5" className="glass-card luxury-frame tilt-specular rounded-2xl p-6 sm:p-8">
-            <div className="mb-5 flex items-center justify-between gap-3">
-              <h3 className="font-mono text-[11px] uppercase tracking-[0.25em] text-primary">Tournament results</h3>
-              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-faint">
-                0{activeTournament + 1} / 0{chessResults.length}
-              </span>
-            </div>
-            <ul className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
-              {chessResults.map((r, idx) => {
-                const isSelected = activeTournament === idx;
-                return (
-                  <li
-                    key={r.title + r.result}
-                    onMouseEnter={() => setActiveTournament(idx)}
-                    onClick={() => setActiveTournament(idx)}
-                    className={`group relative grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-4 transition-all duration-300 ${
-                      isSelected ? "bg-[#E5C17B]/[0.05] pl-3.5 pr-2" : "hover:pl-2"
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`absolute inset-y-2 left-0 w-[2px] rounded-full bg-primary transition-opacity duration-300 ${
-                        isSelected ? "opacity-100" : "opacity-0"
-                      }`}
-                    />
-                    <div className="min-w-0">
-                      <p className="font-sans text-base font-semibold text-foreground">{r.title}</p>
-                      <p className="mt-0.5 text-sm text-muted-foreground">{r.result}</p>
-                    </div>
-                    <span
-                      className={`font-serif text-3xl font-semibold tabular-nums text-primary transition-transform duration-300 ${
-                        isSelected ? "scale-110" : "group-hover:scale-105"
+        <Reveal delay={120} className="lg:col-span-5">
+          <div
+            data-tilt-max="3"
+            className="glass-card bento-spotlight luxury-frame tilt-specular flex h-full flex-col justify-between rounded-2xl p-6 sm:p-8"
+          >
+            <div className="relative z-10">
+              <div className="mb-5 flex items-center justify-between gap-3">
+                <h3 className="font-mono text-[11px] uppercase tracking-[0.25em] text-primary">Tournament results</h3>
+                <span className="font-mono text-[10px] tabular-nums uppercase tracking-[0.18em] text-faint">
+                  0{activeTournament + 1} / 0{chessResults.length}
+                </span>
+              </div>
+              <ul className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+                {chessResults.map((r, idx) => {
+                  const isSelected = activeTournament === idx;
+                  return (
+                    <li
+                      key={r.title + r.result}
+                      onMouseEnter={() => setActiveTournament(idx)}
+                      onClick={() => setActiveTournament(idx)}
+                      className={`group relative grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-4 transition-all duration-300 ${
+                        isSelected ? "bg-[#E2C07D]/[0.06] pl-3.5 pr-2" : "hover:pl-2"
                       }`}
                     >
-                      {r.count}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-            <blockquote className="mt-7 rounded-xl border border-white/[0.08] bg-[#070709]/65 px-5 py-4 text-base font-light leading-relaxed text-muted-foreground">
-              Represented <span className="font-medium text-foreground">{profile.school}</span> on its chess team for
-              five consecutive years, from Grade 4 through Grade 8.
-            </blockquote>
-            <p className="mt-4 text-xs text-faint">
-              Online podium finishes are from Chess.com tournaments, not official over-the-board titles.
-            </p>
+                      <div className="min-w-0">
+                        <p className="font-sans text-base font-semibold text-foreground">{r.title}</p>
+                        <p className="mt-0.5 text-sm text-muted-foreground">{r.result}</p>
+                      </div>
+                      <span
+                        className={`font-serif text-3xl font-semibold tabular-nums text-primary transition-transform duration-300 ${
+                          isSelected ? "scale-110" : "group-hover:scale-105"
+                        }`}
+                      >
+                        {r.count}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            <div className="relative z-10 mt-7">
+              <blockquote className="rounded-xl border border-white/[0.08] bg-[#070709]/65 px-5 py-4 text-base font-light leading-relaxed text-muted-foreground">
+                Represented <span className="font-medium text-foreground">{profile.school}</span> on its chess team for
+                five consecutive years, from Grade 4 through Grade 8.
+              </blockquote>
+              <p className="mt-4 text-xs text-faint">
+                Online podium finishes are from Chess.com tournaments, not official over-the-board titles.
+              </p>
+            </div>
           </div>
         </Reveal>
       </div>
@@ -219,6 +222,7 @@ export const LazyLeadershipSection = memo(function LazyLeadershipSection() {
       aria-labelledby="leadership-h"
       className="relative scroll-mt-0 overflow-x-clip border-t border-white/[0.06]"
     >
+      <SectionCrosshairs />
       <ClientOnly fallback={fallback}>
         <Suspense fallback={fallback}>
           <LazyLeadershipCube />
