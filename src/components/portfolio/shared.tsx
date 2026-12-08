@@ -56,7 +56,7 @@ export function Reveal({
     <Tag
       ref={ref as never}
       className={`${variantClass} ${inView ? "is-in" : ""} ${className}`}
-      style={{ "--d": `${delay}ms` } as CSSProperties}
+      style={{ "--d": `${Math.round(delay * 0.5)}ms` } as CSSProperties}
     >
       {children}
     </Tag>
@@ -150,7 +150,7 @@ export function SectionHeading({
   return (
     <div ref={ref} className={`reveal section-heading mb-[var(--heading-mb)] ${inView ? "is-in" : ""}`}>
       <div className="mb-5 flex items-center gap-4 font-mono text-[clamp(0.65rem,0.85vw,0.72rem)] uppercase tracking-[0.26em] text-muted-foreground">
-        <span className="font-semibold tabular-nums text-primary">{index}</span>
+        <Scramble text={index} active={inView} className="font-semibold tabular-nums text-primary" />
         <span className="heading-line h-px w-10 bg-primary/40" aria-hidden />
         <Typewriter text={eyebrow} active={inView} speed={26} delay={60} caret={true} />
       </div>
@@ -203,9 +203,33 @@ export function Pill({ children, tone }: { children: ReactNode; tone?: Tone }) {
           : undefined
       }
     >
-      {children}
+      {typeof children === "string" ? <Scramble text={children} /> : children}
     </span>
   );
+}
+
+const GLYPHS = "0123456789#%&/<>+=*";
+/** Kinetic character-decode: scrambles glyphs then locks each character left-to-right on viewport entry. */
+export function Scramble({ text, active, className = "" }: { text: string; active?: boolean; className?: string }) {
+  const { ref, inView } = useInView<HTMLSpanElement>();
+  const [out, setOut] = useState(text);
+  const go = active ?? inView;
+  useEffect(() => {
+    if (!go || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setOut(text);
+    let raf = 0;
+    const start = performance.now();
+    const dur = 520;
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / dur);
+      const locked = Math.floor(p * text.length);
+      setOut(text.split("").map((ch, i) => (i < locked || ch === " " ? ch : GLYPHS[Math.floor(Math.random() * GLYPHS.length)] ?? ch)).join(""));
+      if (p < 1) raf = requestAnimationFrame(tick);
+      else setOut(text);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [go, text]);
+  return <span ref={ref} className={className} aria-label={text}><span aria-hidden>{out}</span></span>;
 }
 
 export function Typewriter({

@@ -2,6 +2,21 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUp } from "lucide-react";
 import { usePortfolioMotion } from "@/components/experience/MotionProvider";
 
+/** Every card surface across the site gets the kinetic tilt + spotlight wrapper. */
+export const KINETIC_CARD_SELECTOR =
+  ".tilt-specular, .glass-card:not(.fixed), .spatial-card, .lift, .bento-spotlight, .showcase-panel, .milestone-card, .tactile-surface, .kinetic-card";
+
+/** Lazily injects the cursor-tracking champagne border + specular spotlight layer. */
+function ensureKinetic(el: HTMLElement) {
+  if (el.dataset["kinetic"]) return;
+  el.dataset["kinetic"] = "true";
+  if (getComputedStyle(el).position === "static") el.style.position = "relative";
+  const spot = document.createElement("span");
+  spot.className = "kinetic-spot";
+  spot.setAttribute("aria-hidden", "true");
+  el.appendChild(spot);
+}
+
 /**
  * Global pointer, compositor-only custom magnetic cursor, cached-rect card spotlight/tilt,
  * click ripple, and 1.5px brushed champagne-gold scroll progress hairline — zero per-frame React re-renders.
@@ -9,6 +24,7 @@ import { usePortfolioMotion } from "@/components/experience/MotionProvider";
 export function Effects() {
   const bar = useRef<HTMLDivElement>(null);
   const glow = useRef<HTMLDivElement>(null);
+  const trailRef = useRef<HTMLCanvasElement>(null);
   const cursorDotRef = useRef<HTMLDivElement>(null);
   const cursorRingRef = useRef<HTMLDivElement>(null);
   const cursorPillRef = useRef<HTMLDivElement>(null);
@@ -29,6 +45,7 @@ export function Effects() {
     let lastSpringTime = 0;
     let lastCursorTime = 0;
     let lastTiltCard: HTMLElement | null = null;
+    let lastMoveTime = 0;
     let lastMagnetic: HTMLElement | null = null;
 
     // Cache element rects between scrolls/resizes so mousemove never triggers repeated layout reads
@@ -66,6 +83,10 @@ export function Effects() {
 
     // Hardware-accelerated custom magnetic cursor state (100% compositor-only transform/opacity)
     const cursor = {
+      vx: 0,
+      vy: 0,
+      mx: 0,
+      my: 0,
       tx: -100,
       ty: -100,
       rx: -100,
@@ -79,8 +100,10 @@ export function Effects() {
       if (!target) return "";
       const explicit = target.closest<HTMLElement>("[data-cursor]");
       if (explicit?.dataset["cursor"]) return explicit.dataset["cursor"];
-      const extLink = target.closest<HTMLAnchorElement>('a[target="_blank"]');
-      if (extLink) return "OPEN";
+      if (target.closest(".chess-board-shell, .chess-board, [data-chess]")) return "PLAY";
+      if (target.closest("[draggable='true'], .monogram-surface, .artifact-king, .artifact-medals, [data-drag]")) return "DRAG";
+      if (target.closest('a[target="_blank"], a[href^="http"]')) return "OPEN";
+      if (target.closest(`[role="tab"], ${KINETIC_CARD_SELECTOR}`)) return "VIEW";
       return "";
     };
 
@@ -97,10 +120,13 @@ export function Effects() {
       dot.style.transform = `translate3d(${cursor.tx}px, ${cursor.ty}px, 0) scale(${hasLabel ? 0 : scale})`;
       dot.style.opacity = cursor.visible ? "1" : "0";
 
-      ring.style.transform = `translate3d(${cursor.rx}px, ${cursor.ry}px, 0) scale(${hasLabel ? 0.65 : scale})`;
+      const speed = Math.min(1, Math.hypot(cursor.vx, cursor.vy) / 2600);
+      const angle = Math.atan2(cursor.vy, cursor.vx);
+      const stretch = hasLabel ? 0.65 : scale;
+      ring.style.transform = `translate3d(${(cursor.rx + cursor.mx).toFixed(2)}px, ${(cursor.ry + cursor.my).toFixed(2)}px, 0) rotate(${angle.toFixed(3)}rad) scale(${(stretch * (1 + speed * 0.75)).toFixed(3)}, ${(stretch * (1 - speed * 0.35)).toFixed(3)})`;
       ring.style.opacity = cursor.visible && !hasLabel ? "1" : "0";
 
-      pill.style.transform = `translate3d(${cursor.rx}px, ${cursor.ry}px, 0) scale(${hasLabel ? scale : 0.82})`;
+      pill.style.transform = `translate3d(${(cursor.rx + cursor.mx).toFixed(2)}px, ${(cursor.ry + cursor.my).toFixed(2)}px, 0) scale(${hasLabel ? scale : 0.82})`;
       pill.style.opacity = cursor.visible && hasLabel ? "1" : "0";
 
       if (hasLabel && labelEl.textContent !== cursor.label) {
@@ -121,16 +147,70 @@ export function Effects() {
       const dy = cursor.ty - cursor.ry;
       cursor.rx += dx * alpha;
       cursor.ry += dy * alpha;
+      const decay = Math.exp(-9 * dt);
+      cursor.vx *= decay;
+      cursor.vy *= decay;
+
+      // 8-node decaying golden ribbon: each node lerps toward its predecessor
+      let px = cursor.tx;
+      let py = cursor.ty;
+      let trailMoving = false;
+      for (let i = 0; i < trail.length; i += 1) {
+        const node = trail[i];
+        if (!node) continue;
+        const k = 1 - Math.exp(-(34 - i * 3) * dt);
+        node.x += (px - node.x) * k;
+        node.y += (py - node.y) * k;
+        if (Math.abs(px - node.x) > 0.3 || Math.abs(py - node.y) > 0.3) trailMoving = true;
+        px = node.x;
+        py = node.y;
+      }
+      drawTrail();
 
       syncCursorDOM();
 
-      if (Math.abs(dx) > 0.12 || Math.abs(dy) > 0.12) {
+      if (Math.abs(dx) > 0.12 || Math.abs(dy) > 0.12 || trailMoving || Math.hypot(cursor.vx, cursor.vy) > 20) {
         cursorFrame = requestAnimationFrame(tickCursor);
       } else {
         cursor.rx = cursor.tx;
         cursor.ry = cursor.ty;
         syncCursorDOM();
         lastCursorTime = 0;
+      }
+    };
+
+    const trailCanvas = trailRef.current;
+    const trailCtx = trailCanvas?.getContext("2d") ?? null;
+    const trail = Array.from({ length: 8 }, () => ({ x: -100, y: -100 }));
+    let trailDpr = 1;
+    const sizeTrail = () => {
+      if (!trailCanvas) return;
+      trailDpr = Math.min(2, window.devicePixelRatio || 1);
+      trailCanvas.width = Math.round(window.innerWidth * trailDpr);
+      trailCanvas.height = Math.round(window.innerHeight * trailDpr);
+    };
+    sizeTrail();
+    window.addEventListener("resize", sizeTrail, { passive: true });
+    const drawTrail = () => {
+      if (!trailCtx || !trailCanvas) return;
+      trailCtx.setTransform(trailDpr, 0, 0, trailDpr, 0, 0);
+      trailCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      if (!cursor.visible) return;
+      trailCtx.lineCap = "round";
+      let ax = cursor.tx;
+      let ay = cursor.ty;
+      for (let i = 0; i < trail.length; i += 1) {
+        const node = trail[i];
+        if (!node) continue;
+        const f = 1 - i / trail.length;
+        trailCtx.strokeStyle = `rgba(232, 200, 136, ${(0.34 * f).toFixed(3)})`;
+        trailCtx.lineWidth = 3.2 * f + 0.4;
+        trailCtx.beginPath();
+        trailCtx.moveTo(ax, ay);
+        trailCtx.lineTo(node.x, node.y);
+        trailCtx.stroke();
+        ax = node.x;
+        ay = node.y;
       }
     };
 
@@ -143,6 +223,11 @@ export function Effects() {
 
     const hideCursor = () => {
       cursor.visible = false;
+      cursor.vx = 0;
+      cursor.vy = 0;
+      cursor.mx = 0;
+      cursor.my = 0;
+      trailCtx?.clearRect(0, 0, trailCanvas?.width ?? 0, trailCanvas?.height ?? 0);
       cursor.label = "";
       cursor.pressed = false;
       syncCursorDOM();
@@ -357,7 +442,8 @@ export function Effects() {
         return;
       }
 
-      const tiltCard = !reduce && fine ? (t?.closest<HTMLElement>(".tilt-specular") ?? null) : null;
+      const tiltCard = !reduce && fine ? (t?.closest<HTMLElement>(KINETIC_CARD_SELECTOR) ?? null) : null;
+      if (tiltCard) ensureKinetic(tiltCard);
       const mag = !reduce && fine ? (t?.closest<HTMLElement>(".magnetic") ?? null) : null;
 
       // Read cached rects (refreshed only when element changes or page scrolls/resizes)
@@ -367,13 +453,29 @@ export function Effects() {
 
       // Custom magnetic cursor update (desktop fine pointer only)
       if (!reduce && fine) {
+        const now = performance.now();
         if (!cursor.visible) {
           cursor.rx = e.clientX;
           cursor.ry = e.clientY;
           cursor.visible = true;
+          trail.forEach((n) => { n.x = e.clientX; n.y = e.clientY; });
+        } else if (lastMoveTime > 0) {
+          const mdt = Math.max(8, now - lastMoveTime) / 1000;
+          cursor.vx = cursor.vx * 0.5 + ((e.clientX - cursor.tx) / mdt) * 0.5;
+          cursor.vy = cursor.vy * 0.5 + ((e.clientY - cursor.ty) / mdt) * 0.5;
         }
+        lastMoveTime = now;
         cursor.tx = e.clientX;
         cursor.ty = e.clientY;
+        // Magnetic reticle pull toward the centre of interactive targets
+        const magTarget = t?.closest<HTMLElement>(".magnetic, button, [role='tab'], a") ?? null;
+        if (magTarget) {
+          const r = getMagRect(magTarget);
+          if (r.width < 420 && r.height < 200) {
+            cursor.mx = (r.left + r.width / 2 - e.clientX) * 0.32;
+            cursor.my = (r.top + r.height / 2 - e.clientY) * 0.32;
+          } else { cursor.mx = 0; cursor.my = 0; }
+        } else { cursor.mx = 0; cursor.my = 0; }
         cursor.label = resolveCursorLabel(t);
         syncCursorDOM();
         ensureCursorLoop();
@@ -404,7 +506,7 @@ export function Effects() {
       if (tiltCard && tiltRect && fine && tiltRect.width > 0 && tiltRect.height > 0) {
         const nx = Math.max(0, Math.min(1, (e.clientX - tiltRect.left) / tiltRect.width));
         const ny = Math.max(0, Math.min(1, (e.clientY - tiltRect.top) / tiltRect.height));
-        const maxTilt = Number(tiltCard.dataset["tiltMax"] ?? 4);
+        const maxTilt = Number(tiltCard.dataset["tiltMax"] ?? 5);
         const targetRx = (0.5 - ny) * (maxTilt * 2);
         const targetRy = (nx - 0.5) * (maxTilt * 2);
         const existing = springs.get(tiltCard);
@@ -519,6 +621,7 @@ export function Effects() {
       visibility?.disconnect();
       scrollObserver?.disconnect();
       window.removeEventListener("resize", updateScrollMetrics);
+      window.removeEventListener("resize", sizeTrail);
       document.removeEventListener("visibilitychange", hidden);
       document.removeEventListener("pointerleave", releaseAllTilts);
       window.removeEventListener("blur", releaseAllTilts);
@@ -551,6 +654,7 @@ export function Effects() {
       />
 
       {/* Custom Hardware-Accelerated Magnetic Cursor Follower (100% Compositor-Only Ring + Pill) */}
+      <canvas ref={trailRef} className="cursor-trail-canvas" aria-hidden="true" />
       <div ref={cursorRingRef} className="magnetic-cursor-ring" aria-hidden="true" />
       <div ref={cursorPillRef} className="magnetic-cursor-pill" aria-hidden="true">
         <span ref={cursorLabelRef} className="magnetic-cursor-label" />

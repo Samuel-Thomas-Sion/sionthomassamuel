@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { Surface } from "@/components/experience/Surface";
+import { AtmosphereLayers } from "@/components/experience/AtmosphereLayers";
 import { MotionProvider } from "@/components/experience/MotionProvider";
 import { Navigation } from "@/components/portfolio/Navigation";
 import { Effects } from "@/components/portfolio/Effects";
@@ -106,6 +107,7 @@ function Index() {
             <Surface mode="terrain" />
             <div className="noise" />
           </div>
+          <AtmosphereLayers />
 
           {/* Swiss Architectural Vertical Grid Lines Framing the Monograph Layout */}
           <div className="arch-grid-overlay" aria-hidden="true">
