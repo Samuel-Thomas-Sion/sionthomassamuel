@@ -1,29 +1,73 @@
-import { memo } from "react";
+import { memo, useEffect, useRef } from "react";
 
 const words = ["Technology", "♞", "Strategy", "♛", "Leadership", "♜", "Olympiads", "♝", "Community", "♟"];
 const trackItems = [...words, ...words, ...words, ...words];
 
 export const Marquee = memo(function Marquee() {
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  // Subtle scroll-velocity kinetic skew (GPU compositor transform only, zero React re-renders)
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || typeof window === "undefined") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+
+    let lastY = window.scrollY;
+    let skew = 0;
+    let raf = 0;
+
+    const decay = () => {
+      raf = 0;
+      skew *= 0.84;
+      if (Math.abs(skew) > 0.08) {
+        el.style.transform = `skewX(${skew.toFixed(2)}deg)`;
+        raf = requestAnimationFrame(decay);
+      } else {
+        skew = 0;
+        el.style.transform = "";
+      }
+    };
+
+    const onScroll = () => {
+      const y = window.scrollY;
+      const delta = y - lastY;
+      lastY = y;
+      skew = Math.max(-7, Math.min(7, skew + delta * 0.055));
+      el.style.transform = `skewX(${skew.toFixed(2)}deg)`;
+      if (!raf) raf = requestAnimationFrame(decay);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
+
   return (
     <div
-      className="marquee group relative z-10 overflow-hidden border-y border-white/[0.07] bg-[#0c0c10]/88 py-[clamp(1rem,2vw,1.5rem)]"
+      data-cursor="EXPLORE"
+      className="marquee group relative z-10 overflow-hidden border-y border-[#E2C07D]/[0.14] bg-[#0a0a0e]/92 py-[clamp(1.05rem,2.1vw,1.6rem)]"
       aria-hidden
     >
-      <div className="marquee-track flex w-max items-center gap-[clamp(2rem,4vw,3.5rem)] font-serif text-[clamp(1.5rem,3vw,2.75rem)] font-medium tracking-[-0.01em]">
-        {trackItems.map((w, i) => (
-          <span
-            key={i}
-            className={
-              w.length === 1
-                ? "text-primary/85"
-                : i % 4 === 0
-                  ? "italic text-stroke"
-                  : "text-foreground/85 transition-colors duration-300 hover:text-primary"
-            }
-          >
-            {w}
-          </span>
-        ))}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#E2C07D]/35 to-transparent" />
+      <div ref={wrapRef} className="will-change-transform">
+        <div className="marquee-track flex w-max items-center gap-[clamp(2rem,4vw,3.5rem)] font-serif text-[clamp(1.5rem,3vw,2.75rem)] font-medium tracking-[-0.01em]">
+          {trackItems.map((w, i) => (
+            <span
+              key={i}
+              className={
+                w.length === 1
+                  ? "interactive-chip cursor-pointer select-none text-primary drop-shadow-[0_0_12px_rgba(226,192,125,0.45)] transition-transform duration-200 hover:-translate-y-1 hover:scale-125 hover:rotate-12 active:scale-95"
+                  : i % 4 === 0
+                    ? "interactive-chip cursor-pointer select-none italic text-stroke transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:text-primary active:scale-95"
+                    : "interactive-chip cursor-pointer select-none text-foreground/90 transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:text-primary active:scale-95"
+              }
+            >
+              {w}
+            </span>
+          ))}
+        </div>
       </div>
     </div>
   );

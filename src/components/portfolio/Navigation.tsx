@@ -222,7 +222,7 @@ export const Navigation = memo(function Navigation() {
           <a
             href="#home"
             data-cursor="EXPLORE"
-            className="group flex size-9 shrink-0 items-center justify-center rounded-full transition-transform duration-150 hover:scale-105"
+            className="magnetic ripple group flex size-9 shrink-0 items-center justify-center rounded-full transition-transform duration-150 hover:scale-110 active:scale-95"
             aria-label={`${profile.name}, back to top`}
           >
             <BrandMark decorative className="w-7 shrink-0" />
@@ -241,9 +241,9 @@ export const Navigation = memo(function Navigation() {
                   aria-label={`${num} ${n.label}`}
                   title={`${num} · ${n.label}`}
                   data-cursor="VIEW"
-                  className={`group relative inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 font-mono text-[11px] tabular-nums tracking-[0.14em] transition-[color,background-color,box-shadow] duration-150 lg:px-3 ${
+                  className={`magnetic ripple group relative inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 font-mono text-[11px] tabular-nums tracking-[0.14em] transition-[color,background-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 active:scale-95 lg:px-3 ${
                     isActive
-                      ? "bg-primary/16 text-primary ring-1 ring-primary/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
+                      ? "bg-primary/16 text-primary ring-1 ring-primary/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_0_16px_-4px_rgba(226,192,125,0.4)]"
                       : "text-muted-foreground hover:bg-white/[0.06] hover:text-foreground"
                   }`}
                 >
@@ -279,7 +279,7 @@ export const Navigation = memo(function Navigation() {
                 data-cursor="OPEN"
                 aria-label={`${s.label} profile`}
                 title={s.label}
-                className="btn-champagne grid size-8.5 shrink-0 place-items-center rounded-full border border-white/[0.1] bg-[#0F0F14]/90 text-muted-foreground transition-[transform,color,border-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-primary/60 hover:text-primary"
+                className="btn-champagne magnetic ripple grid size-8.5 shrink-0 place-items-center rounded-full border border-white/[0.1] bg-[#0F0F14]/90 text-muted-foreground transition-[transform,color,border-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:scale-105 hover:border-primary/65 hover:text-primary active:scale-95"
               >
                 <NavSocialIcon label={s.label} />
               </a>

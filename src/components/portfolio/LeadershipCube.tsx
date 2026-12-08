@@ -10,7 +10,7 @@ import {
 } from "react";
 import { ArrowRight } from "lucide-react";
 import { leadership } from "@/data/portfolio";
-import { SectionHeading, toneStyle, toneVar } from "./shared";
+import { SectionHeading, Typewriter, toneStyle, toneVar } from "./shared";
 
 /**
  * Section 06 — Centered 4-Faced Solid 3D Obsidian Architectural Cube with Active-Theory-style
@@ -317,18 +317,27 @@ export const LeadershipCube = memo(function LeadershipCube() {
                   type="button"
                   role="tab"
                   aria-selected={selected}
+                  data-cursor="VIEW"
                   onClick={() => goToFace(idx, true)}
-                  className={`group relative flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left transition-all duration-300 ${
+                  className={`tactile-surface ripple group relative flex items-center justify-between gap-2 overflow-hidden rounded-xl border px-3.5 py-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 active:scale-95 ${
                     selected
-                      ? "border-primary/60 bg-gradient-to-b from-[#E5C17B]/16 via-[#16151c]/92 to-[#0d0d12]/95 shadow-[0_12px_26px_-14px_rgba(212,175,55,0.5)]"
-                      : "border-white/[0.08] bg-[#0e0e13]/75 hover:border-primary/35"
+                      ? "border-primary/65 bg-gradient-to-b from-[#E5C17B]/18 via-[#16151c]/94 to-[#0d0d12]/96 shadow-[0_12px_26px_-14px_rgba(212,175,55,0.55)]"
+                      : "border-white/[0.08] bg-[#0e0e13]/75 hover:border-primary/40 hover:bg-[#14141b]/88"
                   }`}
                 >
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-primary to-transparent transition-opacity duration-200 ${
+                      selected ? "opacity-100" : "opacity-0 group-hover:opacity-75"
+                    }`}
+                  />
                   <div className="min-w-0">
                     <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-primary">{item.no}</p>
-                    <p className="mt-0.5 truncate font-sans text-xs font-medium text-foreground/95">{item.name}</p>
+                    <p className="mt-0.5 truncate font-sans text-xs font-medium text-foreground/95 transition-colors group-hover:text-primary">
+                      {item.name}
+                    </p>
                   </div>
-                  <span className="shrink-0 font-serif text-lg font-semibold tabular-nums text-primary sm:text-xl">
+                  <span className="shrink-0 font-serif text-lg font-semibold tabular-nums text-primary transition-transform duration-200 group-hover:scale-110 sm:text-xl">
                     {item.metric}
                   </span>
                 </button>
@@ -383,7 +392,17 @@ export const LeadershipCube = memo(function LeadershipCube() {
                       {isFront && <span key={flashTick} className="flash-sweep" aria-hidden="true" />}
                       <div className="flex flex-col justify-center">
                         <p className="mb-2.5 font-mono text-[11px] tracking-[0.18em] text-faint">
-                          Face {l.no} · <span style={{ color: toneVar(l.tone) }}>{l.role}</span>
+                          Face {l.no} ·{" "}
+                          <span style={{ color: toneVar(l.tone) }}>
+                            <Typewriter
+                              text={l.role}
+                              active={isFront}
+                              triggerKey={`${idx}-${flashTick}`}
+                              speed={24}
+                              delay={90}
+                              caret={true}
+                            />
+                          </span>
                         </p>
                         <h3 className="font-serif text-3xl font-semibold text-foreground md:text-4xl">{l.name}</h3>
                         <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">

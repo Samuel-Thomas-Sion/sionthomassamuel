@@ -300,17 +300,63 @@ export function Effects() {
       });
     };
 
-    const drawPointer = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") {
-        hideCursor();
-        return;
-      }
+    let activeTouchedEl: HTMLElement | null = null;
+    let touchReleaseTimer = 0;
 
+    const releaseTouchHighlight = () => {
+      if (touchReleaseTimer) {
+        window.clearTimeout(touchReleaseTimer);
+        touchReleaseTimer = 0;
+      }
+      if (activeTouchedEl) {
+        delete activeTouchedEl.dataset["touched"];
+        activeTouchedEl = null;
+      }
+    };
+
+    const spawnTapBurst = (x: number, y: number) => {
+      const ring = document.createElement("span");
+      ring.className = "click-shockwave-ring";
+      ring.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      document.body.appendChild(ring);
+      const removeRing = () => {
+        if (ring.isConnected) ring.remove();
+      };
+      ring.addEventListener("animationend", removeRing, { once: true });
+      window.setTimeout(removeRing, 600);
+
+      const burst = document.createElement("span");
+      burst.className = "tap-spark-burst";
+      burst.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      for (let i = 0; i < 6; i += 1) {
+        const spark = document.createElement("i");
+        const angle = (i / 6) * 360 + (i % 2 === 0 ? 12 : -10);
+        spark.style.setProperty("--sa", `${angle}deg`);
+        burst.appendChild(spark);
+      }
+      document.body.appendChild(burst);
+      window.setTimeout(() => {
+        if (burst.isConnected) burst.remove();
+      }, 500);
+    };
+
+    const drawPointer = (e: PointerEvent) => {
       const t = e.target as HTMLElement | null;
       const card =
         t?.closest<HTMLElement>(
-          ".glass-card, .bento-spotlight, .lift, .showcase-panel, .chess-board-shell, .monolith-wall",
+          ".glass-card, .bento-spotlight, .lift, .showcase-panel, .chess-board-shell, .monolith-wall, .tactile-surface",
         ) ?? null;
+
+      if (e.pointerType !== "mouse") {
+        hideCursor();
+        if (card) {
+          const cardRect = getCardRect(card);
+          card.style.setProperty("--mx", `${(e.clientX - cardRect.left).toFixed(1)}px`);
+          card.style.setProperty("--my", `${(e.clientY - cardRect.top).toFixed(1)}px`);
+        }
+        return;
+      }
+
       const tiltCard = !reduce && fine ? (t?.closest<HTMLElement>(".tilt-specular") ?? null) : null;
       const mag = !reduce && fine ? (t?.closest<HTMLElement>(".magnetic") ?? null) : null;
 
@@ -411,7 +457,26 @@ export function Effects() {
         cursor.pressed = true;
         syncCursorDOM();
       }
-      const el = (e.target as HTMLElement | null)?.closest<HTMLElement>(".ripple");
+
+      // Tactile touch/click spotlight glow on cards & interactive surfaces
+      const t = e.target as HTMLElement | null;
+      const touchCard =
+        t?.closest<HTMLElement>(
+          ".glass-card, .bento-spotlight, .lift, .showcase-panel, .chess-board-shell, .monolith-wall, .tactile-surface, .interactive-chip",
+        ) ?? null;
+      if (touchCard) {
+        releaseTouchHighlight();
+        const rect = touchCard.getBoundingClientRect();
+        touchCard.style.setProperty("--mx", `${(e.clientX - rect.left).toFixed(1)}px`);
+        touchCard.style.setProperty("--my", `${(e.clientY - rect.top).toFixed(1)}px`);
+        touchCard.dataset["touched"] = "true";
+        activeTouchedEl = touchCard;
+      }
+
+      // Champagne shockwave ring + 6-spark burst for BOTH mouse clicks and touch taps
+      spawnTapBurst(e.clientX, e.clientY);
+
+      const el = t?.closest<HTMLElement>(".ripple");
       if (!el) return;
       const r = el.getBoundingClientRect();
       const size = Math.max(r.width, r.height) * 2;
@@ -419,13 +484,22 @@ export function Effects() {
       dot.className = "ripple-dot";
       dot.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX - r.left - size / 2}px;top:${e.clientY - r.top - size / 2}px`;
       el.appendChild(dot);
-      dot.addEventListener("animationend", () => dot.remove());
+      const removeDot = () => {
+        if (dot.isConnected) dot.remove();
+      };
+      dot.addEventListener("animationend", removeDot, { once: true });
+      window.setTimeout(removeDot, 700);
     };
 
     const onUp = () => {
-      if (!cursor.pressed) return;
-      cursor.pressed = false;
-      syncCursorDOM();
+      if (cursor.pressed) {
+        cursor.pressed = false;
+        syncCursorDOM();
+      }
+      if (activeTouchedEl) {
+        if (touchReleaseTimer) window.clearTimeout(touchReleaseTimer);
+        touchReleaseTimer = window.setTimeout(releaseTouchHighlight, 340);
+      }
     };
 
     onScroll();
@@ -433,6 +507,7 @@ export function Effects() {
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerdown", onDown, { passive: true });
     window.addEventListener("pointerup", onUp, { passive: true });
+    window.addEventListener("pointercancel", onUp, { passive: true });
     document.addEventListener("pointerleave", releaseAllTilts, { passive: true });
     window.addEventListener("blur", releaseAllTilts);
     return () => {
@@ -440,6 +515,7 @@ export function Effects() {
       cancelAnimationFrame(pointerFrame);
       cancelAnimationFrame(springFrame);
       cancelAnimationFrame(cursorFrame);
+      releaseTouchHighlight();
       visibility?.disconnect();
       scrollObserver?.disconnect();
       window.removeEventListener("resize", updateScrollMetrics);
@@ -454,6 +530,7 @@ export function Effects() {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
     };
   }, [paused, reduced]);
 

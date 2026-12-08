@@ -3,6 +3,7 @@ import { ArrowUpRight, ExternalLink, Maximize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { showcaseProjects, type ShowcaseProject } from "@/data/portfolio";
+import { Typewriter } from "./shared";
 
 function ChessClubVisual({ project }: { project: ShowcaseProject }) {
   return (
@@ -21,10 +22,13 @@ function ChessClubVisual({ project }: { project: ShowcaseProject }) {
         {project.metrics && project.metrics.length > 0 && (
           <div className="grid grid-cols-1 divide-y divide-white/[0.08] overflow-hidden rounded-xl border border-white/[0.08] bg-[#121216]/75 min-[420px]:grid-cols-3 min-[420px]:divide-x min-[420px]:divide-y-0">
             {project.metrics.map((metric, idx) => (
-              <div key={metric.label} className="stat-cell px-3 py-4 sm:px-5 sm:py-5">
+              <div
+                key={metric.label}
+                className="stat-cell tactile-surface ripple group px-3 py-4 transition-all duration-200 hover:bg-[#E2C07D]/[0.06] sm:px-5 sm:py-5"
+              >
                 <p
-                  className={`font-serif text-3xl font-semibold leading-none tabular-nums sm:text-4xl ${
-                    idx === 0 ? "text-primary" : "text-foreground"
+                  className={`font-serif text-3xl font-semibold leading-none tabular-nums transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-105 sm:text-4xl ${
+                    idx === 0 ? "text-primary" : "text-foreground group-hover:text-primary"
                   }`}
                 >
                   {metric.value}
@@ -36,11 +40,16 @@ function ChessClubVisual({ project }: { project: ShowcaseProject }) {
         )}
 
         {project.features && project.features.length > 0 && (
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             {project.features.map((feature, idx) => (
-              <div key={feature.title} className="border-t border-white/[0.08] pt-4">
+              <div
+                key={feature.title}
+                className="tactile-surface ripple group rounded-xl border border-white/[0.08] bg-[#0d0d12]/70 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/45 hover:bg-[#13131a]/85"
+              >
                 <p className="font-mono text-[11px] tabular-nums text-primary">0{idx + 1}</p>
-                <h4 className="mt-1.5 font-sans text-sm font-semibold text-foreground">{feature.title}</h4>
+                <h4 className="mt-1.5 font-sans text-sm font-semibold text-foreground transition-colors duration-150 group-hover:text-primary">
+                  {feature.title}
+                </h4>
                 <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{feature.detail}</p>
               </div>
             ))}
@@ -82,11 +91,13 @@ export function ProjectShowcase() {
     <div
       data-tilt-max="2.5"
       data-cursor="VIEW"
-      className="about-showcase showcase-panel bento-spotlight glass-card luxury-frame tilt-specular flex h-full flex-col rounded-2xl p-6 sm:p-8"
+      className="about-showcase showcase-panel bento-spotlight glass-card luxury-frame luxury-corners tilt-specular flex h-full flex-col rounded-2xl p-6 sm:p-8"
     >
       <div className="relative z-10 flex flex-col gap-4 border-b border-white/[0.08] pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-primary">Featured Work</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-primary">
+            <Typewriter text="Featured Work" speed={24} delay={120} caret={true} />
+          </p>
         </div>
 
         <div
@@ -113,7 +124,7 @@ export function ProjectShowcase() {
                 data-cursor="VIEW"
                 onClick={() => setActiveIndex(index)}
                 onKeyDown={(event) => handleKeyDown(event, index)}
-                className={`relative z-10 min-h-9 min-w-0 truncate whitespace-nowrap rounded-full px-2.5 py-2 text-center text-[11px] font-medium transition-colors duration-150 sm:px-4 sm:text-xs ${
+                className={`ripple relative z-10 min-h-9 min-w-0 truncate whitespace-nowrap rounded-full px-2.5 py-2 text-center text-[11px] font-medium transition-all duration-150 active:scale-95 sm:px-4 sm:text-xs ${
                   selected ? "text-primary" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -135,12 +146,14 @@ export function ProjectShowcase() {
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="font-mono text-[11px] font-medium tracking-[0.16em] text-primary">
-              {activeProject.badge}
+              <Typewriter text={activeProject.badge} triggerKey={activeProject.id} speed={22} delay={60} caret={true} />
             </p>
             <h3 className="mt-2 font-serif text-2xl font-semibold tracking-[-0.015em] text-foreground [text-wrap:balance] sm:text-3xl">
               {activeProject.title}
             </h3>
-            <p className="mt-1 font-mono text-xs text-faint">{activeProject.subtitle}</p>
+            <p className="mt-1 font-mono text-xs text-faint">
+              <Typewriter text={activeProject.subtitle} triggerKey={activeProject.id} speed={18} delay={200} caret={true} />
+            </p>
           </div>
 
           {(activeProject.embedUrl || activeProject.image) && (
@@ -235,8 +248,8 @@ export function ProjectShowcase() {
                   data-cursor="OPEN"
                   className={
                     isPrimary
-                      ? "btn-gold-primary magnetic inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-semibold"
-                      : "btn-gold-glass magnetic inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-medium"
+                      ? "btn-gold-primary ripple magnetic inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-semibold"
+                      : "btn-gold-glass ripple magnetic inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-medium"
                   }
                 >
                   <span>{link.label}</span>

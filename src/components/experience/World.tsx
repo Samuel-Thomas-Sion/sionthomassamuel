@@ -1341,9 +1341,9 @@ export default function World({ mode, focus = 0 }: { mode: Mode; focus?: number 
     pitch: 0.08,
     velocity: 0,
     dragging: false,
-    shock: 0,
+    shock: isBackground ? 0.92 : 0,
     shockX: 0,
-    shockY: 0,
+    shockY: -0.06,
     activeUntil: 0,
   });
   const last = useRef({ x: 0, y: 0 });

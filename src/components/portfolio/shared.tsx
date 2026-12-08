@@ -26,22 +26,36 @@ export function useInView<T extends Element>(once = true) {
   return { ref, inView };
 }
 
+export type RevealVariant = "default" | "pop" | "slide-left" | "slide-right" | "zoom";
+
 export function Reveal({
   children,
   delay = 0,
   className = "",
   as: Tag = "div",
+  variant = "default",
 }: {
   children: ReactNode;
   delay?: number;
   className?: string;
   as?: "div" | "li" | "article";
+  variant?: RevealVariant;
 }) {
   const { ref, inView } = useInView<HTMLDivElement>();
+  const variantClass =
+    variant === "pop"
+      ? "reveal reveal-pop"
+      : variant === "slide-left"
+        ? "reveal reveal-slide-left"
+        : variant === "slide-right"
+          ? "reveal reveal-slide-right"
+          : variant === "zoom"
+            ? "reveal reveal-zoom"
+            : "reveal";
   return (
     <Tag
       ref={ref as never}
-      className={`reveal ${inView ? "is-in" : ""} ${className}`}
+      className={`${variantClass} ${inView ? "is-in" : ""} ${className}`}
       style={{ "--d": `${delay}ms` } as CSSProperties}
     >
       {children}
@@ -132,25 +146,26 @@ export function SectionHeading({
   intro?: string;
   tone?: Tone;
 }) {
+  const { ref, inView } = useInView<HTMLDivElement>();
   return (
-    <Reveal className="section-heading mb-[var(--heading-mb)]">
+    <div ref={ref} className={`reveal section-heading mb-[var(--heading-mb)] ${inView ? "is-in" : ""}`}>
       <div className="mb-5 flex items-center gap-4 font-mono text-[clamp(0.65rem,0.85vw,0.72rem)] uppercase tracking-[0.26em] text-muted-foreground">
         <span className="font-semibold tabular-nums text-primary">{index}</span>
         <span className="heading-line h-px w-10 bg-primary/40" aria-hidden />
-        <span>{eyebrow}</span>
+        <Typewriter text={eyebrow} active={inView} speed={26} delay={60} caret={true} />
       </div>
       <h2
         id={`${id}-h`}
-        className="max-w-4xl font-serif text-[clamp(2rem,4.4vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-foreground [text-wrap:balance]"
+        className="section-heading-title max-w-4xl font-serif text-[clamp(2rem,4.4vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-foreground [text-wrap:balance]"
       >
         {title}
       </h2>
       {intro && (
         <p className="mt-4 max-w-2xl text-[clamp(0.95rem,1.2vw,1.15rem)] font-light leading-relaxed text-muted-foreground">
-          {intro}
+          <Typewriter text={intro} active={inView} speed={18} delay={220} caret={true} />
         </p>
       )}
-    </Reveal>
+    </div>
   );
 }
 
@@ -195,43 +210,91 @@ export function Pill({ children, tone }: { children: ReactNode; tone?: Tone }) {
 
 export function Typewriter({
   text,
-  speed = 70,
+  speed = 28,
   delay = 0,
   caret = true,
+  active = true,
+  keepCaret = false,
+  triggerKey,
+  className = "",
 }: {
   text: string;
   speed?: number;
   delay?: number;
   caret?: boolean;
+  active?: boolean;
+  keepCaret?: boolean;
+  triggerKey?: string | number;
+  className?: string;
 }) {
   const { ref, inView } = useInView<HTMLSpanElement>();
   const [n, setN] = useState(text.length);
   const [typing, setTyping] = useState(false);
-  const started = useRef(false);
+  const [done, setDone] = useState(false);
+  const lastRunSignature = useRef<string | null>(null);
+
   useEffect(() => {
-    if (!inView || started.current) return;
-    started.current = true;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setN(text.length);
+      setTyping(false);
+      setDone(true);
+      return;
+    }
+
+    const runSig = `${text}::${triggerKey ?? ""}`;
+
+    if (!inView || !active) {
+      if (lastRunSignature.current !== runSig) setN(0);
+      return;
+    }
+
+    if (lastRunSignature.current === runSig) return;
+    lastRunSignature.current = runSig;
+
     setN(0);
     setTyping(true);
+    setDone(false);
+
     let i = 0;
     let t: ReturnType<typeof setTimeout>;
     const step = () => {
       i += 1;
       setN(i);
-      if (i < text.length) t = setTimeout(step, speed + Math.random() * speed * 0.6);
-      else t = setTimeout(() => setTyping(false), 1200);
+      if (i < text.length) {
+        const prevChar = text[i - 1];
+        const punctuationPause =
+          prevChar === "." || prevChar === "!" || prevChar === "?"
+            ? speed * 6.5
+            : prevChar === "," || prevChar === "·" || prevChar === "—"
+              ? speed * 3.2
+              : 0;
+        const jitter = Math.random() * speed * 0.45;
+        t = setTimeout(step, speed + jitter + punctuationPause);
+      } else {
+        setDone(true);
+        t = setTimeout(() => setTyping(false), keepCaret ? 4000 : 1200);
+      }
     };
     t = setTimeout(step, delay);
     return () => clearTimeout(t);
-  }, [inView, text, speed, delay]);
+  }, [inView, active, text, speed, delay, keepCaret, triggerKey]);
+
+  const showCaret = caret && (typing || (keepCaret && done));
+
   return (
-    <span ref={ref} aria-label={text} className="tabular-nums">
-      <span aria-hidden>{text.slice(0, n)}</span>
-      <span aria-hidden className="invisible">
-        {text.slice(n)}
-      </span>
-      {caret && <span aria-hidden className={`type-caret ${typing ? "" : "type-caret-idle"}`} />}
+    <span ref={ref} aria-label={text} className={`typewriter-wrap ${className}`}>
+      <span aria-hidden="true">{text.slice(0, n)}</span>
+      {showCaret && (
+        <span
+          aria-hidden="true"
+          className={`type-caret ${typing ? "type-caret-active" : "type-caret-blink"}`}
+        />
+      )}
+      {n < text.length && (
+        <span aria-hidden="true" className="invisible">
+          {text.slice(n)}
+        </span>
+      )}
     </span>
   );
 }
