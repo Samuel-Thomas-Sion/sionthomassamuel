@@ -88,6 +88,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "Portfolio of Sion Thomas Samuel — student developer, HridhAi Hackathon 2026 winner, Olympiad medalist, and competitive chess player from Hyderabad, India.",
       },
       { name: "author", content: "Sion Thomas Samuel" },
+      {
+        name: "google-site-verification",
+        content: "o4-2-IMv94YDRLauUBUSyW6iwOYe_YzOd0iw2x739ek",
+      },
       { name: "theme-color", content: "#050507" },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "Sion Thomas Samuel" },
