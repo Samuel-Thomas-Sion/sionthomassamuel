@@ -44,11 +44,71 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+const SITE_ORIGIN = "https://sionthomassamuel.lovable.app";
+
+const SITEMAP_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>${SITE_ORIGIN}/</loc>
+    <lastmod>2026-12-08</lastmod>
+  </url>
+</urlset>
+`;
+
+const ROBOTS_TXT = `User-agent: *
+Allow: /
+
+User-agent: Googlebot
+Allow: /
+
+Sitemap: ${SITE_ORIGIN}/sitemap.xml
+`;
+
+function handleCrawlerAssets(request: Request): Response | null {
+  const { pathname } = new URL(request.url);
+  const method = request.method.toUpperCase();
+  if (method !== "GET" && method !== "HEAD") return null;
+
+  if (pathname === "/sitemap.xml/") {
+    return new Response(null, {
+      status: 301,
+      headers: { location: `${SITE_ORIGIN}/sitemap.xml` },
+    });
+  }
+
+  if (pathname === "/sitemap.xml") {
+    return new Response(method === "HEAD" ? null : SITEMAP_XML, {
+      status: 200,
+      headers: {
+        "content-type": "application/xml; charset=utf-8",
+        "cache-control": "public, max-age=3600, must-revalidate",
+        "x-content-type-options": "nosniff",
+      },
+    });
+  }
+
+  if (pathname === "/robots.txt") {
+    return new Response(method === "HEAD" ? null : ROBOTS_TXT, {
+      status: 200,
+      headers: {
+        "content-type": "text/plain; charset=utf-8",
+        "cache-control": "public, max-age=3600, must-revalidate",
+        "x-content-type-options": "nosniff",
+      },
+    });
+  }
+
+  return null;
+}
+
 // Hosting compresses every response at the edge. Never compress a body (gzip, brotli,
 // CompressionStream) or set content-encoding here or in a server route: the body gets encoded
 // twice and renders garbled.
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    const crawlerResponse = handleCrawlerAssets(request);
+    if (crawlerResponse) return crawlerResponse;
+
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);

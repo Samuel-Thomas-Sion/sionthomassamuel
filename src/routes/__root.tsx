@@ -89,6 +89,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { name: "author", content: "Sion Thomas Samuel" },
       {
+        name: "robots",
+        content: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+      },
+      { name: "googlebot", content: "index, follow" },
+      {
         name: "google-site-verification",
         content: "o4-2-IMv94YDRLauUBUSyW6iwOYe_YzOd0iw2x739ek",
       },
@@ -103,6 +108,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/brand-icon.png", type: "image/png" },
+      {
+        rel: "sitemap",
+        type: "application/xml",
+        title: "Sitemap",
+        href: "https://sionthomassamuel.lovable.app/sitemap.xml",
+      },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {

@@ -17,6 +17,7 @@ import { scheduleIdlePrefetch } from "@/lib/idlePrefetch";
 
 const title = "Sion Thomas Samuel — Student Developer, Chess Player & AI Researcher";
 const siteUrl = "https://sionthomassamuel.lovable.app/";
+const ogImageUrl = "https://sionthomassamuel.lovable.app/brand-icon.png";
 const description =
   "Portfolio of Sion Thomas Samuel — student developer, HridhAi Hackathon 2026 winner, Olympiad medalist, and competitive chess player from Hyderabad, India.";
 
@@ -25,14 +26,23 @@ export const Route = createFileRoute("/")({
     meta: [
       { title },
       { name: "description", content: description },
+      {
+        name: "robots",
+        content: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+      },
       { property: "og:type", content: "website" },
+      { property: "og:locale", content: "en_IN" },
       { property: "og:site_name", content: "Sion Thomas Samuel" },
       { property: "og:url", content: siteUrl },
       { property: "og:title", content: title },
       { property: "og:description", content: description },
+      { property: "og:image", content: ogImageUrl },
+      { property: "og:image:alt", content: "Sion Thomas Samuel monogram" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: title },
       { name: "twitter:description", content: description },
+      { name: "twitter:image", content: ogImageUrl },
+      { name: "twitter:image:alt", content: "Sion Thomas Samuel monogram" },
     ],
     links: [{ rel: "canonical", href: siteUrl }],
     scripts: [
@@ -40,25 +50,47 @@ export const Route = createFileRoute("/")({
         type: "application/ld+json",
         children: JSON.stringify({
           "@context": "https://schema.org",
-          "@type": "Person",
-          name: "Sion Thomas Samuel",
-          url: siteUrl,
-          jobTitle: "Student Developer & Competitive Chess Player",
-          affiliation: {
-            "@type": "Organization",
-            name: "The Gaudium School, Hyderabad",
-          },
-          address: {
-            "@type": "PostalAddress",
-            addressLocality: "Hyderabad",
-            addressRegion: "Telangana",
-            addressCountry: "India",
-          },
-          sameAs: [
-            "https://github.com/Samuel-Thomas-Sion",
-            "https://www.chess.com/member/Codex-ss",
-            "https://lichess.org/@/Sion_Thomas",
-            "https://worldchess.com/@sionthomassamuel",
+          "@graph": [
+            {
+              "@type": "WebSite",
+              "@id": `${siteUrl}#website`,
+              url: siteUrl,
+              name: "Sion Thomas Samuel",
+              description,
+              inLanguage: "en",
+            },
+            {
+              "@type": "ProfilePage",
+              "@id": `${siteUrl}#profile`,
+              url: siteUrl,
+              name: title,
+              isPartOf: { "@id": `${siteUrl}#website` },
+              mainEntity: { "@id": `${siteUrl}#person` },
+            },
+            {
+              "@type": "Person",
+              "@id": `${siteUrl}#person`,
+              name: "Sion Thomas Samuel",
+              url: siteUrl,
+              image: ogImageUrl,
+              jobTitle: "Student Developer & Competitive Chess Player",
+              affiliation: {
+                "@type": "Organization",
+                name: "The Gaudium School, Hyderabad",
+              },
+              address: {
+                "@type": "PostalAddress",
+                addressLocality: "Hyderabad",
+                addressRegion: "Telangana",
+                addressCountry: "India",
+              },
+              sameAs: [
+                "https://github.com/Samuel-Thomas-Sion",
+                "https://www.chess.com/member/Codex-ss",
+                "https://lichess.org/@/Sion_Thomas",
+                "https://worldchess.com/@sionthomassamuel",
+              ],
+            },
           ],
         }),
       },

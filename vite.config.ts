@@ -51,7 +51,28 @@ export default defineConfig({
       publicDir: "dist",
       serverDir: ".output/server",
     },
-  },
+    routeRules: {
+      "/sitemap.xml": {
+        headers: {
+          "content-type": "application/xml; charset=utf-8",
+          "cache-control": "public, max-age=3600, must-revalidate",
+          "x-content-type-options": "nosniff",
+        },
+      },
+      "/robots.txt": {
+        headers: {
+          "content-type": "text/plain; charset=utf-8",
+          "cache-control": "public, max-age=3600, must-revalidate",
+          "x-content-type-options": "nosniff",
+        },
+      },
+      "/": {
+        headers: {
+          "x-robots-tag": "index, follow",
+        },
+      },
+    },
+  } as NonNullable<NonNullable<Parameters<typeof defineConfig>[0]>["nitro"]>,
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
