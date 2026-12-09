@@ -1,6 +1,6 @@
 ## ⚡ Google Lighthouse Audits
 
-Verified on [sionthomassamuel.lovable.app](https://lovable.app) — click any badge to run a live test on Google PageSpeed Insights:
+Verified on [sionthomassamuel.vercel.app](https://vercel.app) — click any badge to run a live test on Google PageSpeed Insights:
 
 ### Mobile
 [![Mobile Performance](https://shields.io)](https://web.dev)
