@@ -3,13 +3,13 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import server from "@/server";
 
-const CANONICAL_ORIGIN = "https://sionthomassamuel.lovable.app";
+const CANONICAL_ORIGIN = "https://sionthomassamuel.vercel.app";
 
 describe("Search Console & crawler readiness", () => {
   it("ships a clean, valid public/sitemap.xml pointing to the canonical URL", () => {
     const xml = readFileSync(resolve(process.cwd(), "public/sitemap.xml"), "utf8");
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
-    expect(xml).not.toMatch(/Temporary indexing block|noindex|Disallow/i);
+    expect(xml).not.toMatch(/Temporary indexing block|noindex|Disallow|lovable\.app/i);
     expect(xml).toContain(`<loc>${CANONICAL_ORIGIN}/</loc>`);
     expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
     expect(xml).toContain("</urlset>");
@@ -20,6 +20,7 @@ describe("Search Console & crawler readiness", () => {
     expect(robots).toContain("User-agent: *");
     expect(robots).toContain("Allow: /");
     expect(robots).not.toMatch(/Disallow:\s*\/\s*$/m);
+    expect(robots).not.toMatch(/lovable\.app/i);
     expect(robots).toContain(`Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml`);
   });
 
@@ -58,5 +59,20 @@ describe("Search Console & crawler readiness", () => {
     expect(robotsRes.status).toBe(200);
     expect(robotsRes.headers.get("content-type")).toBe("text/plain; charset=utf-8");
     expect(await robotsRes.text()).toContain(`Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml`);
+  });
+
+  it("sets Vercel as single canonical URL in route metadata while keeping both Search Console verification tags and no noindex", () => {
+    const rootSrc = readFileSync(resolve(process.cwd(), "src/routes/__root.tsx"), "utf8");
+    const indexSrc = readFileSync(resolve(process.cwd(), "src/routes/index.tsx"), "utf8");
+
+    expect(rootSrc).toContain("o4-2-IMv94YDRLauUBUSyW6iwOYe_YzOd0iw2x739ek");
+    expect(indexSrc).toContain("55eFZql_jME43C-LmNkuH5hXqwdZpWNC3ZJkkSeU_sg");
+
+    expect(rootSrc).not.toMatch(/lovable\.app|noindex/i);
+    expect(indexSrc).not.toMatch(/lovable\.app|noindex/i);
+
+    expect(rootSrc).toContain(`${CANONICAL_ORIGIN}/sitemap.xml`);
+    expect(indexSrc).toContain(`const siteUrl = "${CANONICAL_ORIGIN}/";`);
+    expect(indexSrc).toContain('{ name: "twitter:url", content: siteUrl }');
   });
 });

@@ -112,7 +112,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "sitemap",
         type: "application/xml",
         title: "Sitemap",
-        href: "https://sionthomassamuel.lovable.app/sitemap.xml",
+        href: "https://sionthomassamuel.vercel.app/sitemap.xml",
       },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },

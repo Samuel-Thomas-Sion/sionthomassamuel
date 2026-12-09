@@ -44,13 +44,13 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
-const SITE_ORIGIN = "https://sionthomassamuel.lovable.app";
+const SITE_ORIGIN = "https://sionthomassamuel.vercel.app";
 
 const SITEMAP_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>${SITE_ORIGIN}/</loc>
-    <lastmod>2026-12-08</lastmod>
+    <lastmod>2026-12-09</lastmod>
   </url>
 </urlset>
 `;

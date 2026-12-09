@@ -18,8 +18,8 @@ import {
 import { scheduleAfterIdle, scheduleIdlePrefetch } from "@/lib/idlePrefetch";
 
 const title = "Sion Thomas Samuel — Student Developer, Chess Player & AI Researcher";
-const siteUrl = "https://sionthomassamuel.lovable.app/";
-const ogImageUrl = "https://sionthomassamuel.lovable.app/brand-icon.png";
+const siteUrl = "https://sionthomassamuel.vercel.app/";
+const ogImageUrl = "https://sionthomassamuel.vercel.app/brand-icon.png";
 const description =
   "Portfolio of Sion Thomas Samuel — student developer, HridhAi Hackathon 2026 winner, Olympiad medalist, and competitive chess player from Hyderabad, India.";
 
@@ -45,6 +45,7 @@ export const Route = createFileRoute("/")({
       { property: "og:image", content: ogImageUrl },
       { property: "og:image:alt", content: "Sion Thomas Samuel monogram" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:url", content: siteUrl },
       { name: "twitter:title", content: title },
       { name: "twitter:description", content: description },
       { name: "twitter:image", content: ogImageUrl },
