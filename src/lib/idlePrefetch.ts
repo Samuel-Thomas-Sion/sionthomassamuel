@@ -5,6 +5,7 @@ export const loadChessBoardChunk = () => import("@/components/portfolio/ChessBoa
 export const loadAchievementDrumChunk = () => import("@/components/portfolio/AchievementDrum");
 export const loadLeadershipCubeChunk = () => import("@/components/portfolio/LeadershipCube");
 export const loadBelowFoldSectionsChunk = () => import("@/components/portfolio/BelowFoldSections");
+export const loadPrologueReaderChunk = () => import("@/components/portfolio/PrologueReaderModal");
 
 type IdleCapableWindow = Window & {
   requestIdleCallback?: (cb: IdleRequestCallback, opts?: IdleRequestOptions) => number;
@@ -82,6 +83,7 @@ export function scheduleIdlePrefetch(): () => void {
       loadBelowFoldSectionsChunk,
       loadChessBoardChunk,
       loadLeadershipCubeChunk,
+      loadPrologueReaderChunk,
     ];
     tasks.forEach((loader, idx) => {
       const id = globalThis.setTimeout(() => {

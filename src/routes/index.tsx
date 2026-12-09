@@ -160,8 +160,12 @@ function Index() {
       <div data-portfolio-content>
         <MotionProvider entered={entered} terrainReady={terrainReady}>
           <div className="atmosphere" aria-hidden="true">
-            <div className="ambient-gold" />
-            <div className="ambient-bronze" />
+            <div className="ambient-mood-stage">
+              <div className="ambient-mood ambient-mood-champagne" data-mood-layer="champagne" />
+              <div className="ambient-mood ambient-mood-platinum" data-mood-layer="platinum" />
+              <div className="ambient-mood ambient-mood-bronze" data-mood-layer="bronze" />
+              <div className="ambient-mood ambient-mood-copper" data-mood-layer="copper" />
+            </div>
             <Surface mode="terrain" />
             <div className="noise" />
           </div>

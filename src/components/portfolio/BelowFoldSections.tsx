@@ -1,27 +1,44 @@
-import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
+  Suspense,
+  lazy,
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
+import {
+  ArrowUpRight,
+  BookOpen,
   ChevronLeft,
   ChevronRight,
   FlaskConical,
   Landmark,
   Palette,
-  Plus,
   Trophy,
   Users,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/branding/BrandMark";
 import { branding } from "@/data/branding";
+import { chessTelemetry } from "@/data/chessTelemetry";
+import { manuscriptAuthorNotes } from "@/data/manuscriptNotes";
+import { soundEngine } from "@/lib/sound";
 import {
   achievements,
   beyondActivities,
+  futureProjects,
   olympiadTimeline,
   olympiadGrades,
   profile,
   socialLinks,
   type BeyondActivity,
 } from "@/data/portfolio";
+import { loadPrologueReaderChunk } from "@/lib/idlePrefetch";
 import { inertialScrollTo } from "@/lib/scrollPhysics";
+import { AcmRatingReadout } from "./ChessTelemetryPanel";
+import { RedactedNote } from "./RedactedNote";
 import {
   Reveal,
   Scramble,
@@ -131,188 +148,268 @@ export const Achievements = memo(function Achievements() {
   );
 });
 
-/* ---------- Section 04: Olympiads ---------- */
-const GradeExplorer = memo(function GradeExplorer() {
-  const [active, setActive] = useState(0);
-  const g = olympiadGrades[active] ?? olympiadGrades[0];
-  if (!g) return null;
-  const c = toneVar(g.tone);
-  return (
-    <div className="grade-explorer">
-      <div role="tablist" aria-label="Olympiads by grade" className="grade-stage grid grid-cols-3 gap-3 sm:gap-6">
-        {olympiadGrades.map((x, i) => {
-          const on = i === active;
-          return (
-            <Button
-              variant="ghost"
-              key={x.grade}
-              id={`grade-tab-${x.grade}`}
-              type="button"
-              role="tab"
-              aria-selected={on}
-              aria-controls="grade-panel"
-              tabIndex={on ? 0 : -1}
-              onClick={() => setActive(i)}
-              onMouseEnter={() => setActive(i)}
-              onKeyDown={(event) => {
-                if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
-                event.preventDefault();
-                const next =
-                  event.key === "Home"
-                    ? 0
-                    : event.key === "End"
-                      ? olympiadGrades.length - 1
-                      : (i + (event.key === "ArrowRight" ? 1 : -1) + olympiadGrades.length) % olympiadGrades.length;
-                setActive(next);
-                const grade = olympiadGrades[next];
-                if (grade) document.getElementById(`grade-tab-${grade.grade}`)?.focus();
-              }}
-              data-cursor="VIEW"
-              className={`stagger-child grade-monolith tactile-surface ripple group active:scale-[0.97] ${on ? "is-active" : ""}`}
-              style={{ ...toneStyle(x.tone), "--i": i, "--stagger-base": "60ms", "--stagger-step": "85ms" } as CSSProperties}
-            >
-              <span className="grade-rank font-mono text-[11px] tracking-[0.22em] text-primary" aria-hidden="true">
-                {x.grade === 5 ? "★" : x.grade === 6 ? "III" : "II"}
-              </span>
-              <span className="grade-label font-mono text-xs text-faint">GRADE</span>
-              <span className="grade-number">{x.grade}</span>
-              <span className="grade-subjects font-mono">{x.awards.map((a) => a.name).join(" + ")}</span>
-              <span className="grade-pedestal" aria-hidden="true" />
-            </Button>
-          );
-        })}
-      </div>
-      <div
-        id="grade-panel"
-        role="tabpanel"
-        aria-labelledby={`grade-tab-${g.grade}`}
-        tabIndex={0}
-        key={g.grade}
-        data-tilt-max="3"
-        className="glass-card luxury-frame tilt-specular grade-pop grade-details relative overflow-hidden rounded-2xl p-7 md:p-9"
-        style={toneStyle(g.tone)}
-      >
-        <span className="flash-sweep" aria-hidden="true" />
-        <p className="relative font-mono text-xs uppercase tracking-[0.28em]" style={{ color: c }}>
-          <Typewriter text={`Grade ${g.grade} · ${g.headline}`} triggerKey={g.grade} speed={22} delay={60} caret={true} />
-        </p>
-        <ul className="relative mt-6 grid gap-6 md:grid-cols-2">
-          {g.awards.map((a, i) => (
-            <li
-              key={a.name + a.medal}
-              className="grade-pop tactile-surface ripple group rounded-xl border border-white/[0.08] bg-[#0B0B10]/70 p-5 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-1 hover:border-primary/45 hover:bg-[#12121A]/85"
-              style={{ animationDelay: `${80 + i * 80}ms` }}
-            >
-              <div className="flex items-center gap-4">
-                <span
-                  className="grade-medal grid size-12 shrink-0 place-items-center rounded-xl border bg-[#0A0A0F] font-serif text-lg font-semibold tracking-wider transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3"
-                  style={{ borderColor: c, color: c }}
-                  aria-hidden="true"
-                >
-                  {a.medal.includes("Silver") ? "II" : a.medal.includes("Bronze") ? "III" : "★"}
-                </span>
-                <div className="min-w-0">
-                  <h3 className="font-serif text-2xl font-semibold text-foreground transition-colors group-hover:text-primary">
-                    {a.name}
-                  </h3>
-                  <p className="text-xs text-faint">{a.full}</p>
-                </div>
-              </div>
-              <p className="mt-4 font-mono text-xs uppercase tracking-[0.18em]" style={{ color: c }}>
-                {a.medal}
-              </p>
-            </li>
-          ))}
-        </ul>
-        <div className="relative mt-8 flex items-center gap-2" aria-hidden="true">
-          {olympiadGrades.map((x, i) => (
-            <span
-              key={x.grade}
-              className={`h-1 flex-1 rounded-full transition-colors duration-500 ${i <= active ? "progress-shimmer" : ""}`}
-              style={{ background: i <= active ? toneVar(x.tone) : "rgba(255,255,255,0.08)" }}
-            />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-});
+/* ---------- Section 04: Olympiads (Interactive Grade Filter & LogiQuids Percentile Bar) ---------- */
+const OLYMPIAD_FILTERS = [
+  { id: "all", label: "All Grades" },
+  { id: "5", label: "Grade 5" },
+  { id: "6", label: "Grade 6" },
+  { id: "7", label: "Grade 7" },
+] as const;
+
+type OlympiadFilterId = (typeof OLYMPIAD_FILTERS)[number]["id"];
 
 export const Olympiads = memo(function Olympiads() {
+  const [activeFilter, setActiveFilter] = useState<OlympiadFilterId>("all");
   const [activeRound, setActiveRound] = useState(2);
   const lq = olympiadTimeline.find((o) => o.title === "LogiQuids");
+
+  const activeFilterIdx = Math.max(
+    0,
+    OLYMPIAD_FILTERS.findIndex((f) => f.id === activeFilter),
+  );
+
+  const visibleAwards = olympiadGrades.flatMap((g) => {
+    if (activeFilter !== "all" && String(g.grade) !== activeFilter) return [];
+    return g.awards.map((award) => ({
+      grade: g.grade,
+      headline: g.headline,
+      tone: g.tone,
+      ...award,
+    }));
+  });
+
+  const showLogiQuids = Boolean(lq?.rounds) && (activeFilter === "all" || activeFilter === "6");
+
   return (
     <Section id="olympiads" className="below-fold-section">
       <SectionHeading id="olympiads" index="04" eyebrow="Olympiads" tone="cyan" title="Grade by grade, medal by medal." />
+
       <Reveal variant="pop">
-        <GradeExplorer />
-      </Reveal>
-      {lq?.rounds && (
-        <Reveal variant="slide-left" delay={120} className="mt-14">
-          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <h3 className="font-serif text-2xl font-semibold text-foreground sm:text-3xl">
-              {lq.title} · {lq.when}
-            </h3>
-            <span className="font-mono text-xs uppercase tracking-[0.2em] text-primary">
-              <Typewriter text={lq.medal} speed={24} delay={160} caret={true} />
-            </span>
-          </div>
-          <p className="mt-2.5 max-w-2xl text-muted-foreground">{lq.body}</p>
+        {/* Sliding Champagne-Gold Grade Filter Tabs */}
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div
-            data-tilt-max="3"
-            className="glass-card luxury-frame tilt-specular relative mt-5 max-w-2xl overflow-hidden rounded-2xl"
+            role="tablist"
+            aria-label="Filter olympiads by grade"
+            className="relative grid w-full max-w-xl grid-cols-4 rounded-xl border border-white/[0.1] bg-[#08080D]/92 p-1"
           >
-            <span className="flash-sweep" aria-hidden="true" />
-            <div className="grid grid-cols-1 divide-y divide-white/[0.08] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-              {lq.rounds.map((r, j) => {
-                const isSelected = activeRound === j;
-                return (
-                  <button
-                    key={r.label}
-                    type="button"
-                    aria-pressed={isSelected}
-                    data-cursor="VIEW"
-                    onMouseEnter={() => setActiveRound(j)}
-                    onClick={() => setActiveRound(j)}
-                    style={{ "--i": j, "--stagger-base": "100ms", "--stagger-step": "85ms" } as CSSProperties}
-                    className={`stagger-child stat-cell tactile-surface ripple group relative cursor-pointer p-5 text-left transition-[transform,background-color] duration-200 active:scale-[0.98] ${
-                      isSelected ? "bg-[#E5C17B]/[0.08]" : "hover:bg-[#E5C17B]/[0.04]"
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-primary to-transparent transition-opacity duration-300 ${
-                        isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-65"
-                      }`}
-                    />
-                    <p
-                      className={`font-serif text-3xl font-semibold leading-none tabular-nums transition-transform duration-200 group-hover:-translate-y-0.5 ${
-                        isSelected || j === 2 ? "text-primary" : "text-foreground"
-                      }`}
-                    >
-                      {r.value}
-                    </p>
-                    <p className="mt-2 text-xs text-faint">{r.label}</p>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="h-[2px] w-full overflow-hidden bg-white/[0.06]" aria-hidden="true">
-              <div
-                className="progress-shimmer h-full w-full origin-left bg-gradient-to-r from-[#B89867] via-[#E5C17B] to-[#F3DFB3] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
-                style={{ transform: `scaleX(${(activeRound + 1) / lq.rounds.length})` }}
-              />
-            </div>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-1 left-1 w-[calc(25%-0.125rem)] rounded-lg bg-gradient-to-b from-[#F2DA9E] via-[#E2C07D] to-[#C79F52] shadow-[0_10px_24px_-8px_rgba(226,192,125,0.68)] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+              style={{ transform: `translate3d(${activeFilterIdx * 100}%, 0, 0)` }}
+            />
+            {OLYMPIAD_FILTERS.map((tab, idx) => {
+              const selected = tab.id === activeFilter;
+              return (
+                <button
+                  key={tab.id}
+                  id={`olympiad-filter-${tab.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-controls="olympiad-cards-panel"
+                  tabIndex={selected ? 0 : -1}
+                  data-cursor="SWITCH"
+                  data-sound-own="true"
+                  onClick={() => {
+                    if (tab.id !== activeFilter) soundEngine.playMechanicalSwitch();
+                    setActiveFilter(tab.id);
+                  }}
+                  onKeyDown={(event) => {
+                    if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
+                    event.preventDefault();
+                    const nextIdx =
+                      event.key === "Home"
+                        ? 0
+                        : event.key === "End"
+                          ? OLYMPIAD_FILTERS.length - 1
+                          : (idx + (event.key === "ArrowRight" ? 1 : -1) + OLYMPIAD_FILTERS.length) %
+                            OLYMPIAD_FILTERS.length;
+                    const nextTab = OLYMPIAD_FILTERS[nextIdx];
+                    if (nextTab) {
+                      if (nextTab.id !== activeFilter) soundEngine.playMechanicalSwitch();
+                      setActiveFilter(nextTab.id);
+                      document.getElementById(`olympiad-filter-${nextTab.id}`)?.focus();
+                    }
+                  }}
+                  className={`relative z-10 min-h-11 cursor-pointer whitespace-nowrap rounded-lg px-2 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80 sm:px-3 sm:text-xs ${
+                    selected ? "text-[#050507]" : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
-        </Reveal>
-      )}
+
+          <p className="font-mono text-[11px] tabular-nums uppercase tracking-[0.2em] text-faint">
+            Showing {visibleAwards.length + (showLogiQuids ? 1 : 0)}{" "}
+            {visibleAwards.length + (showLogiQuids ? 1 : 0) === 1 ? "result" : "results"}
+          </p>
+        </div>
+
+        <div
+          id="olympiad-cards-panel"
+          role="tabpanel"
+          aria-labelledby={`olympiad-filter-${activeFilter}`}
+          className="space-y-6"
+        >
+          {/* Flagship LogiQuids 2024 Card with Top 0.12% Nationally Percentile Bar */}
+          {showLogiQuids && lq?.rounds && (
+            <article
+              data-tilt-max="2.5"
+              className="glass-card bento-spotlight luxury-frame luxury-corners tilt-specular grade-pop relative overflow-hidden rounded-2xl border border-[#E2C07D]/32 bg-gradient-to-br from-[#17130C]/92 via-[#0D0D12]/94 to-[#08080C]/96 p-6 sm:p-8"
+            >
+              <span className="flash-sweep" aria-hidden="true" />
+              <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-primary">
+                    Grade 6 · {lq.when} · National Logic Olympiad
+                  </p>
+                  <h3 className="mt-2 font-serif text-2xl font-semibold tabular-nums text-foreground sm:text-3xl">
+                    {lq.title} {lq.when} — 89th of 75,467
+                  </h3>
+                  <p className="mt-2 max-w-2xl text-sm font-light leading-relaxed text-muted-foreground sm:text-base">
+                    {lq.body}
+                  </p>
+                </div>
+                <span className="inline-flex shrink-0 items-center rounded-md border border-[#E2C07D]/55 bg-[#E2C07D]/[0.14] px-3 py-1 font-mono text-[11px] font-semibold tabular-nums uppercase tracking-[0.18em] text-primary">
+                  Top 0.12% Nationally
+                </span>
+              </div>
+
+              {/* Interactive 3-Round Funnel */}
+              <div className="relative z-10 mt-6 overflow-hidden rounded-xl border border-white/[0.08] bg-[#07070B]/85">
+                <div className="grid grid-cols-1 divide-y divide-white/[0.08] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                  {lq.rounds.map((r, j) => {
+                    const isSelected = activeRound === j;
+                    return (
+                      <button
+                        key={r.label}
+                        type="button"
+                        aria-pressed={isSelected}
+                        data-cursor="VIEW"
+                        onMouseEnter={() => setActiveRound(j)}
+                        onClick={() => setActiveRound(j)}
+                        className={`stat-cell tactile-surface ripple group relative cursor-pointer p-4 text-left transition-[transform,background-color] duration-200 active:scale-[0.98] sm:p-5 ${
+                          isSelected ? "bg-[#E5C17B]/[0.09]" : "hover:bg-[#E5C17B]/[0.04]"
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-primary to-transparent transition-opacity duration-300 ${
+                            isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-65"
+                          }`}
+                        />
+                        <p
+                          className={`font-serif text-3xl font-semibold leading-none tabular-nums transition-transform duration-200 group-hover:-translate-y-0.5 ${
+                            isSelected || j === 2 ? "text-primary" : "text-foreground"
+                          }`}
+                        >
+                          {r.value}
+                        </p>
+                        <p className="mt-2 text-xs text-faint">{r.label}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Sleek Visual Percentile Bar Highlighting Top 0.12% Nationally */}
+              <div className="relative z-10 mt-5 rounded-xl border border-white/[0.08] bg-[#06060A]/90 px-4 py-3.5 sm:px-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.18em]">
+                  <span className="text-muted-foreground">Final-Round National Percentile</span>
+                  <span className="font-semibold tabular-nums text-primary">
+                    99.88th Percentile · Top 0.12% Nationally
+                  </span>
+                </div>
+                <div
+                  role="progressbar"
+                  aria-label="LogiQuids 2024 national percentile standing — Top 0.12% Nationally"
+                  aria-valuenow={99.88}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  className="relative mt-3 h-2 w-full overflow-hidden rounded-full border border-white/[0.08] bg-[#101017]"
+                >
+                  <div
+                    className="progress-shimmer h-full w-full origin-left rounded-full bg-gradient-to-r from-[#8E6F3A] via-[#E2C07D] to-[#FFF2CE] shadow-[0_0_16px_rgba(226,192,125,0.6)] transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                    style={{ transform: "scaleX(0.9988)" }}
+                  />
+                </div>
+                <div className="mt-2 flex items-center justify-between font-mono text-[10px] tabular-nums tracking-[0.14em] text-faint">
+                  <span>75,467 Finalists</span>
+                  <span className="text-primary">Rank #89</span>
+                </div>
+              </div>
+            </article>
+          )}
+
+          {/* Filtered Olympiad Medal Cards (NSO, IEO, ICSO, ISOCSEA) */}
+          <ul
+            aria-label="Olympiad awards by grade"
+            className={`grid grid-cols-1 gap-5 ${
+              visibleAwards.length === 1 ? "md:grid-cols-1 max-w-xl" : "md:grid-cols-2 lg:grid-cols-3"
+            }`}
+          >
+            {visibleAwards.map((a, i) => {
+              const c = toneVar(a.tone);
+              return (
+                <li
+                  key={`${a.grade}-${a.name}-${a.medal}`}
+                  style={{ ...toneStyle(a.tone), animationDelay: `${50 + i * 55}ms` }}
+                  className="grade-pop glass-card bento-spotlight luxury-frame tilt-specular tactile-surface ripple group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B0B10]/82 p-6 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-1 hover:border-[#E2C07D]/55 hover:bg-[#111017]/90"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-primary">
+                        Grade {a.grade} · {a.headline}
+                      </span>
+                      <span
+                        className="grade-medal grid size-10 shrink-0 place-items-center rounded-xl border bg-[#0A0A0F] font-serif text-base font-semibold tracking-wider transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3"
+                        style={{ borderColor: c, color: c }}
+                        aria-hidden="true"
+                      >
+                        {a.medal.includes("Silver") ? "II" : a.medal.includes("Bronze") ? "III" : "★"}
+                      </span>
+                    </div>
+
+                    <h3 className="mt-4 font-serif text-2xl font-semibold text-foreground transition-colors group-hover:text-[#FFF8E8]">
+                      {a.name}
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-faint">{a.full}</p>
+                  </div>
+
+                  <p
+                    className="mt-5 border-t border-white/[0.08] pt-3.5 font-mono text-xs uppercase tracking-[0.18em]"
+                    style={{ color: c }}
+                  >
+                    {a.medal}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </Reveal>
     </Section>
   );
 });
 
-/* ---------- Section 08: Future Projects ---------- */
+const LazyPrologueReaderModal = lazy(loadPrologueReaderChunk);
+
+/* ---------- Section 08: Future Projects (Active Builds & Milestones · In Progress) ---------- */
 export const Projects = memo(function Projects() {
-  const [pulseCount, setPulseCount] = useState(0);
+  const [prologueOpen, setPrologueOpen] = useState(false);
+  const prologueTriggerRef = useRef<HTMLButtonElement>(null);
+
+  const handleOpenPrologue = useCallback(() => {
+    soundEngine.playDrawerChime();
+    setPrologueOpen(true);
+  }, []);
+
+  const handleClosePrologue = useCallback(() => {
+    soundEngine.playDrawerClose();
+    setPrologueOpen(false);
+  }, []);
 
   return (
     <Section id="projects" className="below-fold-section">
@@ -321,41 +418,154 @@ export const Projects = memo(function Projects() {
         index="08"
         eyebrow="Future Projects"
         title="What's next is still being built."
-        intro="New projects will appear here as they ship."
+        intro="Active Builds & Milestones · In Progress"
       />
-      <Reveal variant="pop">
-        <div
-          onClick={() => setPulseCount((c) => c + 1)}
-          data-tilt-max="3.5"
-          data-cursor="EXPLORE"
-          className="glass-card bento-spotlight luxury-frame luxury-corners tilt-specular ripple group relative grid cursor-pointer place-items-center overflow-hidden rounded-2xl border-dashed px-6 py-24 text-center transition-transform duration-200 active:scale-[0.99]"
-        >
-          <span key={pulseCount} className="flash-sweep" aria-hidden="true" />
-          <div
-            className="absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-            style={{ background: "radial-gradient(620px circle at 50% 48%, rgba(226, 192, 125, 0.16), transparent 68%)" }}
-            aria-hidden="true"
+      <div
+        role="region"
+        aria-label="Active builds and milestones in progress"
+        className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:gap-7"
+      >
+        {futureProjects.map((project, idx) => (
+          <Reveal key={project.id} variant={idx === 0 ? "slide-left" : "slide-right"} delay={idx * 95}>
+            <article
+              data-tilt-max="3.5"
+              data-cursor="VIEW"
+              style={toneStyle(project.tone)}
+              className="glass-card bento-spotlight luxury-frame luxury-corners tilt-specular ripple group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-br from-[#14120D]/92 via-[#0B0B10]/94 to-[#07070B]/96 p-6 transition-[transform,border-color] duration-300 hover:-translate-y-1.5 hover:border-[#E2C07D]/65 active:scale-[0.99] sm:p-8"
+            >
+              <span className="flash-sweep" aria-hidden="true" />
+              <div
+                className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+                style={{
+                  background: "radial-gradient(520px circle at 20% 0%, rgba(226, 192, 125, 0.14), transparent 68%)",
+                }}
+                aria-hidden="true"
+              />
+
+              <div className="relative z-10">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="edition-badge inline-flex items-center rounded-md border border-[#E2C07D]/45 bg-[#E2C07D]/[0.08] px-3 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-primary transition-colors duration-200 group-hover:border-primary/80 group-hover:bg-primary/[0.14]">
+                    {project.status}
+                  </span>
+                  <Scramble
+                    text={`0${idx + 1} / 0${futureProjects.length}`}
+                    className="shrink-0 font-mono text-[11px] tabular-nums tracking-[0.2em] text-faint"
+                  />
+                </div>
+
+                <h3
+                  className="stagger-child mt-6 font-serif text-2xl font-semibold tracking-[-0.015em] text-foreground transition-colors duration-200 group-hover:text-[#FFF8E8] sm:text-[1.85rem] [text-wrap:balance]"
+                  style={{ "--i": 0 } as CSSProperties}
+                >
+                  {project.title}
+                </h3>
+
+                {project.description && (
+                  <p
+                    className="stagger-child mt-4 text-sm font-light leading-relaxed text-muted-foreground sm:text-base"
+                    style={{ "--i": 1 } as CSSProperties}
+                  >
+                    {project.description}
+                  </p>
+                )}
+
+                {project.usesAcmTelemetry && <AcmRatingReadout />}
+
+                {!project.usesAcmTelemetry && project.metrics && project.metrics.length > 0 && (
+                  <div
+                    className="stagger-child mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-white/[0.08] bg-[#07070B]/80 px-4 py-3 font-mono text-xs sm:text-[13px]"
+                    style={{ "--i": 1 } as CSSProperties}
+                  >
+                    {project.metrics.map((metric, mIdx) => (
+                      <span key={metric.label} className="inline-flex items-center gap-4">
+                        {mIdx > 0 && (
+                          <span className="text-white/25" aria-hidden="true">
+                            |
+                          </span>
+                        )}
+                        <span className="text-muted-foreground">
+                          {metric.label}:{" "}
+                          <span className="font-semibold tabular-nums text-primary">{metric.value}</span>
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {project.milestone && (
+                  <p
+                    className="stagger-child mt-4 text-sm font-light leading-relaxed text-muted-foreground sm:text-base"
+                    style={{ "--i": 2 } as CSSProperties}
+                  >
+                    {project.milestone}
+                  </p>
+                )}
+                {project.prologueCta && (
+                  <div className="mt-5 space-y-2.5" aria-label="Classified author margin notes">
+                    {manuscriptAuthorNotes
+                      .filter((n) => n.placement === "card-and-modal")
+                      .map((note) => (
+                        <RedactedNote key={note.id} note={note} compact />
+                      ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="relative z-10 mt-6 pt-4">
+                {project.prologueCta && (
+                  <div className="mb-5 flex flex-wrap items-center gap-3">
+                    <button
+                      ref={prologueTriggerRef}
+                      type="button"
+                      onClick={handleOpenPrologue}
+                      data-cursor="READ"
+                      data-sound-own="true"
+                      aria-haspopup="dialog"
+                      aria-expanded={prologueOpen}
+                      className="btn-gold-primary ripple magnetic group/read relative inline-flex min-h-11 cursor-pointer items-center gap-2.5 overflow-hidden whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5E0B3] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0B10]"
+                    >
+                      <span className="btn-shine" aria-hidden="true" />
+                      <BookOpen
+                        className="size-4 shrink-0 transition-transform duration-200 group-hover/read:-rotate-6"
+                        aria-hidden="true"
+                      />
+                      <span>{project.prologueCta}</span>
+                    </button>
+                  </div>
+                )}
+                {project.usesAcmTelemetry && (
+                  <div className="mb-5 flex flex-wrap items-center">
+                    <a
+                      href={chessTelemetry.fideOnlineArena.profileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-cursor="OPEN"
+                      className="btn-gold-glass ripple magnetic group/foa inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
+                    >
+                      <span>View World Chess Profile</span>
+                      <ArrowUpRight
+                        className="size-4 shrink-0 text-primary transition-transform duration-200 group-hover/foa:translate-x-0.5 group-hover/foa:-translate-y-0.5"
+                        aria-hidden="true"
+                      />
+                    </a>
+                  </div>
+                )}
+                <div className="gold-hairline h-px w-full opacity-60 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true" />
+              </div>
+            </article>
+          </Reveal>
+        ))}
+      </div>
+
+      {prologueOpen && (
+        <Suspense fallback={null}>
+          <LazyPrologueReaderModal
+            open={prologueOpen}
+            onClose={handleClosePrologue}
+            returnFocusTo={prologueTriggerRef.current}
           />
-          <span
-            className="beacon-float relative z-10 grid size-16 place-items-center rounded-2xl border border-[#E2C07D]/40 bg-[#07070B]/95 transition-[transform,border-color] duration-300 group-hover:rotate-90 group-hover:scale-110 group-hover:border-primary/85"
-            aria-hidden="true"
-          >
-            <Plus className="size-6 text-primary" aria-hidden="true" />
-          </span>
-          <p
-            className="stagger-child relative mt-6 font-serif text-2xl font-semibold text-foreground sm:text-3xl"
-            style={{ "--i": 1 } as CSSProperties}
-          >
-            Coming soon
-          </p>
-          <p
-            className="stagger-child relative mt-2 font-mono text-xs uppercase tracking-[0.22em] text-faint"
-            style={{ "--i": 2 } as CSSProperties}
-          >
-            <Typewriter text="Empty slot · reserved" triggerKey={pulseCount} speed={26} delay={100} caret={true} />
-          </p>
-        </div>
-      </Reveal>
+        </Suspense>
+      )}
     </Section>
   );
 });
@@ -398,14 +608,15 @@ export const Beyond = memo(function Beyond() {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       const target = event.target instanceof HTMLElement ? event.target : null;
       if (
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.isContentEditable ||
-          target.closest('[role="tablist"]') ||
-          target.closest(".drum-stage") ||
-          target.closest(".monolith-cube-stage") ||
-          target.closest(".monogram-surface"))
+        document.querySelector('[role="dialog"][aria-modal="true"]') ||
+        (target &&
+          (target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.isContentEditable ||
+            target.closest('[role="tablist"]') ||
+            target.closest(".drum-stage") ||
+            target.closest(".monolith-cube-stage") ||
+            target.closest(".monogram-surface")))
       ) {
         return;
       }

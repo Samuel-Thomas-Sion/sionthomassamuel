@@ -1,7 +1,8 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChessBoard } from "@/components/portfolio/ChessBoard";
 import { Chess } from "@/components/portfolio/Sections";
+import { resetLiveRatingsCache } from "@/data/chessTelemetry";
 import {
   applyMove,
   fenToBoard,
@@ -13,6 +14,8 @@ import {
 
 afterEach(() => {
   cleanup();
+  resetLiveRatingsCache();
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
@@ -136,13 +139,72 @@ describe("Interactive ChessBoard component", () => {
     expect(screen.getByText(/Stockfish played .* — Your move as Black/i)).toBeInTheDocument();
   });
 
-  it("renders cleanly inside Section 05 alongside stats and tournament results", () => {
+  it("renders Section 05 with live Chess.com & Lichess Rapid API ratings, manual FOA card, combined 11,700+ games note, and transparency disclaimer", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes("api.chess.com/pub/player/codex-ss/stats")) {
+        return new Response(JSON.stringify({ chess_rapid: { last: { rating: 1328 } } }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (url.includes("lichess.org/api/user/Sion_Thomas")) {
+        return new Response(JSON.stringify({ perfs: { rapid: { rating: 1492 } } }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response("Not Found", { status: 404 });
+    });
+
     render(<Chess />);
     expect(screen.getByRole("group", { name: /Interactive 8 by 8 chessboard/i })).toBeInTheDocument();
     expect(screen.getByText("Online games played")).toBeInTheDocument();
+    expect(screen.getByText("Chess.com & Lichess combined")).toBeInTheDocument();
     expect(screen.getByText("Tournament podiums")).toBeInTheDocument();
     expect(screen.getByText("Lichess Arena points")).toBeInTheDocument();
     expect(screen.getByText("School team")).toBeInTheDocument();
     expect(screen.getByText("Tournament results")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Online podium finishes are from Chess\.com tournaments, not official over-the-board titles/i),
+    ).toBeInTheDocument();
+
+    const ratingsList = screen.getByRole("list", { name: "Multi-platform chess ratings" });
+
+    await waitFor(() => {
+      expect(ratingsList).toHaveTextContent("1328");
+      expect(ratingsList).toHaveTextContent("1492");
+    });
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "https://api.chess.com/pub/player/codex-ss/stats",
+      expect.anything(),
+    );
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "https://lichess.org/api/user/Sion_Thomas",
+      expect.anything(),
+    );
+
+    const foaLink = within(ratingsList).getByRole("link", { name: /FIDE Online Arena/i });
+    expect(foaLink).toHaveAttribute("href", "https://worldchess.com/@sionthomassamuel");
+    expect(foaLink).toHaveTextContent("1305");
+    expect(foaLink).toHaveTextContent("1184");
+    expect(foaLink).toHaveTextContent("ACM Tier");
+    expect(foaLink).toHaveTextContent("Manually updated");
+    expect(foaLink).not.toHaveTextContent(/ACM Streak/i);
+
+    const chessComLink = within(ratingsList).getByRole("link", { name: /Chess\.com \(codex-ss\)/i });
+    expect(chessComLink).toHaveAttribute("href", "https://www.chess.com/member/Codex-ss");
+    expect(chessComLink).toHaveTextContent("1328");
+    expect(chessComLink).toHaveTextContent("Live via Chess.com API");
+    expect(chessComLink).not.toHaveTextContent(/Blitz/i);
+    expect(chessComLink).not.toHaveTextContent(/11,700/);
+
+    const lichessLink = within(ratingsList).getByRole("link", { name: /Lichess \(Sion_Thomas\)/i });
+    expect(lichessLink).toHaveAttribute("href", "https://lichess.org/@/Sion_Thomas");
+    expect(lichessLink).toHaveTextContent("1492");
+    expect(lichessLink).toHaveTextContent("Live via Lichess API");
+    expect(lichessLink).toHaveTextContent("2,450+ Arena Pts");
+    expect(lichessLink).not.toHaveTextContent(/Blitz/i);
   });
 });

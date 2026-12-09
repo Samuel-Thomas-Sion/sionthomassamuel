@@ -90,7 +90,7 @@ export function CinematicPass({
   const baseBloom = profile.tier === 'high' ? 0.22 : 0.16;
 
   const { composer, renderTarget, bloomPass, gradePass } = useMemo(() => {
-    const pixelRatio = profile.isSoftware ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    const pixelRatio = profile.isSoftware ? 1 : Math.max(1, window.devicePixelRatio || 1);
     const rt = new THREE.WebGLRenderTarget(
       Math.max(1, Math.round(size.width * pixelRatio)),
       Math.max(1, Math.round(size.height * pixelRatio)),
@@ -121,7 +121,7 @@ export function CinematicPass({
   }, [gl]);
 
   useEffect(() => {
-    const targetDpr = profile.isSoftware ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    const targetDpr = profile.isSoftware ? 1 : Math.max(1, window.devicePixelRatio || 1);
     composer.setPixelRatio(targetDpr);
     composer.setSize(size.width, size.height);
     bloomPass.resolution.set(Math.max(1, Math.round(size.width / 2)), Math.max(1, Math.round(size.height / 2)));

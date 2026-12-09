@@ -7,7 +7,7 @@ export function Quality({ animated, root }: { animated: boolean; root: React.Ref
   const setDpr = useThree((state) => state.setDpr);
   const profile = getGpuProfile();
   const maxDpr = profile.maxDpr;
-  const fallbackDpr = maxDpr > 1.5 ? 1.5 : maxDpr;
+  const fallbackDpr = maxDpr;
   const samples = useRef({ frames: 0, elapsed: 0, slow: 0, tier: maxDpr });
 
   useFrame((state, dt) => {

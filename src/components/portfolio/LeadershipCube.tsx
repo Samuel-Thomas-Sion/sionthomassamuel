@@ -6,12 +6,14 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { ArrowRight } from "lucide-react";
 import { leadership } from "@/data/portfolio";
+import { registerRafTask, type RafTaskHandle } from "@/lib/rafTicker";
 import { inertialScrollTo } from "@/lib/scrollPhysics";
-import { sound } from "@/lib/sound";
+import { soundEngine } from "@/lib/sound";
 import { SectionHeading, Typewriter, toneStyle, toneVar } from "./shared";
 
 /**
@@ -37,10 +39,12 @@ export const LeadershipCube = memo(function LeadershipCube() {
   const floatIdxRef = useRef(0);
   const dragStartX = useRef<number | null>(null);
   const dragDegRef = useRef(0);
+  const dragMovedRef = useRef(false);
   const hoverTiltRef = useRef({ rx: -4.5, ry: 0 });
   const draggingRef = useRef(false);
   const programmaticScrollUntil = useRef(0);
-  const rafRef = useRef(0);
+  const stageRectRef = useRef<DOMRect | null>(null);
+  const pointerRafTaskRef = useRef<RafTaskHandle | null>(null);
 
   activeIdxRef.current = activeIndex;
 
@@ -97,6 +101,7 @@ export const LeadershipCube = memo(function LeadershipCube() {
         activeIdxRef.current = clamped;
         setActiveIndex(clamped);
         setFlashTick((t) => t + 1);
+        soundEngine.playMechanicalSwitch();
       }
       syncCubeTransforms(clamped);
       if (syncScroll) scrollRunwayToIndex(clamped);
@@ -121,46 +126,36 @@ export const LeadershipCube = memo(function LeadershipCube() {
     }
   }, [activeIndex, syncCubeTransforms]);
 
-  // Active-Theory-style continuous scroll-pinned 3D cube rotation (zero React re-renders per scroll frame, paused when off-screen)
+  // Active-Theory-style continuous scroll-pinned 3D cube rotation on the unified rAF ticker
+  // (zero React re-renders per scroll frame, zero per-scroll getBoundingClientRect(), paused off-screen)
   useEffect(() => {
     if (total <= 1) return;
-    let scrollRaf = 0;
+    const runway = runwayRef.current;
+    if (!runway) return;
+
     let inRange = true;
     let cachedVh = window.innerHeight || 0;
-    let cachedRunwayH = runwayRef.current?.offsetHeight ?? 0;
+    let cachedRunwayH = runway.offsetHeight;
+    let cachedRunwayTop = runway.getBoundingClientRect().top + window.scrollY;
 
     const measure = () => {
       cachedVh = window.innerHeight || 0;
-      cachedRunwayH = runwayRef.current?.offsetHeight ?? 0;
+      cachedRunwayH = runway.offsetHeight;
+      cachedRunwayTop = runway.getBoundingClientRect().top + window.scrollY;
+      stageRectRef.current = null;
     };
     measure();
 
-    const io =
-      typeof IntersectionObserver !== "undefined" && runwayRef.current
-        ? new IntersectionObserver(
-            ([entry]) => {
-              inRange = Boolean(entry?.isIntersecting);
-              if (inRange && !scrollRaf) {
-                scrollRaf = requestAnimationFrame(updateFromScroll);
-              }
-            },
-            { rootMargin: "320px 0px" },
-          )
-        : null;
-    if (io && runwayRef.current) io.observe(runwayRef.current);
-
     const updateFromScroll = () => {
-      scrollRaf = 0;
       if (draggingRef.current || !inRange) return;
-      const runway = runwayRef.current;
-      if (!runway) return;
       const scrollable = cachedRunwayH - cachedVh;
       if (scrollable <= 20) return;
 
-      const rect = runway.getBoundingClientRect();
-      if (rect.bottom < -cachedVh * 0.5 || rect.top > cachedVh * 1.5) return;
+      const top = cachedRunwayTop - window.scrollY;
+      const bottom = top + cachedRunwayH;
+      if (bottom < -cachedVh * 0.5 || top > cachedVh * 1.5) return;
 
-      const rawProgress = Math.max(0, Math.min(1, -rect.top / scrollable));
+      const rawProgress = Math.max(0, Math.min(1, -top / scrollable));
       const floatIdx = rawProgress * maxIdx;
       const nearest = Math.round(floatIdx);
 
@@ -168,24 +163,58 @@ export const LeadershipCube = memo(function LeadershipCube() {
       syncCubeTransforms(floatIdx);
 
       if (nearest !== activeIdxRef.current && performance.now() > programmaticScrollUntil.current) {
-        const dir: 1 | -1 = nearest > activeIdxRef.current ? 1 : -1;
         activeIdxRef.current = nearest;
         setActiveIndex(nearest);
         setFlashTick((t) => t + 1);
-        sound.scrollDetent(dir);
       }
     };
 
+    const scrollTask = registerRafTask(
+      () => {
+        updateFromScroll();
+        scrollTask.sleep();
+      },
+      { priority: 12, startActive: false },
+    );
+
+    const io =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            ([entry]) => {
+              inRange = Boolean(entry?.isIntersecting);
+              if (inRange) {
+                measure();
+                scrollTask.wake();
+              } else {
+                scrollTask.sleep();
+              }
+            },
+            { rootMargin: "320px 0px" },
+          )
+        : null;
+    io?.observe(runway);
+
+    const ro =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => {
+            measure();
+            if (inRange) scrollTask.wake();
+          })
+        : null;
+    if (ro) {
+      ro.observe(runway);
+      if (document.body) ro.observe(document.body);
+    }
+
     const onScroll = () => {
+      stageRectRef.current = null;
       if (!inRange) return;
-      if (!scrollRaf) {
-        scrollRaf = requestAnimationFrame(updateFromScroll);
-      }
+      scrollTask.wake();
     };
 
     const onResize = () => {
       measure();
-      onScroll();
+      if (inRange) scrollTask.wake();
     };
 
     updateFromScroll();
@@ -193,7 +222,8 @@ export const LeadershipCube = memo(function LeadershipCube() {
     window.addEventListener("resize", onResize, { passive: true });
     return () => {
       io?.disconnect();
-      cancelAnimationFrame(scrollRaf);
+      ro?.disconnect();
+      scrollTask.dispose();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
     };
@@ -248,7 +278,20 @@ export const LeadershipCube = memo(function LeadershipCube() {
     return () => window.removeEventListener("keydown", onWindowKeyDown);
   }, [goToFace, maxIdx, total]);
 
-  useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
+  useEffect(() => {
+    const task = registerRafTask(
+      () => {
+        syncCubeTransforms(floatIdxRef.current);
+        task.sleep();
+      },
+      { priority: 13, startActive: false },
+    );
+    pointerRafTaskRef.current = task;
+    return () => {
+      task.dispose();
+      pointerRafTaskRef.current = null;
+    };
+  }, [syncCubeTransforms]);
 
   const handleCubeKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -271,35 +314,63 @@ export const LeadershipCube = memo(function LeadershipCube() {
     [goToFace, maxIdx, spinBy],
   );
 
+  const handleDossierKeyDown = useCallback(
+    (event: ReactKeyboardEvent<HTMLButtonElement>, idx: number) => {
+      if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+        event.preventDefault();
+        event.stopPropagation();
+        goToFace((idx + 1) % total, true);
+      } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
+        event.preventDefault();
+        event.stopPropagation();
+        goToFace((idx - 1 + total) % total, true);
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        event.stopPropagation();
+        goToFace(0, true);
+      } else if (event.key === "End") {
+        event.preventDefault();
+        event.stopPropagation();
+        goToFace(maxIdx, true);
+      }
+    },
+    [goToFace, maxIdx, total],
+  );
+
   const handlePointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     if ((event.target as HTMLElement).closest("button")) return;
     dragStartX.current = event.clientX;
     dragDegRef.current = 0;
+    dragMovedRef.current = false;
     draggingRef.current = true;
     setDragging(true);
     event.currentTarget.setPointerCapture(event.pointerId);
+  }, []);
+
+  const handlePointerEnter = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    stageRectRef.current = event.currentTarget.getBoundingClientRect();
   }, []);
 
   const handlePointerMove = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
       if (dragStartX.current !== null) {
         const dx = event.clientX - dragStartX.current;
+        if (Math.abs(dx) >= 6) dragMovedRef.current = true;
         dragDegRef.current = Math.max(-68, Math.min(68, dx * 0.28));
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = requestAnimationFrame(() => syncCubeTransforms(floatIdxRef.current));
+        pointerRafTaskRef.current?.wake();
         return;
       }
-      const rect = event.currentTarget.getBoundingClientRect();
+      const rect = stageRectRef.current ?? event.currentTarget.getBoundingClientRect();
+      stageRectRef.current = rect;
       if (rect.width > 0 && rect.height > 0) {
         const nx = (event.clientX - rect.left) / rect.width - 0.5;
         const ny = (event.clientY - rect.top) / rect.height - 0.5;
         hoverTiltRef.current.rx = -4.5 - ny * 6.5;
         hoverTiltRef.current.ry = nx * 8;
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = requestAnimationFrame(() => syncCubeTransforms(floatIdxRef.current));
+        pointerRafTaskRef.current?.wake();
       }
     },
-    [syncCubeTransforms],
+    [],
   );
 
   const finishCubeDrag = useCallback(() => {
@@ -308,20 +379,32 @@ export const LeadershipCube = memo(function LeadershipCube() {
     dragStartX.current = null;
     dragDegRef.current = 0;
     draggingRef.current = false;
-    cancelAnimationFrame(rafRef.current);
+    pointerRafTaskRef.current?.sleep();
     setDragging(false);
     if (settled < -16) spinBy(1, false);
     else if (settled > 16) spinBy(-1, false);
     else syncCubeTransforms(floatIdxRef.current);
   }, [spinBy, syncCubeTransforms]);
 
+  const handleCubeClick = useCallback(
+    (event: ReactMouseEvent<HTMLDivElement>) => {
+      if ((event.target as HTMLElement).closest("button")) return;
+      if (dragMovedRef.current) {
+        dragMovedRef.current = false;
+        return;
+      }
+      spinBy(1, true);
+    },
+    [spinBy],
+  );
+
   const handlePointerLeave = useCallback(() => {
+    stageRectRef.current = null;
     if (draggingRef.current) return;
     hoverTiltRef.current.rx = -4.5;
     hoverTiltRef.current.ry = 0;
-    cancelAnimationFrame(rafRef.current);
-    rafRef.current = requestAnimationFrame(() => syncCubeTransforms(floatIdxRef.current));
-  }, [syncCubeTransforms]);
+    pointerRafTaskRef.current?.wake();
+  }, []);
 
   if (total === 0) return null;
 
@@ -336,194 +419,246 @@ export const LeadershipCube = memo(function LeadershipCube() {
               eyebrow="Leadership"
               tone="gold"
               title="Bringing people together, at scale."
-              intro="Scroll through every face of the cube — communities, leagues, and debate."
+              intro="Rotate the 3D cube or select any card in the leadership dossier — both stay locked in sync."
             />
           </div>
 
-          {/* Sleek Compact Milestone Progress Strip (Fits 100svh Sticky Stage Cleanly) */}
-          <div
-            role="tablist"
-            aria-label="Select leadership milestone"
-            className="mx-auto mb-5 grid w-full max-w-[min(100%,860px)] grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3"
-          >
-            {leadership.map((item, idx) => {
-              const selected = activeIndex === idx;
-              return (
-                <button
-                  key={item.name}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  aria-label={`${item.no} ${item.name} — ${item.metric} ${item.metricLabel}`}
-                  data-cursor="VIEW"
-                  onClick={() => goToFace(idx, true)}
-                  style={{ "--i": idx, "--stagger-base": "100ms", "--stagger-step": "65ms" } as CSSProperties}
-                  className={`stagger-child tactile-surface ripple group relative flex items-center justify-between gap-2 overflow-hidden rounded-xl border px-3.5 py-2.5 text-left transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 active:scale-95 ${
-                    selected
-                      ? "border-primary/65 bg-gradient-to-b from-[#E5C17B]/18 via-[#16151c]/94 to-[#0d0d12]/96 shadow-[0_12px_26px_-14px_rgba(212,175,55,0.55)]"
-                      : "border-white/[0.08] bg-[#0e0e13]/75 hover:border-primary/40 hover:bg-[#14141b]/88"
-                  }`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-primary to-transparent transition-opacity duration-200 ${
-                      selected ? "opacity-100" : "opacity-0 group-hover:opacity-75"
-                    }`}
-                  />
-                  <div className="min-w-0">
-                    <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-primary">{item.no}</p>
-                    <p className="mt-0.5 truncate font-sans text-xs font-medium text-foreground/95 transition-colors group-hover:text-primary">
-                      {item.name}
-                    </p>
-                  </div>
-                  <span className="shrink-0 font-serif text-lg font-semibold tabular-nums text-primary transition-transform duration-200 group-hover:scale-110 sm:text-xl">
-                    {item.metric}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* True 4-Faced Solid 3D Obsidian Architectural Cube on a Luminous 3D Turntable */}
-            <div
-              role="region"
-              aria-label="Leadership 3D rotating cube"
-              tabIndex={0}
-              data-cursor="EXPLORE"
-              onKeyDown={handleCubeKeyDown}
-              onPointerDown={handlePointerDown}
-              onPointerMove={handlePointerMove}
-              onPointerUp={finishCubeDrag}
-              onPointerCancel={finishCubeDrag}
-              onPointerLeave={handlePointerLeave}
-              className={`monolith-cube-stage relative mx-auto flex flex-col items-center justify-center focus-visible:outline-none ${
-                dragging ? "cursor-grabbing" : "cursor-grab"
-              }`}
-            >
-            <div
-              ref={cubeRef}
-              className={`monolith-cube is-scroll-driven relative ${dragging ? "is-dragging" : ""}`}
-              style={
-                {
-                  "--cube-yaw": `${-activeIndex * 90}deg`,
-                  "--cube-pitch": "-4.5deg",
-                } as CSSProperties
-              }
-            >
-              {/* Architectural Brushed-Gold Etched Top Roof & Bottom Cap */}
-              <div className="monolith-cap monolith-cap-top pointer-events-none" aria-hidden="true" />
-              <div className="monolith-cap monolith-cap-bottom pointer-events-none" aria-hidden="true" />
-
-              {leadership.map((l, idx) => {
-                const isFront = idx === activeIndex;
-                return (
-                  <div
-                    key={l.name}
-                    style={{ "--face-yaw": `${idx * 90}deg` } as CSSProperties}
-                    className={`monolith-face absolute inset-0 ${isFront ? "is-front" : ""}`}
-                  >
-                    <article
-                      style={toneStyle(l.tone)}
-                      className={`monolith-wall luxury-frame relative grid h-full content-center gap-5 overflow-hidden rounded-2xl p-6 sm:p-8 md:grid-cols-[1.4fr_1fr] md:gap-8 md:p-9 ${
-                        isFront ? "card-spotlight-active luxury-pulse-border" : ""
-                      }`}
-                    >
-                      {isFront && <span key={flashTick} className="flash-sweep" aria-hidden="true" />}
-                      <div className="flex flex-col justify-center">
-                        <p className="mb-2.5 font-mono text-[11px] tracking-[0.18em] text-faint">
-                          Face {l.no} ·{" "}
-                          <span style={{ color: toneVar(l.tone) }}>
-                            <Typewriter
-                              text={l.role}
-                              active={isFront}
-                              triggerKey={`${idx}-${flashTick}`}
-                              speed={24}
-                              delay={90}
-                              caret={true}
-                            />
-                          </span>
-                        </p>
-                        <h3
-                          key={isFront ? `cube-h-${flashTick}` : "cube-h-idle"}
-                          style={{ "--i": 0 } as CSSProperties}
-                          className={`font-serif text-3xl font-semibold text-foreground md:text-4xl ${
-                            isFront ? "kinetic-pop" : ""
-                          }`}
-                        >
-                          {l.name}
-                        </h3>
-                        <p
-                          key={isFront ? `cube-b-${flashTick}` : "cube-b-idle"}
-                          style={{ "--i": 1 } as CSSProperties}
-                          className={`mt-3 max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base ${
-                            isFront ? "kinetic-pop" : ""
-                          }`}
-                        >
-                          {l.body}
-                        </p>
-                      </div>
-                      <div
-                        key={isFront ? `cube-m-${flashTick}` : "cube-m-idle"}
-                        style={{ "--i": 2 } as CSSProperties}
-                        className={`flex flex-col justify-center border-t border-white/[0.08] pt-4 md:border-l md:border-t-0 md:pl-8 md:pt-0 md:text-right ${
-                          isFront ? "kinetic-pop" : ""
-                        }`}
-                      >
-                        <p className="font-serif text-[clamp(2.5rem,4.6vw,4.1rem)] font-semibold leading-none tabular-nums text-primary">
-                          {l.metric}
-                        </p>
-                        <p className="mt-2 text-sm text-faint">{l.metricLabel}</p>
-                      </div>
-                    </article>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Synchronized Tilted 3D Compass Turntable Ring Underneath the Cube */}
-            <div className="turntable-floor pointer-events-none" aria-hidden="true">
+          <div className="leadership-split grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
+            {/* Left Column (7 cols): Interactive 4-Faced Solid 3D Obsidian Architectural Cube */}
+            <div className="flex flex-col items-center lg:col-span-7">
               <div
-                ref={turntableRef}
-                className="turntable-ring is-scroll-driven"
-                style={{ "--turntable-rot": `${activeIndex * 90}deg` } as CSSProperties}
+                role="region"
+                aria-label="Leadership 3D rotating cube"
+                tabIndex={0}
+                data-cursor="EXPLORE"
+                data-sound-own="true"
+                onClick={handleCubeClick}
+                onKeyDown={handleCubeKeyDown}
+                onPointerEnter={handlePointerEnter}
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={finishCubeDrag}
+                onPointerCancel={finishCubeDrag}
+                onPointerLeave={handlePointerLeave}
+                className={`monolith-cube-stage relative mx-auto flex flex-col items-center justify-center focus-visible:outline-none ${
+                  dragging ? "cursor-grabbing" : "cursor-grab"
+                }`}
               >
-                <span className="turntable-mark turntable-mark-0">I</span>
-                <span className="turntable-mark turntable-mark-90">II</span>
-                <span className="turntable-mark turntable-mark-180">III</span>
-                <span className="turntable-mark turntable-mark-270">IV</span>
+                <div
+                  ref={cubeRef}
+                  className={`monolith-cube is-scroll-driven relative ${dragging ? "is-dragging" : ""}`}
+                  style={
+                    {
+                      "--cube-yaw": `${-activeIndex * 90}deg`,
+                      "--cube-pitch": "-4.5deg",
+                    } as CSSProperties
+                  }
+                >
+                  {/* Architectural Brushed-Gold Etched Top Roof & Bottom Cap */}
+                  <div className="monolith-cap monolith-cap-top pointer-events-none" aria-hidden="true" />
+                  <div className="monolith-cap monolith-cap-bottom pointer-events-none" aria-hidden="true" />
+
+                  {leadership.map((l, idx) => {
+                    const isFront = idx === activeIndex;
+                    return (
+                      <div
+                        key={l.name}
+                        style={{ "--face-yaw": `${idx * 90}deg` } as CSSProperties}
+                        className={`monolith-face absolute inset-0 ${isFront ? "is-front" : ""}`}
+                      >
+                        <article
+                          style={toneStyle(l.tone)}
+                          className={`monolith-wall luxury-frame relative grid h-full content-center gap-4 overflow-hidden rounded-2xl p-6 sm:p-7 xl:grid-cols-[1.35fr_1fr] xl:gap-6 ${
+                            isFront ? "card-spotlight-active luxury-pulse-border" : ""
+                          }`}
+                        >
+                          {isFront && <span key={flashTick} className="flash-sweep" aria-hidden="true" />}
+                          <div className="flex flex-col justify-center">
+                            <p className="mb-2 font-mono text-[10px] tracking-[0.18em] text-faint">
+                              Face {l.no} ·{" "}
+                              <span style={{ color: toneVar(l.tone) }}>
+                                <Typewriter
+                                  text={l.role}
+                                  active={isFront}
+                                  triggerKey={`${idx}-${flashTick}`}
+                                  speed={24}
+                                  delay={90}
+                                  caret={true}
+                                />
+                              </span>
+                            </p>
+                            <h3
+                              key={isFront ? `cube-h-${flashTick}` : "cube-h-idle"}
+                              style={{ "--i": 0 } as CSSProperties}
+                              className={`font-serif text-2xl font-semibold text-foreground sm:text-3xl ${
+                                isFront ? "kinetic-pop" : ""
+                              }`}
+                            >
+                              {l.name}
+                            </h3>
+                            <p
+                              key={isFront ? `cube-b-${flashTick}` : "cube-b-idle"}
+                              style={{ "--i": 1 } as CSSProperties}
+                              className={`mt-2.5 max-w-md text-xs leading-relaxed text-muted-foreground sm:text-sm ${
+                                isFront ? "kinetic-pop" : ""
+                              }`}
+                            >
+                              {l.body}
+                            </p>
+                          </div>
+                          <div
+                            key={isFront ? `cube-m-${flashTick}` : "cube-m-idle"}
+                            style={{ "--i": 2 } as CSSProperties}
+                            className={`flex flex-col justify-center border-t border-white/[0.08] pt-3.5 xl:border-l xl:border-t-0 xl:pl-6 xl:pt-0 xl:text-right ${
+                              isFront ? "kinetic-pop" : ""
+                            }`}
+                          >
+                            <p className="font-serif text-[clamp(2.1rem,3.6vw,3.4rem)] font-semibold leading-none tabular-nums text-primary">
+                              {l.metric}
+                            </p>
+                            <p className="mt-1.5 text-xs text-faint sm:text-sm">{l.metricLabel}</p>
+                          </div>
+                        </article>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Synchronized Tilted 3D Compass Turntable Ring Underneath the Cube */}
+                <div className="turntable-floor pointer-events-none" aria-hidden="true">
+                  <div
+                    ref={turntableRef}
+                    className="turntable-ring is-scroll-driven"
+                    style={{ "--turntable-rot": `${activeIndex * 90}deg` } as CSSProperties}
+                  >
+                    <span className="turntable-mark turntable-mark-0">I</span>
+                    <span className="turntable-mark turntable-mark-90">II</span>
+                    <span className="turntable-mark turntable-mark-180">III</span>
+                    <span className="turntable-mark turntable-mark-270">IV</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Architectural Cube Turntable Control — Scroll Progress + Clean Next Face Action */}
+              <div className="mt-2 flex w-full max-w-[min(100%,520px)] flex-col items-center gap-2.5">
+                <div className="h-[2px] w-44 overflow-hidden rounded-full bg-white/[0.08]" aria-hidden="true">
+                  <div
+                    ref={progressBarRef}
+                    className="progress-shimmer h-full w-full origin-left bg-gradient-to-r from-[#B89867] via-[#E5C17B] to-[#F7E7C4]"
+                    style={{ transform: `scaleX(${maxIdx > 0 ? activeIndex / maxIdx : 1})` }}
+                  />
+                </div>
+                <div className="flex items-center justify-center gap-4">
+                  <span className="font-mono text-[11px] tabular-nums tracking-[0.2em] text-muted-foreground">
+                    <span className="text-primary">0{activeIndex + 1}</span> / 0{total}
+                  </span>
+                  <button
+                    type="button"
+                    data-cursor="EXPLORE"
+                    data-sound-own="true"
+                    onClick={() => spinBy(1, true)}
+                    className="btn-gold-glass ripple magnetic group inline-flex min-h-11 items-center gap-2.5 whitespace-nowrap rounded-full px-5 font-mono text-xs tracking-[0.16em]"
+                  >
+                    <span>Next Face</span>
+                    <ArrowRight
+                      className="size-4 text-primary transition-transform duration-300 group-hover:translate-x-1"
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
+                <p className="text-center font-mono text-[10px] uppercase tracking-[0.18em] text-faint">
+                  Scroll, drag or click cube · ← / → keys · or select from dossier
+                </p>
               </div>
             </div>
-          </div>
 
-          {/* Architectural Cube Turntable Control — Scroll Progress + Clean Next Face Action */}
-          <div className="mx-auto mt-3 flex w-full max-w-[min(100%,680px)] flex-col items-center gap-2.5">
-            <div className="h-[2px] w-48 overflow-hidden rounded-full bg-white/[0.08]" aria-hidden="true">
+            {/* Right Column (5 cols): Synchronized 4-Card Leadership Dossier */}
+            <div className="flex flex-col lg:col-span-5">
+              <div className="mb-3 flex items-center justify-between px-1">
+                <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#E2C07D]">
+                  Leadership Dossier
+                </span>
+                <span className="font-mono text-[10px] tabular-nums uppercase tracking-[0.18em] text-faint">
+                  Synced · 0{activeIndex + 1} / 0{total}
+                </span>
+              </div>
+
               <div
-                ref={progressBarRef}
-                className="progress-shimmer h-full w-full origin-left bg-gradient-to-r from-[#B89867] via-[#E5C17B] to-[#F7E7C4]"
-                style={{ transform: `scaleX(${maxIdx > 0 ? activeIndex / maxIdx : 1})` }}
-              />
-            </div>
-            <div className="flex items-center justify-center gap-4">
-              <span className="font-mono text-[11px] tabular-nums tracking-[0.2em] text-muted-foreground">
-                <span className="text-primary">0{activeIndex + 1}</span> / 0{total}
-              </span>
-              <button
-                type="button"
-                data-cursor="EXPLORE"
-                onClick={() => spinBy(1, true)}
-                className="btn-gold-glass ripple magnetic group inline-flex h-10 items-center gap-2.5 whitespace-nowrap rounded-full px-5 font-mono text-xs tracking-[0.16em]"
+                role="tablist"
+                aria-label="Leadership dossier"
+                aria-orientation="vertical"
+                className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1"
               >
-                <span>Next Face</span>
-                <ArrowRight
-                  className="size-4 text-primary transition-transform duration-300 group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
-              </button>
+                {leadership.map((item, idx) => {
+                  const selected = activeIndex === idx;
+                  return (
+                    <button
+                      key={item.name}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      aria-label={`${item.no} ${item.name} — ${item.metric} ${item.metricLabel}`}
+                      data-cursor="INSPECT"
+                      data-sound-own="true"
+                      onClick={() => goToFace(idx, true)}
+                      onKeyDown={(e) => handleDossierKeyDown(e, idx)}
+                      className={`tactile-surface ripple group relative flex flex-col justify-between gap-2 overflow-hidden rounded-xl border px-4 py-3.5 text-left backdrop-blur-xl transition-[transform,border-color,background-color,box-shadow] duration-250 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#E2C07D] ${
+                        selected
+                          ? "border-[#E2C07D]/85 bg-gradient-to-br from-[#E2C07D]/16 via-[#14131B]/95 to-[#0B0B10]/96 shadow-[0_14px_30px_-16px_rgba(226,192,125,0.52)]"
+                          : "border-white/[0.08] bg-[#0B0B10]/82 hover:-translate-y-0.5 hover:border-[#E2C07D]/45 hover:bg-[#12121A]/90"
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#E2C07D] to-transparent transition-opacity duration-200 ${
+                          selected ? "opacity-100" : "opacity-0 group-hover:opacity-65"
+                        }`}
+                      />
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute inset-y-2.5 left-0 w-[2px] rounded-r-full bg-[#E2C07D] transition-opacity duration-200 ${
+                          selected ? "opacity-100" : "opacity-0"
+                        }`}
+                      />
+
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 font-mono text-[10px] tabular-nums uppercase tracking-[0.18em]">
+                            <span className={selected ? "text-[#F5DFA9]" : "text-[#E2C07D]/75"}>{item.no}</span>
+                            <span className="text-white/20" aria-hidden="true">
+                              ·
+                            </span>
+                            <span className={selected ? "text-[#E2C07D]" : "text-faint"}>{item.role}</span>
+                          </div>
+                          <p
+                            className={`mt-1 font-serif text-lg font-semibold leading-snug transition-colors ${
+                              selected ? "text-foreground" : "text-foreground/88 group-hover:text-foreground"
+                            }`}
+                          >
+                            {item.name}
+                          </p>
+                        </div>
+
+                        <div className="shrink-0 text-right">
+                          <p
+                            className={`font-serif text-xl font-semibold leading-none tabular-nums transition-colors sm:text-2xl ${
+                              selected ? "text-[#F5DFA9]" : "text-[#E2C07D]/85 group-hover:text-[#E2C07D]"
+                            }`}
+                          >
+                            {item.metric}
+                          </p>
+                          <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-faint">
+                            {item.metricLabel}
+                          </p>
+                        </div>
+                      </div>
+
+                      <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">{item.body}</p>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-faint">
-              Scroll to rotate cube · ← / → optional · or click Next Face
-            </p>
           </div>
         </div>
       </div>

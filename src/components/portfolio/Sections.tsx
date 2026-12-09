@@ -1,6 +1,7 @@
 import { memo, useState, type CSSProperties } from "react";
 import { chessResults, chessStats, profile } from "@/data/portfolio";
 import { ChessBoard } from "./ChessBoard";
+import { ChessTelemetryBar } from "./ChessTelemetryPanel";
 import { LeadershipCube } from "./LeadershipCube";
 import {
   CountUp,
@@ -60,6 +61,10 @@ export const Chess = memo(function Chess() {
             </Reveal>
           ))}
         </div>
+      </Reveal>
+
+      <Reveal variant="pop" delay={90} className="mt-6">
+        <ChessTelemetryBar />
       </Reveal>
 
       <div className="mt-8 grid items-stretch gap-6 lg:grid-cols-12 lg:gap-8">

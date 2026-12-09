@@ -1,7 +1,8 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Hero } from "@/components/portfolio/Hero";
 import { Navigation } from "@/components/portfolio/Navigation";
+import { soundEngine } from "@/lib/sound";
 
 beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
@@ -57,5 +58,43 @@ describe("Navigation", () => {
     expect(worldChessLink).toBeInTheDocument();
     expect(worldChessLink).toHaveAttribute("href", "https://worldchess.com/@sionthomassamuel");
     expect(screen.queryByRole("link", { name: /JustChess/i })).not.toBeInTheDocument();
+  });
+
+  it("renders the Swiss-watch Chapter Scroll-Morphing Waypoint Rail with 01-08 chapters, smooth scrollIntoView, and tactile switch SFX", () => {
+    const switchSpy = vi.spyOn(soundEngine, "playMechanicalSwitch");
+    const scrollIntoViewMock = vi.fn();
+
+    render(
+      <>
+        <Navigation />
+        <section id="home" />
+        <section id="chess" />
+        <section id="projects" />
+      </>,
+    );
+
+    const chessSection = document.getElementById("chess");
+    if (chessSection) chessSection.scrollIntoView = scrollIntoViewMock;
+
+    const rail = screen.getByRole("complementary", { name: "Chapter scroll waypoint rail" });
+    const links = within(rail).getAllByRole("link");
+    expect(links).toHaveLength(8);
+    expect(links[0]).toHaveAttribute("data-active", "true");
+    expect(links[0]).toHaveAttribute("aria-current", "location");
+
+    // Verify short horological labels exist
+    expect(within(rail).getAllByText("02 · WORK").length).toBeGreaterThanOrEqual(1);
+    expect(within(rail).getAllByText("05 · CHESS").length).toBeGreaterThanOrEqual(1);
+    expect(within(rail).getAllByText("08 · NEXT").length).toBeGreaterThanOrEqual(1);
+
+    // Clicking 05 Chess smoothly scrolls, morphs active state, and fires mechanical switch SFX
+    const chessWaypoint = within(rail).getByRole("link", { name: /Jump to chapter 05: Chess/i });
+    fireEvent.click(chessWaypoint);
+
+    expect(chessWaypoint).toHaveAttribute("data-active", "true");
+    expect(chessWaypoint).toHaveAttribute("aria-current", "location");
+    expect(links[0]).toHaveAttribute("data-active", "false");
+    expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
+    expect(switchSpy).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,52 +1,81 @@
 import { memo, useEffect, useRef } from "react";
-import { sound } from "@/lib/sound";
+import { registerRafTask } from "@/lib/rafTicker";
 
 const words = ["Technology", "♞", "Strategy", "♛", "Leadership", "♜", "Olympiads", "♝", "Community", "♟"];
 const trackItems = [...words, ...words, ...words, ...words];
 
 export const Marquee = memo(function Marquee() {
+  const containerRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
 
-  // Subtle scroll-velocity kinetic skew (GPU compositor transform only, zero React re-renders)
+  // Subtle scroll-velocity kinetic skew on the unified rAF ticker (GPU transform only, gated when off-screen)
   useEffect(() => {
     const el = wrapRef.current;
-    if (!el || typeof window === "undefined") return;
+    const container = containerRef.current;
+    if (!el || !container || typeof window === "undefined") return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
 
     let lastY = window.scrollY;
     let skew = 0;
-    let raf = 0;
+    let inView = true;
 
-    const decay = () => {
-      raf = 0;
-      skew *= 0.84;
-      if (Math.abs(skew) > 0.08) {
-        el.style.transform = `skewX(${skew.toFixed(2)}deg)`;
-        raf = requestAnimationFrame(decay);
-      } else {
-        skew = 0;
-        el.style.transform = "";
-      }
-    };
+    const task = registerRafTask(
+      (dt) => {
+        // Frame-rate-independent decay matching 0.84 per 60fps frame
+        const decayFactor = Math.pow(0.84, dt * 60);
+        skew *= decayFactor;
+        if (Math.abs(skew) > 0.08) {
+          el.style.transform = `skewX(${skew.toFixed(2)}deg)`;
+        } else {
+          skew = 0;
+          el.style.transform = "";
+          task.sleep();
+        }
+      },
+      { priority: 16, startActive: false },
+    );
+
+    const io =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            ([entry]) => {
+              inView = Boolean(entry?.isIntersecting);
+              if (!inView) {
+                if (skew !== 0) {
+                  skew = 0;
+                  el.style.transform = "";
+                }
+                task.sleep();
+              } else {
+                lastY = window.scrollY;
+              }
+            },
+            { rootMargin: "160px 0px" },
+          )
+        : null;
+    io?.observe(container);
 
     const onScroll = () => {
       const y = window.scrollY;
       const delta = y - lastY;
       lastY = y;
+      if (!inView) return;
       skew = Math.max(-7, Math.min(7, skew + delta * 0.055));
       el.style.transform = `skewX(${skew.toFixed(2)}deg)`;
-      if (!raf) raf = requestAnimationFrame(decay);
+      task.wake();
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
-      cancelAnimationFrame(raf);
+      io?.disconnect();
+      task.dispose();
       window.removeEventListener("scroll", onScroll);
     };
   }, []);
 
   return (
     <div
+      ref={containerRef}
       data-cursor="EXPLORE"
       className="marquee group relative z-10 overflow-hidden border-y border-[#E2C07D]/[0.16] bg-[#0a0a0e]/92 py-[clamp(1.1rem,2.2vw,1.7rem)]"
       aria-hidden
@@ -58,7 +87,6 @@ export const Marquee = memo(function Marquee() {
           {trackItems.map((w, i) => (
             <span
               key={i}
-              onMouseEnter={() => sound.hover()}
               className={
                 w.length === 1
                   ? "interactive-chip cursor-pointer select-none text-primary drop-shadow-[0_0_14px_rgba(226,192,125,0.55)] transition-transform duration-200 hover:-translate-y-1.5 hover:scale-125 hover:rotate-12 active:scale-95"

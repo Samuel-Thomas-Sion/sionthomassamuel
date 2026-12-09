@@ -22,7 +22,7 @@ import {
   StockfishController,
   type DifficultyId,
 } from "@/lib/stockfish";
-import { sound } from "@/lib/sound";
+import { soundEngine } from "@/lib/sound";
 
 type Mode = "puzzle" | "sandbox";
 type FeedbackTone = "neutral" | "hint" | "error" | "success";
@@ -299,7 +299,7 @@ export const ChessBoard = memo(function ChessBoard() {
             setCheckedKingSq(findCheckedKingSquare(liveChess));
             setMoveLog(liveChess.history());
             setCanUndo(liveChess.history().length > 0);
-            sound.chessMove(Boolean(applied.captured));
+            soundEngine.playChessSnap(Boolean(applied.captured));
 
             const status = describeSandboxState(liveChess, targetColor, targetDifficulty, applied.san);
             setSandboxGameOver(status.gameOver);
@@ -466,7 +466,7 @@ export const ChessBoard = memo(function ChessBoard() {
       setCheckedKingSq(findCheckedKingSquare(chess));
       setMoveLog(chess.history());
       setCanUndo(true);
-      sound.chessMove(Boolean(moveResult.captured));
+      soundEngine.playChessSnap(Boolean(moveResult.captured));
 
       const status = describeSandboxState(chess, playerColor, difficulty);
       setSandboxGameOver(status.gameOver);
@@ -570,7 +570,7 @@ export const ChessBoard = memo(function ChessBoard() {
           setHintSquare(null);
           setLastMove({ from: selected, to: sq });
           setMoveLog((prev) => [...prev, expected.playerSan]);
-          sound.chessMove(isCapture);
+          soundEngine.playChessSnap(isCapture);
 
           if (expected.replyFrom && expected.replyTo) {
             setTurn("b");
@@ -592,7 +592,7 @@ export const ChessBoard = memo(function ChessBoard() {
               setPuzzleStep((prev) => prev + 1);
               if (replySan) setMoveLog((prev) => [...prev, replySan]);
               setFeedback({ text: expected.successText, tone: "success" });
-              sound.chessMove(replyCapture);
+              soundEngine.playChessSnap(replyCapture);
             }, delay);
             timersRef.current.push(timerId);
           } else {
@@ -600,7 +600,7 @@ export const ChessBoard = memo(function ChessBoard() {
             setSolved(true);
             setTurn("b");
             setFeedback({ text: expected.successText, tone: "success" });
-            sound.reveal();
+            soundEngine.playDrawerChime();
           }
         } else {
           setSelected(null);
@@ -629,7 +629,7 @@ export const ChessBoard = memo(function ChessBoard() {
 
     const selectableColor = mode === "sandbox" ? playerColor : turn;
     if (clickedPiece && clickedPiece.color === selectableColor) {
-      sound.hover();
+      soundEngine.playChessSnap(false);
       setSelected((current) => (current === sq ? null : sq));
       return;
     }

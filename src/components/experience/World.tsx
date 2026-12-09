@@ -1930,7 +1930,7 @@ export default function World({ mode, focus = 0 }: { mode: Mode; focus?: number 
         }}
         onCreated={({ gl, scene, camera }) => {
           gl.setPixelRatio(
-            gpuProfile.isSoftware ? 1 : Math.min(window.devicePixelRatio || 1, 2),
+            gpuProfile.isSoftware ? 1 : Math.max(1, window.devicePixelRatio || 1),
           );
           // Pre-compile WebGL shaders on hardware GPUs to eliminate first-scroll / first-interaction stutter
           if (!gpuProfile.isSoftware) {

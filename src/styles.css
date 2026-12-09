@@ -110,6 +110,10 @@
   --champagne-soft: #f2ddb1;
   --smoked-bronze: #b59460;
   --champagne-glow: rgba(226, 192, 125, 0.26);
+  --accent-primary: var(--primary);
+  --accent-glow: var(--champagne-glow);
+  --surface-glass: var(--glass-bg);
+  --border-hairline: var(--border);
 
   /* Semantic accents harmonized into Brushed Champagne Gold / Smoked Bronze / Warm Pewter */
   --green: #e2c07d;
@@ -194,27 +198,100 @@
   }
   h1, h2 { font-family: var(--font-serif); letter-spacing: -0.022em; text-wrap: balance; }
   h3, h4 { font-family: var(--font-display); letter-spacing: -0.014em; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  button, a, [role="tab"] { touch-action: manipulation; }
   ::selection { background: rgba(226, 192, 125, 0.32); color: #fafafa; }
   :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 6px; }
 }
 
-/* Atmosphere: Deep Velvet Obsidian (#050507) + Fixed Radial Warm-Gold Top Bloom */
-.atmosphere { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; contain: strict; }
-.atmosphere .ambient-gold {
-  position: absolute;
-  inset: -6%;
-  background: radial-gradient(ellipse 85% 54% at 50% -12%, rgba(226, 192, 125, 0.16), rgba(226, 192, 125, 0.05) 44%, transparent 74%);
-  animation: ambient-breathe-gold 14s ease-in-out infinite alternate;
-  will-change: transform, opacity;
+/* Atmosphere: Deep Velvet Obsidian (#050507) + GPU-Composited Chapter Lighting Cross-Fade Layers */
+:root {
+  --mood-champagne: 1;
+  --mood-platinum: 0;
+  --mood-bronze: 0;
+  --mood-copper: 0;
+  --ambient-tint: rgba(229, 193, 123, 0.13);
 }
-.atmosphere .ambient-bronze {
+:root[data-chapter-mood="champagne"] {
+  --mood-champagne: 1;
+  --mood-platinum: 0;
+  --mood-bronze: 0;
+  --mood-copper: 0;
+  --ambient-tint: rgba(229, 193, 123, 0.13);
+}
+:root[data-chapter-mood="platinum"] {
+  --mood-champagne: 0;
+  --mood-platinum: 1;
+  --mood-bronze: 0;
+  --mood-copper: 0;
+  --ambient-tint: rgba(218, 210, 195, 0.10);
+}
+:root[data-chapter-mood="bronze"] {
+  --mood-champagne: 0;
+  --mood-platinum: 0;
+  --mood-bronze: 1;
+  --mood-copper: 0;
+  --ambient-tint: rgba(198, 146, 82, 0.12);
+}
+:root[data-chapter-mood="copper"] {
+  --mood-champagne: 0;
+  --mood-platinum: 0;
+  --mood-bronze: 0;
+  --mood-copper: 1;
+  --ambient-tint: rgba(185, 122, 87, 0.11);
+}
+
+.atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+  background-color: #050507;
+  transition: background-color 900ms cubic-bezier(0.16, 1, 0.3, 1), opacity 900ms ease;
+}
+.atmosphere .ambient-mood-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: ambient-breathe-gold 16s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.atmosphere .ambient-mood {
   position: absolute;
   inset: -6%;
+  pointer-events: none;
+  will-change: opacity;
+  transition: background-color 900ms cubic-bezier(0.16, 1, 0.3, 1), opacity 900ms ease;
+}
+/* Chapters 01–02 (Hero & Featured Work): Warm Brushed Champagne Gold */
+.atmosphere .ambient-mood-champagne {
+  opacity: var(--mood-champagne, 1);
   background:
-    radial-gradient(ellipse 52% 42% at 88% 72%, rgba(181, 148, 96, 0.085), transparent 72%),
-    radial-gradient(ellipse 46% 38% at 12% 45%, rgba(226, 192, 125, 0.055), transparent 70%);
-  animation: ambient-breathe-bronze 18s ease-in-out infinite alternate;
-  will-change: transform, opacity;
+    radial-gradient(ellipse 84% 56% at 50% -10%, rgba(229, 193, 123, 0.13), rgba(229, 193, 123, 0.045) 46%, transparent 74%),
+    radial-gradient(ellipse 48% 38% at 86% 74%, rgba(229, 193, 123, 0.06), transparent 72%);
+}
+/* Chapters 03–04 (Achievements & Olympiads): Crisp Platinum & Pale Gold */
+.atmosphere .ambient-mood-platinum {
+  opacity: var(--mood-platinum, 0);
+  background:
+    radial-gradient(ellipse 82% 54% at 50% -10%, rgba(218, 210, 195, 0.10), rgba(218, 210, 195, 0.035) 46%, transparent 74%),
+    radial-gradient(ellipse 50% 40% at 14% 56%, rgba(232, 224, 206, 0.055), transparent 70%);
+}
+/* Chapters 05–06 (Chess & Leadership): Deep Smoked Bronze & Warm Amber */
+.atmosphere .ambient-mood-bronze {
+  opacity: var(--mood-bronze, 0);
+  background:
+    radial-gradient(ellipse 84% 56% at 50% -8%, rgba(198, 146, 82, 0.12), rgba(198, 146, 82, 0.045) 46%, transparent 74%),
+    radial-gradient(ellipse 52% 42% at 86% 68%, rgba(182, 128, 66, 0.07), transparent 72%);
+}
+/* Chapters 07–08 (Beyond Academics & Thriller Novel / Future): Rich Midnight Copper & Obsidian Crimson-Gold */
+.atmosphere .ambient-mood-copper {
+  opacity: var(--mood-copper, 0);
+  background:
+    radial-gradient(ellipse 84% 56% at 50% -8%, rgba(185, 122, 87, 0.11), rgba(145, 78, 62, 0.045) 48%, transparent 74%),
+    radial-gradient(ellipse 50% 42% at 16% 68%, rgba(185, 122, 87, 0.065), transparent 72%);
 }
 .atmosphere .noise {
   position: absolute;
@@ -372,6 +449,9 @@
     transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
     border-color 200ms ease-out,
     background-color 200ms ease-out;
+}
+.glass-card.overflow-hidden {
+  contain: layout style paint;
 }
 .glass-card::after {
   content: "";
@@ -531,15 +611,27 @@ h1:hover .text-stroke { color: rgba(250, 250, 252, 0.94); }
 
 /* High-Contrast Champagne Typewriter Cursor */
 .typewriter-wrap {
-  display: inline;
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: baseline;
 }
 .type-caret {
+  position: relative;
   display: inline-block;
-  width: 2.5px;
+  width: 0;
   height: 1.02em;
-  margin-left: 0.1em;
-  margin-right: 0.04em;
+  margin: 0;
   vertical-align: -0.14em;
+  overflow: visible;
+}
+.type-caret::after {
+  content: "";
+  position: absolute;
+  left: 0.12em;
+  top: 0;
+  width: 2.5px;
+  height: 100%;
   border-radius: 1px;
   background: #fff5da;
   box-shadow:
@@ -560,8 +652,8 @@ h1:hover .text-stroke { color: rgba(250, 250, 252, 0.94); }
 }
 @keyframes caret { 50% { opacity: 0; } }
 @keyframes caret-pulse {
-  from { opacity: 1; box-shadow: 0 0 10px rgba(226, 192, 125, 0.95), 0 0 22px rgba(226, 192, 125, 0.5); }
-  to { opacity: 0.72; box-shadow: 0 0 16px rgba(255, 245, 218, 1), 0 0 30px rgba(226, 192, 125, 0.72); }
+  from { opacity: 1; }
+  to { opacity: 0.62; }
 }
 
 .stat-cell {
@@ -1123,6 +1215,20 @@ html[data-tab-hidden='true'] .portfolio-motion * { animation-play-state: paused;
 .turntable-ring.is-scroll-driven {
   transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+.leadership-split .turntable-floor {
+  width: min(100%, 560px);
+}
+@media (min-width: 1024px) {
+  .leadership-split .monolith-cube-stage {
+    --cube-w: clamp(320px, 38vw, 520px);
+    --cube-h: clamp(280px, 35vh, 360px);
+    --cube-z: calc(var(--cube-w) / 2);
+  }
+  .leadership-split .turntable-ring {
+    width: clamp(250px, 34vw, 450px);
+    height: clamp(250px, 34vw, 450px);
+  }
+}
 .turntable-ring::before {
   content: "";
   position: absolute;
@@ -1354,6 +1460,7 @@ html[data-tab-hidden='true'] .portfolio-motion * { animation-play-state: paused;
   height: 100%;
   margin-inline: auto;
   border-inline: 1px solid rgba(255, 255, 255, 0.03);
+  transition: border-color 700ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 @media (min-width: 768px) {
   .arch-grid-inner {
@@ -2157,6 +2264,17 @@ html[data-tab-hidden='true'] .portfolio-motion * { animation-play-state: paused;
   margin-top: 0.65rem;
   font-size: clamp(0.88rem, 1.05vw, 1rem);
 }
+@media (max-width: 1023px) {
+  .scroll-runway-achievements,
+  .scroll-runway-leadership {
+    min-height: auto;
+  }
+  .scroll-sticky-stage {
+    position: relative;
+    min-height: auto;
+    padding-block: 5rem;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .scroll-runway-achievements,
   .scroll-runway-leadership {
@@ -2791,8 +2909,7 @@ button:hover > .chess-piece-svg {
 }
 
 /* Calm & Reduced-Motion Overrides for All New Kinetic Choreography */
-.portfolio-motion[data-motion='calm'] .ambient-gold,
-.portfolio-motion[data-motion='calm'] .ambient-bronze,
+.portfolio-motion[data-motion='calm'] .ambient-mood-stage,
 .portfolio-motion[data-motion='calm'] .hero-spotlight,
 .portfolio-motion[data-motion='calm'] .gold-hairline::after,
 .portfolio-motion[data-motion='calm'] .hero-horizon-glow,
@@ -2821,6 +2938,78 @@ button:hover > .chess-piece-svg {
   transition: none;
 }
 
+/* ---------- Editorial Book-Styled Prologue Reader Modal ---------- */
+.prologue-backdrop {
+  animation: prologue-fade-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.prologue-sheet {
+  animation: prologue-sheet-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes prologue-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes prologue-sheet-in {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+.prologue-dropcap::first-letter {
+  float: left;
+  margin-right: 0.55rem;
+  margin-top: 0.14rem;
+  font-family: var(--font-serif);
+  font-size: 3.45rem;
+  font-weight: 600;
+  line-height: 0.82;
+  color: #e2c07d;
+}
+
+.prologue-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(226, 192, 125, 0.35) transparent;
+}
+.prologue-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.prologue-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.prologue-scroll::-webkit-scrollbar-thumb {
+  background: rgba(226, 192, 125, 0.3);
+  border-radius: 999px;
+}
+.prologue-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(226, 192, 125, 0.55);
+}
+
+/* ---------- Multi-Agent Pipeline GPU-Composited Pulse Connectors ---------- */
+.pipeline-pulse-h {
+  will-change: transform, opacity;
+  animation: pipeline-flow-x 2.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.pipeline-pulse-v {
+  will-change: transform, opacity;
+  animation: pipeline-flow-y 2.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes pipeline-flow-x {
+  0% { transform: translate3d(-110%, 0, 0); opacity: 0; }
+  20% { opacity: 0.95; }
+  80% { opacity: 0.95; }
+  100% { transform: translate3d(260%, 0, 0); opacity: 0; }
+}
+@keyframes pipeline-flow-y {
+  0% { transform: translate3d(0, -110%, 0); opacity: 0; }
+  20% { opacity: 0.95; }
+  80% { opacity: 0.95; }
+  100% { transform: translate3d(0, 220%, 0); opacity: 0; }
+}
+.portfolio-motion[data-motion='calm'] .pipeline-pulse-h,
+.portfolio-motion[data-motion='calm'] .pipeline-pulse-v {
+  animation: none;
+  opacity: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .reveal-flip,
   .stagger-child,
@@ -2847,8 +3036,75 @@ button:hover > .chess-piece-svg {
   .progress-shimmer::after,
   .gold-hairline::after,
   .shine-text,
-  .letter.shine-text[data-char]::before {
+  .letter.shine-text[data-char]::before,
+  .atmosphere .ambient-mood-stage,
+  .prologue-backdrop,
+  .prologue-sheet,
+  .pipeline-pulse-h,
+  .pipeline-pulse-v {
     animation: none !important;
   }
+  .atmosphere .ambient-mood,
+  .redacted-ink-veil,
+  .redacted-copy {
+    transition-duration: 120ms !important;
+  }
 }
+
+/* Disable Custom Cursor Overlays on Touch / Coarse-Pointer Devices */
+@media (pointer: coarse) {
+  .cursor-trail-canvas,
+  .magnetic-cursor-dot,
+  .magnetic-cursor-ring,
+  .magnetic-cursor-pill,
+  .cursor-glow {
+    display: none !important;
+  }
+}
+
+/* Prologue Modal Ambient Champagne Glow */
+.prologue-ambient-glow {
+  background: radial-gradient(560px circle at 50% -20%, rgba(226, 192, 125, 0.14), transparent 72%);
+}
+
+/* Interactive Redacted Author Margin Notes (Obsidian & Champagne Gold) */
+.redacted-note-bar {
+  transition:
+    background-color 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 320ms ease,
+    box-shadow 320ms ease;
+}
+.redacted-note-bar[data-revealed="true"],
+.redacted-note-bar:hover,
+.redacted-note-bar:focus-visible {
+  background-color: rgba(226, 192, 125, 0.12);
+  border-color: rgba(226, 192, 125, 0.58);
+}
+.redacted-ink-veil {
+  transition:
+    opacity 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 360ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.redacted-note-bar[data-revealed="true"] .redacted-ink-veil,
+.redacted-note-bar:hover .redacted-ink-veil,
+.redacted-note-bar:focus-visible .redacted-ink-veil {
+  opacity: 0;
+  transform: scaleX(0.06);
+}
+.redacted-copy {
+  transition:
+    opacity 320ms ease,
+    filter 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.redacted-note-bar[data-revealed="false"] .redacted-copy {
+  opacity: 0.18;
+  filter: blur(4.5px);
+}
+.redacted-note-bar[data-revealed="true"] .redacted-copy,
+.redacted-note-bar:hover .redacted-copy,
+.redacted-note-bar:focus-visible .redacted-copy {
+  opacity: 1;
+  filter: blur(0px);
+}
+
 

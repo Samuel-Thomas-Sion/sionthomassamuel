@@ -1,7 +1,6 @@
 import { memo, useState, type CSSProperties } from "react";
 import { ArrowDown } from "lucide-react";
 import { heroStats, profile } from "@/data/portfolio";
-import { sound } from "@/lib/sound";
 import { CountUp, Scramble, Typewriter } from "./shared";
 
 export const Hero = memo(function Hero({ revealed = true }: { revealed?: boolean }) {
@@ -52,7 +51,6 @@ export const Hero = memo(function Hero({ revealed = true }: { revealed?: boolean
                   {wi === 2 ? (
                     <span
                       aria-hidden="true"
-                      onMouseEnter={() => sound.letter(8)}
                       className="letter hero-letter-interactive shine-text"
                       data-char={word}
                     />
@@ -61,7 +59,6 @@ export const Hero = memo(function Hero({ revealed = true }: { revealed?: boolean
                       <span
                         key={ci}
                         aria-hidden="true"
-                        onMouseEnter={() => sound.letter(wi * 4 + ci)}
                         className="letter hero-letter-interactive"
                         data-char={ch}
                       />

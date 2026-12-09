@@ -1,4 +1,5 @@
 import clauseGuardImage from '@/assets/clauseguard-workspace.png.asset.json';
+import { chessTelemetry } from './chessTelemetry';
 
 export type Tone = "green" | "purple" | "cyan" | "gold" | "orange";
 
@@ -115,7 +116,7 @@ export const navigation = [
 export const heroStats = [
   { value: 50, prefix: "₹", suffix: "K", label: "Hackathon prize", detail: "Awarded to the 4-member winning team, HridhAi 2026" },
   { value: 208, suffix: "", label: "Codex members", detail: "Grown from zero in under three months" },
-  { value: 11700, suffix: "+", label: "Online games", detail: "Played on Chess.com over three years" },
+  { value: 11700, suffix: "+", label: "Online games", detail: "Combined across Chess.com & Lichess" },
   { value: 89, suffix: "th", label: "LogiQuids rank", detail: "Among 75,467 final-round students, 2024" },
 ];
 
@@ -129,6 +130,63 @@ export const featured = [
 export const aboutBio = {
   lead: "My work sits where three interests meet: orchestrating AI engineering workflows, playing competitive chess, and building communities. Rather than hand-typing every line of boilerplate, I architect and ship software by coordinating multiple AI coding agents—spanning Bolt, Lovable, Kilo Code, and Google AI Studio—through a single GitHub repository, enforcing production-grade speed and clean architecture on every commit.",
 };
+
+export type PipelineStage = {
+  id: string;
+  step: string;
+  title: string;
+  summary: string;
+  tools: string[];
+  detail: string;
+};
+
+export const multiAgentPipeline: PipelineStage[] = [
+  {
+    id: "architecture-spec",
+    step: "01",
+    title: "Architecture & Spec",
+    summary: "Prompt engineering, system design, and constraint mapping via Gemini and ChatGPT.",
+    tools: ["Gemini", "ChatGPT"],
+    detail:
+      "Gemini & ChatGPT define system architecture, data contracts, edge cases, and performance budgets before implementation begins.",
+  },
+  {
+    id: "multi-agent-execution",
+    step: "02",
+    title: "Multi-Agent Execution",
+    summary:
+      "Coordinated implementation across Bolt, Lovable, Kilo Code (Assortment of 17 AI models), Codex, Mai Code 2 Flash, and Google AI Studio.",
+    tools: [
+      "Bolt",
+      "Lovable",
+      "Kilo Code (17 AI models)",
+      "Codex",
+      "Mai Code 2 Flash",
+      "Google AI Studio",
+    ],
+    detail:
+      "Bolt & Lovable prototype UI flows; Kilo Code (17 models), Codex & Mai Code 2 Flash drive deep code edits; Google AI Studio handles full-stack & WebGL polish.",
+  },
+  {
+    id: "github-diff-review",
+    step: "03",
+    title: "GitHub Repo & Diff Review",
+    summary:
+      "Branch isolation, pull request inspection, and clean TypeScript/AST verification via GitHub Copilot.",
+    tools: ["GitHub", "GitHub Copilot", "TypeScript / AST"],
+    detail:
+      "Every agent ships through isolated GitHub branches gated by GitHub Copilot diff review, automated tests, and strict TypeScript/AST checks.",
+  },
+  {
+    id: "production-flagship",
+    step: "04",
+    title: "Production Flagship",
+    summary: "Verified 95/100 Lighthouse performance & live deployment.",
+    tools: ["95/100 Lighthouse", "Live Deployment"],
+    detail:
+      "Lazy-loaded WebGL, zero-jank compositor motion, and strict Lighthouse verification ship cleanly to live production.",
+  },
+];
 
 export const techStack = [
   { group: "Developed with", tone: "green" as Tone, items: ["Python", "FastAPI", "SQLite", "JavaScript"] },
@@ -144,6 +202,79 @@ export const techStack = [
     ],
   },
 ];
+
+export type StackProof = {
+  project: string;
+  outcome: string;
+};
+
+export const stackProofs: Record<string, StackProof> = {
+  Python: {
+    project: "ClauseGuard · hridhAI Hackathon 2026",
+    outcome:
+      "Engineered the core contract-parsing backend and RAG retrieval logic powering ClauseGuard — 1st Place, hridhAI Hackathon 2026.",
+  },
+  FastAPI: {
+    project: "ClauseGuard · hridhAI Hackathon 2026",
+    outcome:
+      "Built the async REST API powering ClauseGuard's legal clause scanner — 1st Place, hridhAI Hackathon 2026.",
+  },
+  SQLite: {
+    project: "ClauseGuard · hridhAI Hackathon 2026",
+    outcome:
+      "Designed the embedded SQLite knowledge store indexing legal clauses, risk flags, and retrieval metadata for sub-second lookups.",
+  },
+  JavaScript: {
+    project: "Chess.com Club Software",
+    outcome:
+      "Built custom club management, calendar, and decoration automation adopted by 18 Chess.com clubs within the first 48 hours.",
+  },
+  "Retrieval-Augmented Generation": {
+    project: "ClauseGuard · hridhAI Hackathon 2026",
+    outcome:
+      "Grounded lease, fine-print, and cyber-scam analysis in retrieved clause context to surface verifiable contract risks.",
+  },
+  "AI integration": {
+    project: "ClauseGuard · hridhAI Hackathon 2026",
+    outcome:
+      "Connected structured LLM inference with legal document scoring to highlight predatory terms in real time.",
+  },
+  React: {
+    project: "This Portfolio",
+    outcome:
+      "Architected the interactive monograph with lazy-loaded sections, an interactive Stockfish chessboard, and zero-rerender motion loops.",
+  },
+  TypeScript: {
+    project: "This Portfolio",
+    outcome:
+      "Enforced strict end-to-end typing across chess move validation, live rating API clients, WebGL scenes, and UI components.",
+  },
+  "Tailwind CSS": {
+    project: "This Portfolio",
+    outcome:
+      "Crafted the Obsidian & Champagne Gold design system with responsive bento layouts, hairline framing, and compositor-only animations.",
+  },
+  "Three.js": {
+    project: "This Portfolio",
+    outcome:
+      "Built the Retina-sharp WebGL monogram, floating champagne prisms, and terrain canvas with adaptive DPR and offscreen pausing.",
+  },
+  "Multi-Agent Workflows (Bolt, Lovable, Kilo Code, Google AI Studio)": {
+    project: "Multi-Agent Engineering Pipeline",
+    outcome:
+      "Coordinated specialized AI coding agents across UI prototyping, targeted code refactors, and full-stack WebGL optimization.",
+  },
+  "GitHub Repo Coordination & Diff Review": {
+    project: "Single-Repo Engineering Workflow",
+    outcome:
+      "Enforced branch isolation, pull request inspection, automated unit tests, and clean TypeScript/AST verification across every commit.",
+  },
+  "99/100 Lighthouse Performance Engineering": {
+    project: "This Portfolio",
+    outcome:
+      "Sustained 99/100 mobile and 100/100 desktop Lighthouse scores via route chunking, metric-matched font fallbacks, and GPU-only motion.",
+  },
+};
 
 export type Achievement = {
   category: string;
@@ -206,10 +337,38 @@ export const olympiadGrades = [
 ];
 
 export const chessStats = [
-  { value: 11700, suffix: "+", label: "Online games played", note: "Across three years" },
+  { value: 11700, suffix: "+", label: "Online games played", note: "Chess.com & Lichess combined" },
   { value: 60, suffix: "+", label: "Tournament podiums", note: "Online, on Chess.com" },
   { value: 2450, suffix: "+", label: "Lichess Arena points", note: "Accumulated online" },
   { value: 5, suffix: " yrs", label: "School team", note: "Grades 4 through 8" },
+];
+
+export type ChessRating = {
+  platform: string;
+  timeControl: string;
+  rating: number;
+  href: string;
+};
+
+export const chessRatings: ChessRating[] = [
+  {
+    platform: chessTelemetry.fideOnlineArena.network,
+    timeControl: "Rapid",
+    rating: chessTelemetry.fideOnlineArena.rapid,
+    href: chessTelemetry.fideOnlineArena.profileUrl,
+  },
+  {
+    platform: chessTelemetry.chessCom.platform,
+    timeControl: "Rapid",
+    rating: chessTelemetry.chessCom.fallbackRapid,
+    href: chessTelemetry.chessCom.profileUrl,
+  },
+  {
+    platform: chessTelemetry.lichess.platform,
+    timeControl: "Rapid",
+    rating: chessTelemetry.lichess.fallbackRapid,
+    href: chessTelemetry.lichess.profileUrl,
+  },
 ];
 
 export const chessResults = [
@@ -293,5 +452,37 @@ export const beyondActivities: BeyondActivity[] = [
     body: "Selected through interviews by teachers and participated in the school's Youth Parliament competition.",
     tone: "green",
     icon: "landmark",
+  },
+];
+
+export type FutureProject = {
+  id: string;
+  status: string;
+  title: string;
+  description?: string;
+  metrics?: { label: string; value: string }[];
+  milestone?: string;
+  prologueCta?: string;
+  usesAcmTelemetry?: boolean;
+  tone: Tone;
+};
+
+export const futureProjects: FutureProject[] = [
+  {
+    id: "original-thriller-novel",
+    status: "IN WRITING",
+    title: "Original Thriller Novel",
+    description:
+      "Drafting a full-length suspense thriller—developing multi-layered plot architecture, pacing, and character arcs.",
+    prologueCta: "Read Prologue · ~4 min read",
+    tone: "gold",
+  },
+  {
+    id: "fide-online-arena-acm",
+    status: chessTelemetry.fideOnlineArena.tierBadge,
+    title: "FIDE Online Arena — Arena Candidate Master (ACM)",
+    milestone: "Milestone: Reached ACM tier; currently working toward the 50-game rated streak requirement.",
+    usesAcmTelemetry: true,
+    tone: "gold",
   },
 ];

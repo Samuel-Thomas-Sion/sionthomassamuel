@@ -7,6 +7,7 @@ import {
   loadChessBoardChunk,
   loadLeadershipCubeChunk,
 } from "@/lib/idlePrefetch";
+import { ChessTelemetryBar } from "./ChessTelemetryPanel";
 import { CountUp, Reveal, Section, SectionCrosshairs, SectionHeading } from "./shared";
 
 const LazyAchievementDrum = lazy(loadAchievementDrumChunk);
@@ -147,7 +148,7 @@ function ChessBoardSkeleton() {
   );
 }
 
-/** Exact-dimension skeleton matching Section 06's centered sticky cube runway (0 CLS). */
+/** Exact-dimension skeleton matching Section 06's split sticky cube + 4-card dossier runway (0 CLS). */
 function LeadershipCubeSkeleton() {
   return (
     <div
@@ -164,19 +165,24 @@ function LeadershipCubeSkeleton() {
               eyebrow="Leadership"
               tone="gold"
               title="Bringing people together, at scale."
-              intro="Scroll through every face of the cube — communities, leagues, and debate."
+              intro="Rotate the 3D cube or select any card in the leadership dossier — both stay locked in sync."
             />
           </div>
-          <div className="mx-auto mb-5 grid w-full max-w-[min(100%,860px)] grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="h-[56px] rounded-xl border border-white/[0.08] bg-[#0e0e13]/75" />
-            ))}
+          <div className="leadership-split grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
+            <div className="flex flex-col items-center lg:col-span-7">
+              <div className="monolith-cube-stage mx-auto flex flex-col items-center justify-center">
+                <div className="h-[var(--cube-h)] w-[var(--cube-w)] rounded-2xl border border-white/[0.08] bg-[#101016]/85" />
+                <div className="h-[clamp(44px,6vw,72px)] w-full" />
+              </div>
+              <div className="mt-2 h-[76px] w-full max-w-[min(100%,520px)]" />
+            </div>
+            <div className="flex flex-col gap-2.5 lg:col-span-5">
+              <div className="mb-1 h-4 w-36 rounded bg-white/[0.06]" />
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="h-[108px] rounded-xl border border-white/[0.08] bg-[#0B0B10]/82" />
+              ))}
+            </div>
           </div>
-          <div className="monolith-cube-stage mx-auto flex flex-col items-center justify-center">
-            <div className="h-[var(--cube-h)] w-[var(--cube-w)] rounded-2xl border border-white/[0.08] bg-[#101016]/85" />
-            <div className="h-[clamp(44px,6vw,72px)] w-full" />
-          </div>
-          <div className="mx-auto mt-3 h-[76px] w-full max-w-[min(100%,680px)]" />
         </div>
       </div>
     </div>
@@ -256,6 +262,10 @@ export const LazyChessSection = memo(function LazyChessSection() {
           </Reveal>
         ))}
       </div>
+
+      <Reveal delay={90} className="mt-6">
+        <ChessTelemetryBar />
+      </Reveal>
 
       <div className="mt-8 grid items-stretch gap-6 lg:grid-cols-12 lg:gap-8">
         <Reveal className="w-full min-w-0 lg:col-span-7">

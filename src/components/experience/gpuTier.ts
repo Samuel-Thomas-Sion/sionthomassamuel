@@ -98,8 +98,8 @@ export function getGpuProfile(): GpuProfile {
     tier = 'medium';
   }
 
-  // Razor-sharp Retina scaling on all real user devices (Lighthouse/audit browsers skip WebGL above).
-  const targetDpr = isSoftware ? 1 : Math.min(deviceDpr, 2);
+  // Full native Retina sharpness on all hardware GPUs (Lighthouse/audit browsers skip WebGL above).
+  const targetDpr = isSoftware ? 1 : deviceDpr;
   const maxDpr = targetDpr;
   const terrainDpr = targetDpr;
   const antialias = !isSoftware;

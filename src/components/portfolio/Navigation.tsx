@@ -1,56 +1,141 @@
-import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Menu, X, ArrowUpRight } from "lucide-react";
 import { navigation, profile, socialLinks } from "@/data/portfolio";
 import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/branding/BrandMark";
 import { branding } from "@/data/branding";
+import {
+  getActiveChapter,
+  setActiveChapterImmediate,
+  subscribeActiveChapter,
+} from "@/lib/chapterTracker";
 import { inertialScrollToId } from "@/lib/scrollPhysics";
-import { sound } from "@/lib/sound";
+import { soundEngine } from "@/lib/sound";
 
-function useActiveSection() {
-  const [active, setActive] = useState<string>("home");
+const WAYPOINT_SHORT_LABELS: Record<(typeof navigation)[number]["id"], string> = {
+  home: "HOME",
+  about: "WORK",
+  achievements: "WINS",
+  olympiads: "MEDALS",
+  chess: "CHESS",
+  leadership: "LEAD",
+  beyond: "BEYOND",
+  projects: "NEXT",
+};
+
+/**
+ * Swiss-watch-inspired Chapter Scroll-Morphing Waypoint Rail pinned to the right edge on desktop.
+ * Uses direct DOM `data-active` + `aria-current` updates driven by the shared zero-layout-thrashing
+ * chapter tracker so scrolling through all 8 chapters incurs zero React re-renders.
+ */
+const ChapterWaypointRail = memo(function ChapterWaypointRail() {
+  const itemRefs = useRef<Array<HTMLAnchorElement | null>>([]);
+  const activeIdRef = useRef<string>(navigation[0]?.id ?? "home");
+
+  const applyActiveDom = useCallback((nextId: string) => {
+    activeIdRef.current = nextId;
+    navigation.forEach((item, idx) => {
+      const anchor = itemRefs.current[idx];
+      if (!anchor) return;
+      const isActive = item.id === nextId;
+      anchor.dataset["active"] = isActive ? "true" : "false";
+      if (isActive) {
+        anchor.setAttribute("aria-current", "location");
+      } else {
+        anchor.removeAttribute("aria-current");
+      }
+    });
+  }, []);
 
   useEffect(() => {
-    let raf = 0;
-    const nodeCache = new Map<string, HTMLElement>();
-
-    const getSectionEl = (id: string) => {
-      const existing = nodeCache.get(id);
-      if (existing && existing.isConnected) return existing;
-      const found = document.getElementById(id);
-      if (found) nodeCache.set(id, found);
-      return found;
-    };
-
-    const computeActive = () => {
-      raf = 0;
-      const vh = window.innerHeight || 800;
-      const probeY = vh * 0.42;
-      let current: string = navigation[0]?.id ?? "home";
-
-      for (const item of navigation) {
-        const el = getSectionEl(item.id);
-        if (!el) continue;
-        const rect = el.getBoundingClientRect();
-        if (rect.top <= probeY) {
-          current = item.id;
-        }
+    applyActiveDom(getActiveChapter());
+    return subscribeActiveChapter((nextId) => {
+      if (nextId !== activeIdRef.current) {
+        applyActiveDom(nextId);
       }
-      setActive((prev) => (prev === current ? prev : current));
-    };
+    });
+  }, [applyActiveDom]);
 
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(computeActive);
-    };
+  return (
+    <aside
+      aria-label="Chapter scroll waypoint rail"
+      className="chapter-rail pointer-events-none fixed right-6 top-1/2 z-40 hidden -translate-y-1/2 flex-col items-end gap-3 lg:flex"
+    >
+      {navigation.map((n, idx) => {
+        const num = String(idx + 1).padStart(2, "0");
+        const shortLabel = WAYPOINT_SHORT_LABELS[n.id];
+        const initialActive = idx === 0;
+        return (
+          <a
+            key={n.id}
+            ref={(el) => {
+              itemRefs.current[idx] = el;
+            }}
+            href={`#${n.id}`}
+            data-active={initialActive ? "true" : "false"}
+            aria-current={initialActive ? "location" : undefined}
+            aria-label={`Jump to chapter ${num}: ${n.label}`}
+            data-cursor="VIEW"
+            data-sound-own="true"
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              soundEngine.playMechanicalSwitch();
+              applyActiveDom(n.id);
+              setActiveChapterImmediate(n.id);
+              const target = document.getElementById(n.id);
+              if (target) {
+                const prefersReduced =
+                  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+                target.scrollIntoView({
+                  behavior: prefersReduced ? "auto" : "smooth",
+                  block: "start",
+                });
+              } else {
+                inertialScrollToId(n.id);
+              }
+            }}
+            style={{ "--i": idx } as CSSProperties}
+            className="chapter-waypoint pointer-events-auto group relative flex h-7 items-center justify-end focus-visible:outline-none"
+          >
+            {/* Inactive Hover Preview Pill (slides out cleanly on hover/focus) */}
+            <span
+              aria-hidden="true"
+              className="chapter-waypoint-preview pointer-events-none mr-2.5 translate-x-1.5 whitespace-nowrap rounded-full border border-[#E5C17B]/30 bg-[#0B0B0F]/88 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#E5C17B]/90 opacity-0 backdrop-blur-md transition-[opacity,transform] duration-300 ease-out group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 group-data-[active=true]:pointer-events-none group-data-[active=true]:mr-0 group-data-[active=true]:max-w-0 group-data-[active=true]:overflow-hidden group-data-[active=true]:border-0 group-data-[active=true]:px-0 group-data-[active=true]:opacity-0"
+            >
+              {num} · {shortLabel}
+            </span>
 
-    computeActive();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-    };
+            {/* Inactive Minimalist 12px Hairline Tick (collapses smoothly into active pill) */}
+            <span
+              aria-hidden="true"
+              className="chapter-waypoint-tick block h-[1.5px] w-3 rounded-full bg-white/20 transition-[width,opacity,background-color] duration-300 ease-out group-hover:w-5 group-hover:bg-[#E5C17B]/60 group-focus-visible:w-5 group-focus-visible:bg-[#E5C17B]/80 group-data-[active=true]:w-0 group-data-[active=true]:opacity-0"
+            />
+
+            {/* Active Morphing Smoked-Glass Horological Pill (expands smoothly from right edge) */}
+            <span className="chapter-waypoint-pill inline-flex max-w-0 origin-right scale-x-75 items-center gap-2 overflow-hidden whitespace-nowrap rounded-full border border-transparent bg-[#0B0B0F]/85 px-0 py-0 font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-[#E5C17B] opacity-0 backdrop-blur-md transition-[max-width,transform,opacity,border-color,padding,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-data-[active=true]:max-w-[148px] group-data-[active=true]:scale-x-100 group-data-[active=true]:border-[#E5C17B]/40 group-data-[active=true]:px-3 group-data-[active=true]:py-1 group-data-[active=true]:opacity-100 group-data-[active=true]:shadow-[0_10px_28px_-10px_rgba(229,193,123,0.45),inset_0_1px_0_rgba(255,255,255,0.12)]">
+              <span
+                aria-hidden="true"
+                className="chapter-waypoint-dot size-1.5 shrink-0 rounded-full bg-[#E5C17B] shadow-[0_0_8px_rgba(229,193,123,0.9)]"
+              />
+              <span className="tabular-nums">
+                {num} · {shortLabel}
+              </span>
+            </span>
+          </a>
+        );
+      })}
+    </aside>
+  );
+});
+
+function useActiveSection() {
+  const [active, setActive] = useState<string>(() => getActiveChapter());
+
+  useEffect(() => {
+    return subscribeActiveChapter((nextId) => {
+      setActive((prev) => (prev === nextId ? prev : nextId));
+    });
   }, []);
 
   return active;
@@ -248,10 +333,11 @@ export const Navigation = memo(function Navigation() {
                   aria-label={`${num} ${n.label}`}
                   title={`${num} · ${n.label}`}
                   data-cursor="VIEW"
+                  data-sound-own="true"
                   onClick={(e) => {
                     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
                     e.preventDefault();
-                    sound.tab();
+                    soundEngine.playMechanicalSwitch();
                     inertialScrollToId(n.id);
                   }}
                   className={`magnetic ripple group relative inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 font-mono text-[11px] tabular-nums tracking-[0.14em] transition-[color,background-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 active:scale-95 lg:px-3 ${
@@ -320,51 +406,8 @@ export const Navigation = memo(function Navigation() {
         </div>
       </header>
 
-      {/* Architectural Floating Chapter Wayfinding Rail (Desktop Right Edge) */}
-      <aside
-        aria-label="Chapter quick index"
-        className="chapter-rail pointer-events-none fixed right-5 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-2.5 xl:flex"
-      >
-        {navigation.map((n, idx) => {
-          const isActive = active === n.id;
-          const num = String(idx + 1).padStart(2, "0");
-          return (
-            <a
-              key={n.id}
-              href={`#${n.id}`}
-              aria-current={isActive ? "location" : undefined}
-              aria-label={`Jump to chapter ${num}: ${n.label}`}
-              data-cursor="VIEW"
-              onClick={(e) => {
-                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                e.preventDefault();
-                sound.tab();
-                inertialScrollToId(n.id);
-              }}
-              style={{ "--i": idx } as CSSProperties}
-              className="chapter-rail-item pointer-events-auto group flex items-center gap-2.5 py-0.5 focus-visible:outline-none"
-            >
-              <span
-                className={`pointer-events-none translate-x-1 rounded-full border border-white/[0.1] bg-[#08080C]/92 px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.18em] backdrop-blur-md transition-all duration-200 ${
-                  isActive
-                    ? "translate-x-0 border-primary/40 text-primary opacity-100"
-                    : "text-muted-foreground opacity-0 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
-                }`}
-              >
-                {num} · {n.label}
-              </span>
-              <span
-                aria-hidden="true"
-                className={`block h-[1.5px] rounded-full transition-all duration-300 ${
-                  isActive
-                    ? "w-7 bg-primary shadow-[0_0_12px_rgba(226,192,125,0.85)]"
-                    : "w-3 bg-white/25 group-hover:w-5 group-hover:bg-primary/75"
-                }`}
-              />
-            </a>
-          );
-        })}
-      </aside>
+      {/* Swiss-Watch Chapter Scroll-Morphing Waypoint Rail (Desktop Right Edge, Zero-Rerender) */}
+      <ChapterWaypointRail />
 
       <div
         className={`fixed inset-0 z-50 md:hidden ${open ? "" : "pointer-events-none"}`}

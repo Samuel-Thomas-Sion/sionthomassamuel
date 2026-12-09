@@ -1,5 +1,7 @@
 import { memo, useState, type CSSProperties } from "react";
-import { aboutBio, profile, techStack } from "@/data/portfolio";
+import { X } from "lucide-react";
+import { aboutBio, profile, stackProofs, techStack } from "@/data/portfolio";
+import { PipelineVisualizer } from "./PipelineVisualizer";
 import { ProjectShowcase } from "./ProjectShowcase";
 import { Reveal, Scramble, Section, SectionHeading, Typewriter, WordRise } from "./shared";
 
@@ -117,14 +119,24 @@ export const About = memo(function About() {
           <ProjectShowcase />
         </Reveal>
 
-        {/* Full-Width Lower Bento Bar: Stack · by real use */}
+        {/* Full-Width Interactive 4-Stage Multi-Agent Engineering Pipeline */}
+        <Reveal variant="pop" delay={135} className="lg:col-span-12">
+          <PipelineVisualizer />
+        </Reveal>
+
+        {/* Full-Width Lower Bento Bar: Stack · by real use (Interactive Stack -> Proof Cross-Highlighter) */}
         <Reveal variant="pop" delay={150} className="lg:col-span-12">
           <div className="glass-card bento-spotlight luxury-frame about-stack relative overflow-hidden rounded-2xl p-6 sm:p-8">
             <span className="flash-sweep" aria-hidden="true" />
             <div className="relative z-10 mb-6 flex flex-wrap items-baseline justify-between gap-2 border-b border-white/[0.08] pb-4">
-              <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-primary">
-                <Typewriter text="Stack · by real use" speed={24} delay={120} caret={true} />
-              </p>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-primary">
+                  <Typewriter text="Stack · by real use" speed={24} delay={120} caret={true} />
+                </p>
+                <span className="font-mono text-[11px] tracking-[0.12em] text-muted-foreground">
+                  Click any tool to inspect where it shipped.
+                </span>
+              </div>
               <p className="text-xs text-faint">Grouped by how each was used, not by claimed expertise.</p>
             </div>
             <div className="relative z-10 grid gap-6 md:grid-cols-2 md:gap-8">
@@ -157,10 +169,10 @@ export const About = memo(function About() {
                             type="button"
                             aria-pressed={isSelected}
                             onClick={() => setActiveTech((prev) => (prev === it ? null : it))}
-                            data-cursor="VIEW"
-                            className={`btn-champagne interactive-chip ripple cursor-pointer rounded-md border px-3 py-1.5 text-left font-mono text-xs transition-[transform,color,border-color,background-color] duration-150 hover:-translate-y-0.5 active:scale-95 ${
+                            data-cursor="INSPECT"
+                            className={`btn-champagne interactive-chip magnetic ripple cursor-pointer rounded-md border px-3 py-1.5 text-left font-mono text-xs transition-[transform,color,border-color,background-color] duration-150 hover:-translate-y-0.5 active:scale-95 ${
                               isSelected
-                                ? "border-primary/80 bg-primary/18 text-primary shadow-[0_0_18px_-4px_rgba(226,192,125,0.55)]"
+                                ? "border-[#E2C07D]/85 bg-[#E2C07D]/[0.16] text-primary shadow-[0_0_20px_-4px_rgba(226,192,125,0.55)]"
                                 : "border-white/[0.1] bg-[#08080C]/90 text-foreground/90 hover:border-primary/60 hover:text-primary"
                             }`}
                           >
@@ -173,6 +185,40 @@ export const About = memo(function About() {
                 </div>
               ))}
             </div>
+
+            {/* Live Stack -> Proof Readout Panel */}
+            {activeTech && stackProofs[activeTech] && (
+              <div
+                role="region"
+                aria-label="Selected technology proof"
+                aria-live="polite"
+                className="prologue-sheet relative z-10 mt-6 flex flex-col justify-between gap-4 rounded-xl border border-[#E2C07D]/45 bg-gradient-to-r from-[#16120B]/94 via-[#0C0B10]/94 to-[#08080C]/95 px-5 py-4 sm:flex-row sm:items-center sm:px-6"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-xs">
+                    <span className="font-semibold text-primary">{activeTech}</span>
+                    <span className="text-white/25" aria-hidden="true">
+                      →
+                    </span>
+                    <span className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                      {stackProofs[activeTech].project}
+                    </span>
+                  </div>
+                  <p className="text-sm font-light leading-relaxed text-[#E4E4E7]">
+                    {stackProofs[activeTech].outcome}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTech(null)}
+                  data-cursor="CLOSE"
+                  className="btn-gold-glass ripple magnetic inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 self-start whitespace-nowrap rounded-full px-4 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground hover:text-primary sm:self-center"
+                >
+                  <span>Clear</span>
+                  <X className="size-3.5 text-primary" aria-hidden="true" />
+                </button>
+              </div>
+            )}
           </div>
         </Reveal>
       </div>

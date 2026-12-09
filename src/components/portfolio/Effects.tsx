@@ -4,7 +4,7 @@ import { usePortfolioMotion } from "@/components/experience/MotionProvider";
 import { isLowEndOrAuditEnvironment } from "@/lib/idlePrefetch";
 import { registerRafTask } from "@/lib/rafTicker";
 import { inertialScrollTo, mountInertialScroll, scrollPhysics } from "@/lib/scrollPhysics";
-import { sound, type SoundState } from "@/lib/sound";
+import { soundEngine, type SoundState } from "@/lib/sound";
 
 /** Every card surface across the site gets the kinetic tilt + spotlight wrapper. */
 export const KINETIC_CARD_SELECTOR =
@@ -71,15 +71,22 @@ export function Effects() {
   const { paused, reduced } = usePortfolioMotion();
 
   useEffect(() => {
-    setAudioState(sound.getState());
-    return sound.subscribe(setAudioState);
+    setAudioState(soundEngine.getState());
+    const unsubscribe = soundEngine.subscribe(setAudioState);
+    const detachDelegation = soundEngine.attachGlobalDelegation();
+    return () => {
+      detachDelegation();
+      unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
     const isAudit = isLowEndOrAuditEnvironment();
     const reduce = paused || reduced || isAudit;
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
     const fine =
       !isAudit &&
+      !coarse &&
       (window.matchMedia("(hover: hover) and (pointer: fine)").matches ||
         window.matchMedia("(pointer: fine)").matches);
 
@@ -88,8 +95,6 @@ export function Effects() {
     let lastTiltCard: HTMLElement | null = null;
     let lastMoveTime = 0;
     let lastMagnetic: HTMLElement | null = null;
-    let lastHoverTarget: HTMLElement | null = null;
-    let lastMagTarget: HTMLElement | null = null;
     let pendingPointerEvent: PointerEvent | null = null;
     let scrollDirty = true;
     let topVisible = false;
@@ -209,7 +214,7 @@ export function Effects() {
       viewW = window.innerWidth;
       viewH = window.innerHeight;
       if (!trailCanvas || isAudit) return;
-      trailDpr = Math.min(window.devicePixelRatio || 1, 2);
+      trailDpr = Math.max(1, window.devicePixelRatio || 1);
       trailCanvas.width = Math.round(viewW * trailDpr);
       trailCanvas.height = Math.round(viewH * trailDpr);
     };
@@ -470,7 +475,6 @@ export function Effects() {
 
       if (!reduce && fine) {
         const now = performance.now();
-        const pan = (e.clientX / Math.max(viewW, 1)) * 2 - 1;
         let moveDist = 0;
         if (!cursor.visible) {
           cursor.rx = e.clientX;
@@ -487,8 +491,6 @@ export function Effects() {
           moveDist = Math.hypot(stepDx, stepDy);
           cursor.vx = cursor.vx * 0.48 + (stepDx / mdt) * 0.52;
           cursor.vy = cursor.vy * 0.48 + (stepDy / mdt) * 0.52;
-          const instSpeed = Math.hypot(cursor.vx, cursor.vy);
-          sound.whoosh(instSpeed, pan);
         }
         lastMoveTime = now;
         cursor.tx = e.clientX;
@@ -521,20 +523,7 @@ export function Effects() {
           cursor.locked = false;
         }
 
-        let firedSnap = false;
-        if (magTarget && magTarget !== lastMagTarget) {
-          sound.magneticSnap(pan);
-          firedSnap = true;
-        }
-        lastMagTarget = magTarget;
-
         cursor.label = resolveCursorLabel(t);
-        const hoverTarget =
-          t?.closest<HTMLElement>("a, button, [role='tab'], .interactive-chip, .stat-cell") ?? null;
-        if (hoverTarget && hoverTarget !== lastHoverTarget && !firedSnap) {
-          sound.hover(pan);
-        }
-        lastHoverTarget = hoverTarget;
         syncCursorDOM();
       }
 
@@ -814,19 +803,7 @@ export function Effects() {
 
     const onDown = (e: PointerEvent) => {
       const t = e.target as HTMLElement | null;
-      const isAudioControl = Boolean(t?.closest("[data-audio-dock]"));
-      if (!isAudioControl) {
-        sound.unlockFromGesture();
-      }
       if (reduce) return;
-
-      const pan = (e.clientX / Math.max(viewW, 1)) * 2 - 1;
-      const isChessSquare = Boolean(t?.closest(".chess-board-shell button"));
-      if (t?.closest('[role="tab"], .grade-monolith')) {
-        sound.tab(pan);
-      } else if (!isAudioControl && !isChessSquare) {
-        sound.click(pan);
-      }
 
       if (e.pointerType === "mouse" && fine && cursor.visible) {
         cursor.pressed = true;
@@ -881,15 +858,17 @@ export function Effects() {
       const tag = target?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
       if ((e.key === "m" || e.key === "M") && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        sound.toggle();
-      } else if (!sound.unlocked) {
-        sound.unlockFromGesture();
+        soundEngine.toggleSfx();
+      } else if (!soundEngine.unlocked) {
+        soundEngine.unlockFromGesture();
       }
     };
 
     syncScrollHairline();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("pointermove", onMove, { passive: true });
+    if (fine && !reduce) {
+      window.addEventListener("pointermove", onMove, { passive: true });
+    }
     window.addEventListener("pointerdown", onDown, { passive: true });
     window.addEventListener("pointerup", onUp, { passive: true });
     window.addEventListener("pointercancel", onUp, { passive: true });
@@ -956,12 +935,12 @@ export function Effects() {
       <button
         type="button"
         data-audio-dock
-        onClick={() => sound.toggleSfx()}
+        onClick={() => soundEngine.toggleSfx()}
         aria-pressed={sfxActive}
         aria-label={sfxActive ? "Mute cursor sound effects" : "Enable cursor sound effects"}
         title={sfxActive ? "Sound effects on (click or press M to mute)" : "Sound effects off (click or press M to enable)"}
         data-cursor={sfxActive ? "MUTE" : "SFX"}
-        className={`ripple magnetic fixed bottom-5 left-5 z-40 inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border bg-[#08080C]/92 px-3.5 font-mono text-[10px] uppercase tracking-[0.16em] transition-[transform,color,border-color] duration-200 active:scale-95 sm:bottom-6 sm:left-6 ${
+        className={`ripple magnetic fixed bottom-5 left-5 z-40 inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full border bg-[#08080C]/92 px-3.5 font-mono text-[10px] uppercase tracking-[0.16em] transition-[transform,color,border-color] duration-200 active:scale-95 sm:bottom-6 sm:left-6 ${
           sfxActive
             ? "border-primary/40 text-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_14px_32px_-12px_rgba(0,0,0,0.92),0_0_18px_-6px_rgba(226,192,125,0.45)] hover:border-primary/65"
             : "border-white/[0.11] text-muted-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_14px_32px_-12px_rgba(0,0,0,0.92)] hover:border-white/25 hover:text-foreground"

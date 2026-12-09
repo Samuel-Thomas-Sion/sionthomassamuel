@@ -3,6 +3,7 @@ import { ArrowUpRight, ExternalLink, Maximize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { showcaseProjects, type ShowcaseProject } from "@/data/portfolio";
+import { soundEngine } from "@/lib/sound";
 import { Typewriter } from "./shared";
 
 function ChessClubVisual({ project }: { project: ShowcaseProject }) {
@@ -82,6 +83,9 @@ export function ProjectShowcase() {
         : event.key === "End"
           ? count - 1
           : (index + (event.key === "ArrowRight" ? 1 : -1) + count) % count;
+    if (next !== activeIndex) {
+      soundEngine.playMechanicalSwitch();
+    }
     setActiveIndex(next);
     const nextProject = showcaseProjects[next];
     if (nextProject) {
@@ -123,10 +127,14 @@ export function ProjectShowcase() {
                 aria-selected={selected}
                 aria-controls={`showcase-panel-${project.id}`}
                 tabIndex={selected ? 0 : -1}
-                data-cursor="VIEW"
-                onClick={() => setActiveIndex(index)}
+                data-cursor="SWITCH"
+                data-sound-own="true"
+                onClick={() => {
+                  if (index !== activeIndex) soundEngine.playMechanicalSwitch();
+                  setActiveIndex(index);
+                }}
                 onKeyDown={(event) => handleKeyDown(event, index)}
-                className={`ripple relative z-10 min-h-9 min-w-0 truncate whitespace-nowrap rounded-full px-2.5 py-2 text-center text-[11px] font-medium transition-[color,transform] duration-150 active:scale-95 sm:px-4 sm:text-xs ${
+                className={`ripple relative z-10 min-h-11 min-w-0 truncate whitespace-nowrap rounded-full px-2.5 py-2 text-center text-[11px] font-medium transition-[color,transform] duration-150 active:scale-95 sm:px-4 sm:text-xs ${
                   selected ? "text-primary" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -162,12 +170,18 @@ export function ProjectShowcase() {
           </div>
 
           {(activeProject.embedUrl || activeProject.image) && (
-            <Dialog>
+            <Dialog
+              onOpenChange={(open) => {
+                if (open) soundEngine.playDrawerChime();
+                else soundEngine.playDrawerClose();
+              }}
+            >
               <DialogTrigger asChild>
                 <Button
                   variant="outline"
                   size="icon"
                   data-cursor="VIEW"
+                  data-sound-own="true"
                   aria-label={`Expand ${activeProject.title} preview`}
                   title="Expand preview"
                   className="btn-champagne shrink-0 rounded-full border-white/[0.1] bg-surface/80 hover:text-primary"
@@ -259,8 +273,8 @@ export function ProjectShowcase() {
                   style={{ "--i": 3 + linkIdx } as CSSProperties}
                   className={
                     isPrimary
-                      ? "kinetic-pop btn-gold-primary ripple magnetic inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-semibold"
-                      : "kinetic-pop btn-gold-glass ripple magnetic inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-medium"
+                      ? "kinetic-pop btn-gold-primary ripple magnetic inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-semibold"
+                      : "kinetic-pop btn-gold-glass ripple magnetic inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-medium"
                   }
                 >
                   <span>{link.label}</span>

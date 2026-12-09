@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Tone } from "@/data/portfolio";
 import { isLowEndOrAuditEnvironment } from "@/lib/idlePrefetch";
-import { sound } from "@/lib/sound";
 
 export const toneVar = (t: Tone) => `var(--${t})`;
 export const toneStyle = (t: Tone) => ({ "--tone": toneVar(t) }) as CSSProperties;
@@ -91,21 +90,24 @@ export function CountUp({
   useEffect(() => {
     const node = textRef.current;
     if (!inView || !active || started.current || !node) return;
-    started.current = true;
     if (
       window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
       isLowEndOrAuditEnvironment()
     ) {
+      started.current = true;
       node.textContent = `${prefix}${value.toLocaleString("en-IN")}${suffix}`;
       return;
     }
 
+    let cancelled = false;
     let raf = 0;
     const dur = 920;
     const startLoop = () => {
+      if (cancelled) return;
       const start = performance.now();
       let lastShown = -1;
       const tick = (t: number) => {
+        if (cancelled) return;
         const p = Math.min(1, (t - start) / dur);
         const eased = 1 - Math.pow(1 - p, 3);
         const current = Math.round(value * eased);
@@ -113,7 +115,11 @@ export function CountUp({
           lastShown = current;
           node.textContent = `${prefix}${current.toLocaleString("en-IN")}${suffix}`;
         }
-        if (p < 1) raf = requestAnimationFrame(tick);
+        if (p < 1) {
+          raf = requestAnimationFrame(tick);
+        } else {
+          started.current = true;
+        }
       };
       node.textContent = `${prefix}0${suffix}`;
       raf = requestAnimationFrame(tick);
@@ -123,6 +129,7 @@ export function CountUp({
     if (delay <= 0) startLoop();
 
     return () => {
+      cancelled = true;
       if (timer) window.clearTimeout(timer);
       cancelAnimationFrame(raf);
     };
@@ -172,14 +179,6 @@ export function SectionHeading({
   tone?: Tone;
 }) {
   const { ref, inView } = useInView<HTMLDivElement>();
-  const revealHeard = useRef(false);
-
-  useEffect(() => {
-    if (inView && !revealHeard.current) {
-      revealHeard.current = true;
-      sound.reveal();
-    }
-  }, [inView]);
 
   const titleText = typeof title === "string" ? title : null;
   return (
@@ -345,7 +344,12 @@ export function Scramble({ text, active, className = "" }: { text: string; activ
   );
 }
 
-/** Zero-React-rerender typewriter: writes typed/untyped slices directly to DOM nodes via refs. */
+/**
+ * Zero-React-rerender typewriter:
+ * - Renders an invisible layout ghost to reserve exact multi-line dimensions with zero reflow or mid-word splits.
+ * - Marks completion strictly after the final character types, so React StrictMode double-effects and
+ *   Preloader active-state toggles never leave text blank or frozen mid-sentence.
+ */
 export function Typewriter({
   text,
   speed = 28,
@@ -367,101 +371,113 @@ export function Typewriter({
 }) {
   const { ref, inView } = useInView<HTMLSpanElement>();
   const typedRef = useRef<HTMLSpanElement>(null);
-  const restRef = useRef<HTMLSpanElement>(null);
   const caretRef = useRef<HTMLSpanElement>(null);
-  const lastRunSignature = useRef<string | null>(null);
+  const completedSignature = useRef<string | null>(null);
 
   useEffect(() => {
     const typedEl = typedRef.current;
-    const restEl = restRef.current;
     const caretEl = caretRef.current;
-    if (!typedEl || !restEl) return;
+    if (!typedEl) return;
 
     const showFull = () => {
       typedEl.textContent = text;
-      restEl.textContent = "";
       if (caretEl) {
         caretEl.style.display = caret && keepCaret ? "inline-block" : "none";
         caretEl.className = "type-caret type-caret-blink";
       }
     };
 
+    const runSig = `${text}::${triggerKey ?? ""}`;
+
     if (
       window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
       isLowEndOrAuditEnvironment()
     ) {
+      completedSignature.current = runSig;
       showFull();
       return;
     }
 
-    const runSig = `${text}::${triggerKey ?? ""}`;
-
     if (!inView || !active) {
-      if (lastRunSignature.current !== runSig) {
+      if (completedSignature.current !== runSig) {
         typedEl.textContent = "";
-        restEl.textContent = text;
         if (caretEl) caretEl.style.display = "none";
+      } else {
+        showFull();
       }
       return;
     }
 
-    if (lastRunSignature.current === runSig) return;
-    lastRunSignature.current = runSig;
+    if (completedSignature.current === runSig) {
+      showFull();
+      return;
+    }
 
     typedEl.textContent = "";
-    restEl.textContent = text;
     if (caretEl && caret) {
       caretEl.style.display = "inline-block";
       caretEl.className = "type-caret type-caret-active";
     }
 
+    let cancelled = false;
     let i = 0;
-    let t: ReturnType<typeof setTimeout>;
+    let t: ReturnType<typeof setTimeout> | undefined;
+
     const step = () => {
+      if (cancelled) return;
       i += 1;
       typedEl.textContent = text.slice(0, i);
-      restEl.textContent = text.slice(i);
       const typedChar = text[i - 1];
-      if (i % 2 === 1 && typedChar && typedChar !== " ") {
-        sound.typeTick();
-      }
       if (i < text.length) {
-        const prevChar = typedChar;
         const punctuationPause =
-          prevChar === "." || prevChar === "!" || prevChar === "?"
-            ? speed * 6.5
-            : prevChar === "," || prevChar === "·" || prevChar === "—"
-              ? speed * 3.2
+          typedChar === "." || typedChar === "!" || typedChar === "?"
+            ? speed * 5.2
+            : typedChar === "," || typedChar === "·" || typedChar === "—"
+              ? speed * 2.6
               : 0;
-        const jitter = Math.random() * speed * 0.45;
+        const jitter = Math.random() * speed * 0.4;
         t = setTimeout(step, speed + jitter + punctuationPause);
-      } else if (caretEl && caret) {
-        caretEl.className = "type-caret type-caret-blink";
-        if (!keepCaret) {
-          t = setTimeout(() => {
-            if (caretEl) caretEl.style.display = "none";
-          }, 1200);
+      } else {
+        completedSignature.current = runSig;
+        if (caretEl && caret) {
+          caretEl.className = "type-caret type-caret-blink";
+          if (!keepCaret) {
+            t = setTimeout(() => {
+              if (!cancelled && caretEl) caretEl.style.display = "none";
+            }, 1100);
+          }
         }
       }
     };
-    t = setTimeout(step, delay);
-    return () => clearTimeout(t);
+
+    if (text.length === 0) {
+      completedSignature.current = runSig;
+      showFull();
+    } else {
+      t = setTimeout(step, delay);
+    }
+
+    return () => {
+      cancelled = true;
+      if (t !== undefined) clearTimeout(t);
+    };
   }, [inView, active, text, speed, delay, caret, keepCaret, triggerKey]);
 
   return (
     <span ref={ref} aria-label={text} className={`typewriter-wrap ${className}`}>
-      <span ref={typedRef} aria-hidden="true">
+      <span className="invisible select-none" aria-hidden="true">
         {text}
       </span>
-      {caret && (
-        <span
-          ref={caretRef}
-          aria-hidden="true"
-          style={{ display: "none" }}
-          className="type-caret type-caret-blink"
-        />
-      )}
-      <span ref={restRef} aria-hidden="true" className="invisible" />
+      <span className="absolute inset-0" aria-hidden="true">
+        <span ref={typedRef}>{text}</span>
+        {caret && (
+          <span
+            ref={caretRef}
+            style={{ display: "none" }}
+            className="type-caret type-caret-blink"
+          />
+        )}
+      </span>
     </span>
   );
 }

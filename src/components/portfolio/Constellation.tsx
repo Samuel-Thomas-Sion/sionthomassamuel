@@ -10,12 +10,20 @@ export function Constellation() {
     if (!ctx) return;
     const green = getComputedStyle(document.documentElement).getPropertyValue("--green").trim() || "oklch(0.88 0.22 155)";
     let w = 0, h = 0, raf = 0, visible = true;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let dpr = Math.max(1, window.devicePixelRatio || 1);
+    let rectLeft = 0, rectTop = 0;
     const pts = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), vx: (Math.random() - 0.5) * 0.00035, vy: (Math.random() - 0.5) * 0.00035 }));
     const mouse = { x: -1, y: -1 };
+    const syncRect = () => {
+      const r = c.getBoundingClientRect();
+      rectLeft = r.left;
+      rectTop = r.top;
+    };
     const resize = () => {
+      dpr = Math.max(1, window.devicePixelRatio || 1);
       w = c.clientWidth; h = c.clientHeight;
-      c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      syncRect();
     };
     const draw = () => {
       ctx.clearRect(0, 0, w, h);
@@ -37,14 +45,15 @@ export function Constellation() {
       }
       if (visible && !document.hidden) raf = requestAnimationFrame(draw);
     };
-    const onMove = (e: PointerEvent) => { const r = c.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; };
-    const io = new IntersectionObserver(([e]) => { visible = !!e?.isIntersecting; cancelAnimationFrame(raf); if (visible) raf = requestAnimationFrame(draw); });
+    const onMove = (e: PointerEvent) => { mouse.x = e.clientX - rectLeft; mouse.y = e.clientY - rectTop; };
+    const io = new IntersectionObserver(([e]) => { visible = !!e?.isIntersecting; cancelAnimationFrame(raf); if (visible) { syncRect(); raf = requestAnimationFrame(draw); } });
     const onVis = () => { cancelAnimationFrame(raf); if (!document.hidden && visible) raf = requestAnimationFrame(draw); };
     resize(); io.observe(c);
-    window.addEventListener("resize", resize);
+    window.addEventListener("resize", resize, { passive: true });
+    window.addEventListener("scroll", syncRect, { passive: true });
     window.addEventListener("pointermove", onMove, { passive: true });
     document.addEventListener("visibilitychange", onVis);
-    return () => { cancelAnimationFrame(raf); io.disconnect(); window.removeEventListener("resize", resize); window.removeEventListener("pointermove", onMove); document.removeEventListener("visibilitychange", onVis); };
+    return () => { cancelAnimationFrame(raf); io.disconnect(); window.removeEventListener("resize", resize); window.removeEventListener("scroll", syncRect); window.removeEventListener("pointermove", onMove); document.removeEventListener("visibilitychange", onVis); };
   }, []);
   return <canvas ref={ref} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden />;
 }
