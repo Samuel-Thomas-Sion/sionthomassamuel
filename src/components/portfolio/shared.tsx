@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Tone } from "@/data/portfolio";
+import { sound } from "@/lib/sound";
 
 export const toneVar = (t: Tone) => `var(--${t})`;
 export const toneStyle = (t: Tone) => ({ "--tone": toneVar(t) }) as CSSProperties;
@@ -147,6 +148,16 @@ export function SectionHeading({
   tone?: Tone;
 }) {
   const { ref, inView } = useInView<HTMLDivElement>();
+  const revealHeard = useRef(false);
+
+  useEffect(() => {
+    if (inView && !revealHeard.current) {
+      revealHeard.current = true;
+      sound.reveal();
+    }
+  }, [inView]);
+
+  const titleText = typeof title === "string" ? title : null;
   return (
     <div ref={ref} className={`reveal section-heading mb-[var(--heading-mb)] ${inView ? "is-in" : ""}`}>
       <div className="mb-5 flex items-center gap-4 font-mono text-[clamp(0.65rem,0.85vw,0.72rem)] uppercase tracking-[0.26em] text-muted-foreground">
@@ -154,18 +165,49 @@ export function SectionHeading({
         <span className="heading-line h-px w-10 bg-primary/40" aria-hidden />
         <Typewriter text={eyebrow} active={inView} speed={26} delay={60} caret={true} />
       </div>
-      <h2
-        id={`${id}-h`}
-        className="section-heading-title max-w-4xl font-serif text-[clamp(2rem,4.4vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-foreground [text-wrap:balance]"
-      >
-        {title}
-      </h2>
+      {titleText !== null ? (
+        <h2
+          id={`${id}-h`}
+          className="section-heading-title max-w-4xl font-serif text-[clamp(2rem,4.4vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-foreground [text-wrap:balance]"
+        >
+          <WordRise text={titleText} active={inView} />
+        </h2>
+      ) : (
+        <h2
+          id={`${id}-h`}
+          className="section-heading-title max-w-4xl font-serif text-[clamp(2rem,4.4vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-foreground [text-wrap:balance]"
+        >
+          {title}
+        </h2>
+      )}
       {intro && (
         <p className="mt-4 max-w-2xl text-[clamp(0.95rem,1.2vw,1.15rem)] font-light leading-relaxed text-muted-foreground">
           <Typewriter text={intro} active={inView} speed={18} delay={220} caret={true} />
         </p>
       )}
     </div>
+  );
+}
+
+/** Word-by-word masked rise for large display titles (reduced-motion safe). */
+export function WordRise({ text, active }: { text: string; active?: boolean }) {
+  const { ref, inView } = useInView<HTMLSpanElement>();
+  const go = active ?? inView;
+  const reduce =
+    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const words = text.split(" ");
+  if (reduce) return <span>{text}</span>;
+  return (
+    <span ref={ref} aria-label={text} className="word-rise-wrap">
+      {words.map((w, i) => (
+        <span key={`${w}-${i}`} aria-hidden className="word-rise-mask">
+          <span className="word-rise-word" style={{ transitionDelay: `${i * 70}ms` }}>
+            {w}
+            {i < words.length - 1 ? "\u00A0" : ""}
+          </span>
+        </span>
+      ))}
+    </span>
   );
 }
 
