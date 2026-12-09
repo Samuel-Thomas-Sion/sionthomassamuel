@@ -2382,3 +2382,27 @@ html[data-tab-hidden='true'] .portfolio-motion * { animation-play-state: paused;
 @media (max-width: 767px) { .atmo-telemetry, .atmo-ticks { display: none; } }
 .portfolio-motion[data-motion='calm'] .atmo-sweep { display: none; }
 @media (prefers-reduced-motion: reduce) { .atmo-sweep, .cursor-trail-canvas { display: none; } }
+
+/* Word-by-word masked rise for section display titles */
+.word-rise-wrap { display: inline; }
+.word-rise-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.word-rise-word {
+  display: inline-block;
+  transform: translateY(110%);
+  opacity: 0;
+  transition:
+    transform 900ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.section-heading.is-in .word-rise-word,
+.word-rise-word.is-in {
+  transform: translateY(0);
+  opacity: 1;
+}
+.word-rise-mask {
+  will-change: transform;
+}

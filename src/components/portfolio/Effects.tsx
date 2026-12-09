@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, Volume2, VolumeX } from "lucide-react";
 import { usePortfolioMotion } from "@/components/experience/MotionProvider";
+import { sound } from "@/lib/sound";
 
 /** Every card surface across the site gets the kinetic tilt + spotlight wrapper. */
 export const KINETIC_CARD_SELECTOR =
@@ -30,7 +31,10 @@ export function Effects() {
   const cursorPillRef = useRef<HTMLDivElement>(null);
   const cursorLabelRef = useRef<HTMLSpanElement>(null);
   const [showTop, setShowTop] = useState(false);
+  const [soundOn, setSoundOn] = useState(false);
   const { paused, reduced } = usePortfolioMotion();
+
+  useEffect(() => sound.subscribe(setSoundOn), []);
 
   useEffect(() => {
     const reduce = paused || reduced;
@@ -47,6 +51,7 @@ export function Effects() {
     let lastTiltCard: HTMLElement | null = null;
     let lastMoveTime = 0;
     let lastMagnetic: HTMLElement | null = null;
+    let lastHoverTarget: HTMLElement | null = null;
 
     // Cache element rects between scrolls/resizes so mousemove never triggers repeated layout reads
     let rectCacheVersion = 0;
@@ -477,6 +482,11 @@ export function Effects() {
           } else { cursor.mx = 0; cursor.my = 0; }
         } else { cursor.mx = 0; cursor.my = 0; }
         cursor.label = resolveCursorLabel(t);
+        const hoverTarget = t?.closest<HTMLElement>("a, button, [role='tab'], .interactive-chip") ?? null;
+        if (hoverTarget && hoverTarget !== lastHoverTarget) {
+          sound.hover();
+        }
+        lastHoverTarget = hoverTarget;
         syncCursorDOM();
         ensureCursorLoop();
       }
@@ -555,6 +565,7 @@ export function Effects() {
 
     const onDown = (e: PointerEvent) => {
       if (reduce) return;
+      sound.click();
       if (e.pointerType === "mouse" && fine && cursor.visible) {
         cursor.pressed = true;
         syncCursorDOM();
@@ -660,6 +671,18 @@ export function Effects() {
         <span ref={cursorLabelRef} className="magnetic-cursor-label" />
       </div>
       <div ref={cursorDotRef} className="magnetic-cursor-dot" aria-hidden="true" />
+
+      {/* Sound Design Toggle (fully synthesized audio, off by default) */}
+      <button
+        type="button"
+        onClick={() => sound.toggle()}
+        aria-pressed={soundOn}
+        aria-label={soundOn ? "Mute interface sounds" : "Enable interface sounds"}
+        data-cursor={soundOn ? "MUTE" : "SOUND"}
+        className="glass-card ripple magnetic fixed bottom-6 left-6 z-40 grid size-11 place-items-center rounded-full text-primary transition-[transform,opacity,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-[0_0_20px_rgba(226,192,125,0.34)]"
+      >
+        {soundOn ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
+      </button>
 
       {/* Back to Top Floating Button */}
       <a
