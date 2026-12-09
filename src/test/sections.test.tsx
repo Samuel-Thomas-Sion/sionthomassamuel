@@ -62,6 +62,29 @@ describe("Section 02 — Interactive 2-Tab Project Showcase", () => {
     fireEvent.keyDown(chessClubTab, { key: "ArrowLeft" });
     expect(screen.getByRole("tab", { name: "ClauseGuard" })).toHaveAttribute("aria-selected", "true");
   });
+
+  it("renders the AI systems architect bio and the fourth AI Orchestration stack group", () => {
+    render(<About />);
+
+    expect(
+      screen.getByText(
+        /orchestrating AI engineering workflows, playing competitive chess, and building communities\. Rather than hand-typing every line of boilerplate, I architect and ship software by coordinating multiple AI coding agents—spanning Bolt, Lovable, Kilo Code, and Google AI Studio—through a single GitHub repository, enforcing production-grade speed and clean architecture on every commit\./i
+      )
+    ).toBeInTheDocument();
+
+    expect(screen.getByRole("heading", { level: 3, name: "AI Orchestration" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: "Multi-Agent Workflows (Bolt, Lovable, Kilo Code, Google AI Studio)",
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "GitHub Repo Coordination & Diff Review" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "99/100 Lighthouse Performance Engineering" })
+    ).toBeInTheDocument();
+  });
 });
 
 describe("SocialDock — Collapsible & Expandable Sidebar", () => {

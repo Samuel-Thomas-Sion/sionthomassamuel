@@ -1,5 +1,5 @@
 import { memo, useState, type CSSProperties } from "react";
-import { profile, techStack } from "@/data/portfolio";
+import { aboutBio, profile, techStack } from "@/data/portfolio";
 import { ProjectShowcase } from "./ProjectShowcase";
 import { Reveal, Scramble, Section, SectionHeading, Typewriter, WordRise } from "./shared";
 
@@ -45,11 +45,10 @@ export const About = memo(function About() {
                   <span className="float-left mr-3 mt-1 font-serif text-6xl font-semibold leading-[0.8] text-primary transition-transform duration-200 hover:scale-110">
                     I
                   </span>
-                  ’m {profile.firstName}
+                  'm {profile.firstName}
                   {profile.age ? `, ${profile.age},` : ""} a student at{" "}
-                  <span className="font-medium text-foreground">{profile.school}</span> in {profile.city}. My work sits
-                  where three interests meet: writing software, playing competitive chess and bringing people together
-                  into communities.
+                  <span className="font-medium text-foreground">{profile.school}</span> in {profile.city}.{" "}
+                  {aboutBio.lead}
                 </p>
                 <p className="stagger-child" style={{ "--i": 2 } as CSSProperties}>
                   I led my team to first place at the HridhAi Hackathon 2026 by building its backend and a retrieval-based
@@ -128,7 +127,7 @@ export const About = memo(function About() {
               </p>
               <p className="text-xs text-faint">Grouped by how each was used, not by claimed expertise.</p>
             </div>
-            <div className="relative z-10 grid gap-6 md:grid-cols-3 md:gap-8">
+            <div className="relative z-10 grid gap-6 md:grid-cols-2 md:gap-8">
               {techStack.map((g, gIdx) => (
                 <div
                   key={g.group}
@@ -159,7 +158,7 @@ export const About = memo(function About() {
                             aria-pressed={isSelected}
                             onClick={() => setActiveTech((prev) => (prev === it ? null : it))}
                             data-cursor="VIEW"
-                            className={`btn-champagne interactive-chip ripple cursor-pointer rounded-md border px-3 py-1.5 font-mono text-xs transition-[transform,color,border-color,background-color] duration-150 hover:-translate-y-0.5 active:scale-95 ${
+                            className={`btn-champagne interactive-chip ripple cursor-pointer rounded-md border px-3 py-1.5 text-left font-mono text-xs transition-[transform,color,border-color,background-color] duration-150 hover:-translate-y-0.5 active:scale-95 ${
                               isSelected
                                 ? "border-primary/80 bg-primary/18 text-primary shadow-[0_0_18px_-4px_rgba(226,192,125,0.55)]"
                                 : "border-white/[0.1] bg-[#08080C]/90 text-foreground/90 hover:border-primary/60 hover:text-primary"

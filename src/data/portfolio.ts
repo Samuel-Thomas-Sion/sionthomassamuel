@@ -126,10 +126,23 @@ export const featured = [
   { tone: "gold" as Tone, kicker: "Community", title: "The Codex", result: "208 Members", target: "leadership" },
 ];
 
+export const aboutBio = {
+  lead: "My work sits where three interests meet: orchestrating AI engineering workflows, playing competitive chess, and building communities. Rather than hand-typing every line of boilerplate, I architect and ship software by coordinating multiple AI coding agents—spanning Bolt, Lovable, Kilo Code, and Google AI Studio—through a single GitHub repository, enforcing production-grade speed and clean architecture on every commit.",
+};
+
 export const techStack = [
   { group: "Developed with", tone: "green" as Tone, items: ["Python", "FastAPI", "SQLite", "JavaScript"] },
   { group: "Used in projects", tone: "purple" as Tone, items: ["Retrieval-Augmented Generation", "AI integration"] },
   { group: "This portfolio", tone: "cyan" as Tone, items: ["React", "TypeScript", "Tailwind CSS", "Three.js"] },
+  {
+    group: "AI Orchestration",
+    tone: "gold" as Tone,
+    items: [
+      "Multi-Agent Workflows (Bolt, Lovable, Kilo Code, Google AI Studio)",
+      "GitHub Repo Coordination & Diff Review",
+      "99/100 Lighthouse Performance Engineering",
+    ],
+  },
 ];
 
 export type Achievement = {
