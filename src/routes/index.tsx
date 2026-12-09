@@ -25,6 +25,10 @@ const description =
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
+      {
+        name: "google-site-verification",
+        content: "55eFZql_jME43C-LmNkuH5hXqwdZpWNC3ZJkkSeU_sg",
+      },
       { title },
       { name: "description", content: description },
       {
