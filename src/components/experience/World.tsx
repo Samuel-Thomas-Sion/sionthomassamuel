@@ -644,12 +644,21 @@ function AmbientDepthLayer({
     const scrollProgress = scrollRef.current;
     const t = timeRef.current;
 
-    // Camera glides smoothly with damped mouse inertia and subtle depth breathing on scroll
+    // Camera dives through the particle corridor as the story scrolls, with damped mouse
+    // inertia, a cinematic bank on scroll and speed-reactive FOV widening during fast scrolls
     camera.position.x = damp(camera.position.x, px * 1.15, dt, 3.4);
     camera.position.y = damp(camera.position.y, -py * 0.85 - scrollVelRef.current * 0.3, dt, 3.4);
-    camera.position.z = damp(camera.position.z, 8.0 - absScrollVel * 0.35, dt, 3.6);
+    camera.position.z = damp(camera.position.z, 8.0 - scrollProgress * 24.0 - absScrollVel * 0.35, dt, 2.6);
     camera.rotation.x = damp(camera.rotation.x, -scrollVelRef.current * 0.015, dt, 3.8);
-    camera.rotation.z = damp(camera.rotation.z, -px * 0.022, dt, 3.2);
+    camera.rotation.y = damp(camera.rotation.y, scrollProgress * 0.14 - px * 0.02, dt, 3.0);
+    camera.rotation.z = damp(camera.rotation.z, -px * 0.022 - scrollProgress * 0.06, dt, 3.2);
+
+    const targetFov = 50 + Math.min(absScrollVel * 12, 9);
+    const perspective = camera as THREE.PerspectiveCamera;
+    if (perspective.isPerspectiveCamera && Math.abs(perspective.fov - targetFov) > 0.01) {
+      perspective.fov = damp(perspective.fov, targetFov, dt, 4.0);
+      perspective.updateProjectionMatrix();
+    }
 
     // Cursor-tracking warm champagne & bronze lighting across the floating prisms
     if (cursorLightRef.current) {
@@ -692,9 +701,10 @@ function AmbientDepthLayer({
       group.position.y = damp(group.position.y, targetY, dt, 3.6);
       group.position.z = targetZ;
 
-      // Smooth fade/scale near the far horizon and close camera plane so wrapping is invisible
-      const nearClip = 1 - THREE.MathUtils.smoothstep(wrappedZ, -2.2, 2.0);
-      const farClip = THREE.MathUtils.smoothstep(wrappedZ, -40, -32);
+      // Smooth fade/scale relative to the diving camera so wrapping and close flybys stay invisible
+      const relZ = targetZ - camera.position.z;
+      const nearClip = 1 - THREE.MathUtils.smoothstep(relZ, -2.2, 2.0);
+      const farClip = THREE.MathUtils.smoothstep(relZ, -40, -32);
       const s = spec.scale * (0.85 + 0.15 * aspectScale) * nearClip * farClip * (1 + shock * 0.08);
       group.scale.setScalar(Math.max(0.001, s));
 

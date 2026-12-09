@@ -2,8 +2,9 @@
 
 ## Product intent & audience
 
-- Personal portfolio/showcase site ("ClauseGuard" is a featured case study) with heavy 3D presentation, aimed at Awwwards-level polish.
+- Personal portfolio/showcase site with heavy 3D presentation, aimed at Awwwards-level polish.
 - Content is factual and must not be altered misleadingly: copy, numbers, achievements, links, and sections are treated as fixed truth; only presentation may change.
+- User keeps pushing for "best website ever seen" Awwwards-level ambition.
 
 ## Brand personality & voice
 
@@ -16,15 +17,17 @@
 - 3D scene: champagne-gold particle atmosphere, obsidian prisms, 3D monogram, gold chess king, medals.
 - Post-processing pipeline (BackgroundComposer): UnrealBloom for gold glow halos, vignette, fine animated film grain (prevents OLED banding), filmic tone; MSAA render targets to keep edges sharp.
 - Gold materials use emissive warmth so metals feed the bloom pass convincingly.
+- Scroll-linked camera dive (implemented): camera travels ~24 units deeper into the particle corridor on scroll, with gentle bank (roll/yaw), speed-reactive lens widening (FOV opens during fast scroll, settles after), and prism fade math tracking the moving camera for clean close flybys.
 - Performance/accessibility: heavy effects scale down or disable on low-power/mobile; `prefers-reduced-motion` disables the pipeline; composer falls back gracefully if unavailable.
-- Direction to push further: scroll-linked camera diving through particle field between sections; case-study-style intro animation for ClauseGuard.
+- Remaining direction: case-study-style intro animation for featured work.
 
 ## Decisions, constraints & rationale
 
 - Award-push redesign explicitly allowed to change everything visually, with hard constraint: preserve all information/copy accuracy.
-- Upgrade strategy: cinematic layering (bloom/vignette/grain) on top of existing 3D scene rather than rebuilding; content untouched.
-- Verification bar: build must pass and full test suite (40 tests) green before delivering; note `@testing-library/dom` needed installing as peer dep.
+- Upgrade strategy: cinematic layering on top of existing 3D scene rather than rebuilding; content untouched.
+- Verification bar: build must pass and full test suite (40 tests) green before delivering; `@testing-library/dom` installed as peer dep.
 
 ## Open questions & assumptions
 
-- Assumed existing 3D components and content structure should remain; full Awwwards submission likely needs scroll-driven camera work and intro animations (user not yet confirmed).
+- Ambiguity to resolve: user said "without a ClauseGuard showcase" — assistant interpreted as "no new showcase" and kept existing content; user may actually want the ClauseGuard section removed. Awaiting confirmation before touching content.
+- Assumed existing 3D components remain; full Awwwards push likely still wants intro animations (user not yet confirmed).
