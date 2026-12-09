@@ -6,6 +6,7 @@ import { monogramContours } from '@/data/monogram';
 import { containsPoint, damp } from './motion';
 import { usePortfolioMotion } from './MotionProvider';
 import { Quality } from './Quality';
+import { CinematicPass } from './CinematicPass';
 import { getGpuProfile, type GpuProfile } from './gpuTier';
 
 type Input = {
@@ -520,7 +521,7 @@ function AmbientDepthLayer({
       clearcoatRoughness: 0.08,
       flatShading: true,
       emissive: '#1b1407',
-      emissiveIntensity: 0.26,
+      emissiveIntensity: 0.38,
       envMapIntensity: 1.75,
       transparent: true,
       opacity: 0.88,
@@ -539,7 +540,7 @@ function AmbientDepthLayer({
       roughness: 0.18,
       clearcoat: 0.65,
       emissive: '#5a4315',
-      emissiveIntensity: 0.34,
+      emissiveIntensity: 0.55,
       envMapIntensity: 1.75,
     });
 
@@ -549,7 +550,7 @@ function AmbientDepthLayer({
       roughness: 0.24,
       clearcoat: 0.48,
       emissive: '#3c2b0d',
-      emissiveIntensity: 0.24,
+      emissiveIntensity: 0.36,
       envMapIntensity: 1.5,
     });
 
@@ -1504,6 +1505,9 @@ export default function World({ mode, focus = 0 }: { mode: Mode; focus?: number 
           />
         )}
         <Quality animated={animated} root={root} />
+        {mode === 'terrain' && animated && (
+          <CinematicPass active={animated} profile={gpuProfile} />
+        )}
         {mode === 'terrain' ? (
           <AmbientDepthLayer input={input} reduce={stopped} profile={gpuProfile} />
         ) : mode === 'monogram' ? (
