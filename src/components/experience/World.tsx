@@ -712,44 +712,44 @@ function AmbientDepthLayer({
 
     const obsidianFacetMat = new THREE.MeshPhysicalMaterial({
       color: '#0A0A0F',
-      metalness: 0.92,
-      roughness: 0.14,
-      clearcoat: 0.95,
-      clearcoatRoughness: 0.08,
+      metalness: 0.88,
+      roughness: 0.24,
+      clearcoat: 0.42,
+      clearcoatRoughness: 0.24,
       flatShading: true,
       emissive: '#1b1407',
-      emissiveIntensity: 0.38,
-      envMapIntensity: 1.75,
+      emissiveIntensity: 0.16,
+      envMapIntensity: 0.9,
       transparent: true,
-      opacity: 0.84,
+      opacity: 0.86,
     });
 
     const innerCrystalMat = new THREE.MeshPhysicalMaterial({
       color: colors.champagne,
-      metalness: 0.86,
-      roughness: 0.22,
+      metalness: 0.82,
+      roughness: 0.28,
       emissive: colors.champagne,
-      emissiveIntensity: 0.95,
-      envMapIntensity: 1.6,
+      emissiveIntensity: 0.42,
+      envMapIntensity: 0.95,
     });
 
     const gateObsidianMat = new THREE.MeshPhysicalMaterial({
       color: '#09090D',
-      metalness: 0.88,
-      roughness: 0.22,
-      clearcoat: 0.72,
-      clearcoatRoughness: 0.14,
+      metalness: 0.85,
+      roughness: 0.26,
+      clearcoat: 0.38,
+      clearcoatRoughness: 0.24,
       emissive: '#151006',
-      emissiveIntensity: 0.24,
-      envMapIntensity: 1.5,
+      emissiveIntensity: 0.16,
+      envMapIntensity: 0.95,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.8,
     });
 
     const gateGoldTrimMat = new THREE.MeshBasicMaterial({
       color: colors.champagne,
       transparent: true,
-      opacity: 0.58,
+      opacity: 0.44,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
@@ -757,28 +757,28 @@ function AmbientDepthLayer({
     const goldEdgeMat = new THREE.LineBasicMaterial({
       color: colors.champagne,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.64,
       depthWrite: false,
     });
 
     const goldCollarMat = new THREE.MeshPhysicalMaterial({
       color: colors.champagne,
-      metalness: 0.96,
-      roughness: 0.18,
-      clearcoat: 0.65,
+      metalness: 0.92,
+      roughness: 0.24,
+      clearcoat: 0.32,
       emissive: '#5a4315',
-      emissiveIntensity: 0.55,
-      envMapIntensity: 1.75,
+      emissiveIntensity: 0.26,
+      envMapIntensity: 1.05,
     });
 
     const bronzeCollarMat = new THREE.MeshPhysicalMaterial({
       color: colors.bronze,
-      metalness: 0.93,
-      roughness: 0.24,
-      clearcoat: 0.48,
+      metalness: 0.88,
+      roughness: 0.28,
+      clearcoat: 0.24,
       emissive: '#3c2b0d',
-      emissiveIntensity: 0.36,
-      envMapIntensity: 1.5,
+      emissiveIntensity: 0.2,
+      envMapIntensity: 0.95,
     });
 
     const filamentMat = new THREE.MeshBasicMaterial({
@@ -944,7 +944,7 @@ function AmbientDepthLayer({
         camera.position.y - py * 6.2 + 1.0 - scrollVelRef.current * 1.4,
         camera.position.z - 3.8,
       );
-      cursorLightRef.current.intensity = 36 + smoothSpeed.current * 24 + shock * 56 + absScrollVel * 22;
+      cursorLightRef.current.intensity = 14 + smoothSpeed.current * 6 + shock * 10 + absScrollVel * 5;
     }
     if (rimLightRef.current) {
       rimLightRef.current.position.set(
@@ -952,13 +952,13 @@ function AmbientDepthLayer({
         camera.position.y + py * 4.6 - 1.5,
         camera.position.z - 18.0,
       );
-      rimLightRef.current.intensity = 20 + absScrollVel * 16;
+      rimLightRef.current.intensity = 9 + absScrollVel * 5;
     }
 
     // 4. Scroll-Driven Kinetic Obsidian Portal Gates (parting smoothly open as you pass through)
     const aspectScale = THREE.MathUtils.clamp(size.width / 1280, 0.72, 1.28);
-    prismAssets.gateGoldTrimMat.opacity = 0.38 + Math.min(absScrollVel * 0.42, 0.5) + shock * 0.24;
-    prismAssets.innerCrystalMat.emissiveIntensity = 0.85 + absScrollVel * 0.75 + shock * 1.1;
+    prismAssets.gateGoldTrimMat.opacity = 0.32 + Math.min(absScrollVel * 0.26, 0.3) + shock * 0.12;
+    prismAssets.innerCrystalMat.emissiveIntensity = 0.42 + Math.min(absScrollVel * 0.22, 0.28) + shock * 0.2;
 
     for (let i = 0; i < GATE_COUNT; i++) {
       const gate = gateGroupRefs.current[i];
@@ -1088,11 +1088,11 @@ function AmbientDepthLayer({
   return (
     <>
       <fogExp2 attach="fog" args={['#050507', 0.022]} />
-      <hemisphereLight args={['#F5E5C2', '#0D0C14', 0.92]} />
-      <directionalLight position={[5, 6, 8]} intensity={2.25} color="#FFF8EA" />
-      <directionalLight position={[-6, 2, 3]} intensity={1.8} color="#E2C07D" />
-      <pointLight ref={cursorLightRef} position={[2, 1, 4.2]} color={colors.champagne} intensity={36} distance={40} />
-      <pointLight ref={rimLightRef} position={[-3, -1.5, -14]} color={colors.bronze} intensity={20} distance={42} />
+      <hemisphereLight args={['#F5E5C2', '#0D0C14', 0.72]} />
+      <directionalLight position={[5, 6, 8]} intensity={1.35} color="#FFF8EA" />
+      <directionalLight position={[-6, 2, 3]} intensity={1.0} color="#E2C07D" />
+      <pointLight ref={cursorLightRef} position={[2, 1, 4.2]} color={colors.champagne} intensity={14} distance={36} />
+      <pointLight ref={rimLightRef} position={[-3, -1.5, -14]} color={colors.bronze} intensity={9} distance={38} />
 
       {/* 1. Infinite Architectural Gold-Meridian Topography Floor */}
       <mesh
@@ -1789,7 +1789,7 @@ export default function World({ mode, focus = 0 }: { mode: Mode; focus?: number 
     pitch: 0.08,
     velocity: 0,
     dragging: false,
-    shock: isBackground ? 0.92 : 0,
+    shock: 0,
     shockX: 0,
     shockY: -0.06,
     activeUntil: 0,
@@ -1799,7 +1799,6 @@ export default function World({ mode, focus = 0 }: { mode: Mode; focus?: number 
   const motion = usePortfolioMotion();
   const stopped = motion.paused || reduce;
   const animated = active && !stopped;
-  const initialDpr = isBackground ? gpuProfile.terrainDpr : gpuProfile.maxDpr;
 
   const wakeDemandCanvas = (durationMs = 950) => {
     input.current.activeUntil = performance.now() + durationMs;
@@ -1917,20 +1916,22 @@ export default function World({ mode, focus = 0 }: { mode: Mode; focus?: number 
       }}
     >
       <Canvas
-        dpr={isBackground ? [1, gpuProfile.terrainDpr] : [1, gpuProfile.maxDpr]}
+        dpr={[1, gpuProfile.maxDpr]}
         frameloop={frameloop}
         camera={cameraConfig}
         gl={{
           alpha: true,
-          antialias: isBackground ? false : gpuProfile.antialias,
+          antialias: gpuProfile.antialias,
           depth: true,
           stencil: false,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.18,
+          toneMappingExposure: 1.0,
         }}
         onCreated={({ gl, scene, camera }) => {
-          gl.setPixelRatio(initialDpr);
+          gl.setPixelRatio(
+            gpuProfile.isSoftware ? 1 : Math.min(window.devicePixelRatio || 1, 2),
+          );
           // Pre-compile WebGL shaders on hardware GPUs to eliminate first-scroll / first-interaction stutter
           if (!gpuProfile.isSoftware) {
             try {

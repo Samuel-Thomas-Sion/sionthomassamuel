@@ -209,8 +209,7 @@ export function Effects() {
       viewW = window.innerWidth;
       viewH = window.innerHeight;
       if (!trailCanvas || isAudit) return;
-      const maxDpr = viewW < 768 ? 1.75 : 2;
-      trailDpr = Math.min(maxDpr, window.devicePixelRatio || 1);
+      trailDpr = Math.min(window.devicePixelRatio || 1, 2);
       trailCanvas.width = Math.round(viewW * trailDpr);
       trailCanvas.height = Math.round(viewH * trailDpr);
     };

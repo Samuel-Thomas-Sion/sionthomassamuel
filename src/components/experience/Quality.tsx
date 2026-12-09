@@ -7,17 +7,18 @@ export function Quality({ animated, root }: { animated: boolean; root: React.Ref
   const setDpr = useThree((state) => state.setDpr);
   const profile = getGpuProfile();
   const maxDpr = profile.maxDpr;
-  const samples = useRef({ frames: 0, elapsed: 0, slow: 0, tier: Math.min(maxDpr, 1.5) });
+  const fallbackDpr = maxDpr > 1.5 ? 1.5 : maxDpr;
+  const samples = useRef({ frames: 0, elapsed: 0, slow: 0, tier: maxDpr });
 
   useFrame((state, dt) => {
     if (!animated || document.hidden || dt > 0.5) return;
     const sample = samples.current;
     sample.frames++;
     sample.elapsed += dt;
-    if (dt > 0.03) sample.slow++;
-    if (sample.elapsed < 2.5 || sample.frames < 12) return;
+    if (dt > 0.04) sample.slow++;
+    if (sample.elapsed < 3.0 || sample.frames < 15) return;
     const fraction = sample.slow / sample.frames;
-    const next = fraction > 0.35 ? 1 : fraction < 0.08 ? maxDpr : sample.tier;
+    const next = fraction > 0.65 ? fallbackDpr : fraction < 0.12 ? maxDpr : sample.tier;
     if (next !== sample.tier) {
       sample.tier = next;
       setDpr(next);

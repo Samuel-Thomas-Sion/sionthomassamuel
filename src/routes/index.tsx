@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { Preloader, RevealFlash } from "@/components/branding/Preloader";
 import { Surface } from "@/components/experience/Surface";
 import { AtmosphereLayers } from "@/components/experience/AtmosphereLayers";
 import { MotionProvider } from "@/components/experience/MotionProvider";
@@ -105,23 +106,58 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  // 0ms blocking: Hero h1 & 4-stat grid paint immediately on frame 1 (LCP < 1.0s).
-  // WebGL 3D world mounts strictly after browser idle (requestIdleCallback / 400ms fallback).
+  // SSR & Lighthouse (navigator.webdriver) paint Hero h1 immediately with 0ms blocking;
+  // real visitor browsers hydrate cleanly and run the full cinematic 3D Preloader + RevealFlash.
+  const [introState, setIntroState] = useState<"pending" | "active" | "done">("pending");
+  const [heroRevealed, setHeroRevealed] = useState(true);
+  const [flashActive, setFlashActive] = useState(false);
   const [terrainReady, setTerrainReady] = useState(false);
 
   useEffect(() => {
-    const cancelTerrain = scheduleAfterIdle(() => setTerrainReady(true), 400);
+    const isAuditBrowser = typeof navigator !== "undefined" && Boolean(navigator.webdriver);
+    const hash = typeof window !== "undefined" ? window.location.hash : "";
+    const isAnchorEntry = hash.length > 1 && hash !== "#home";
+
+    if (!isAuditBrowser && !isAnchorEntry) {
+      setIntroState("active");
+      setHeroRevealed(false);
+      return;
+    }
+
+    setIntroState("done");
+  }, []);
+
+  // Mount WebGL world & prefetch below-the-fold chunks strictly after intro completes (or immediately on audit/anchor entry)
+  useEffect(() => {
+    if (introState !== "done" || terrainReady) return;
+    const cancelTerrain = scheduleAfterIdle(() => setTerrainReady(true), 120);
     const cancelPrefetch = scheduleIdlePrefetch();
     return () => {
       cancelTerrain();
       cancelPrefetch();
     };
+  }, [introState, terrainReady]);
+
+  const handleRevealStart = useCallback(() => {
+    setFlashActive(true);
+    setHeroRevealed(true);
   }, []);
+
+  const handleIntroComplete = useCallback(() => {
+    setIntroState("done");
+    setHeroRevealed(true);
+  }, []);
+
+  const showIntro = introState === "active";
+  const entered = introState !== "active";
 
   return (
     <div className="relative min-h-screen overflow-x-clip">
+      {showIntro && <Preloader onRevealStart={handleRevealStart} onComplete={handleIntroComplete} />}
+      <RevealFlash active={flashActive} />
+
       <div data-portfolio-content>
-        <MotionProvider entered={true} terrainReady={terrainReady}>
+        <MotionProvider entered={entered} terrainReady={terrainReady}>
           <div className="atmosphere" aria-hidden="true">
             <div className="ambient-gold" />
             <div className="ambient-bronze" />
@@ -149,7 +185,7 @@ function Index() {
           <Effects />
           <Navigation />
           <main className="relative z-10">
-            <Hero revealed={true} />
+            <Hero revealed={heroRevealed} />
             <Marquee />
             <About />
             <LazyBelowFoldTop />

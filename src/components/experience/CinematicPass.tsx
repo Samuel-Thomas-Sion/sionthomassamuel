@@ -24,9 +24,7 @@ import type { GpuProfile } from './gpuTier';
 const gradeShader = {
   uniforms: {
     tDiffuse: { value: null as THREE.Texture | null },
-    uVignette: { value: 0.34 },
-    uGrain: { value: 0.045 },
-    uTime: { value: 0 },
+    uVignette: { value: 0.22 },
     uVelocity: { value: 0 },
   },
   vertexShader: /* glsl */ `
@@ -39,21 +37,15 @@ const gradeShader = {
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse;
     uniform float uVignette;
-    uniform float uGrain;
-    uniform float uTime;
     uniform float uVelocity;
     varying vec2 vUv;
-
-    float hash(vec2 p) {
-      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-    }
 
     void main() {
       vec2 centered = vUv - 0.5;
       float dist = length(centered);
 
       // Subtle radial optical dispersion proportional to scroll-wheel flight speed (0 at rest)
-      float chroma = clamp(uVelocity, 0.0, 1.4) * 0.0042 * smoothstep(0.18, 0.72, dist);
+      float chroma = clamp(uVelocity, 0.0, 1.2) * 0.0022 * smoothstep(0.22, 0.78, dist);
       vec2 offset = centered * chroma;
 
       vec4 color;
@@ -67,15 +59,18 @@ const gradeShader = {
         color = texture2D(tDiffuse, vUv);
       }
 
-      // Dynamic vignette tightens subtly during high-speed dives for cinematic focus
-      float vigStrength = uVignette + clamp(uVelocity * 0.08, 0.0, 0.12);
-      float vig = 1.0 - smoothstep(0.4, 0.98, dist) * vigStrength;
+      // Soft highlight shoulder prevents specular peaks from ever flashing or blinding the viewer
+      vec3 excess = max(vec3(0.0), color.rgb - vec3(0.95));
+      color.rgb = min(color.rgb, vec3(0.95)) + excess / (1.0 + excess * 0.85);
+
+      // Subtle vignette for architectural depth without darkening the obsidian canvas
+      float vigStrength = uVignette + clamp(uVelocity * 0.05, 0.0, 0.08);
+      float vig = 1.0 - smoothstep(0.45, 1.02, dist) * vigStrength;
       color.rgb *= vig;
 
-      // Luminance-weighted fine film grain keeps obsidian gradients smooth without muddying gold highlights
-      float grain = (hash(vUv + fract(uTime)) - 0.5) * uGrain;
-      float lum = dot(color.rgb, vec3(0.2126, 0.7152, 0.0722));
-      color.rgb += grain * mix(0.32, 1.0, 1.0 - clamp(lum * 2.2, 0.0, 1.0));
+      // Preserve canvas transparency over ambient obsidian-gold CSS gradients (premultiplied-alpha safe after sRGB)
+      float peak = max(color.r, max(color.g, color.b));
+      color.a = clamp(smoothstep(0.001, 0.025, peak) * 0.65 + sqrt(max(peak, 0.0)), 0.0, 1.0);
 
       gl_FragColor = color;
     }
@@ -91,36 +86,53 @@ export function CinematicPass({
 }) {
   const { scene, camera, gl, size } = useThree();
   const smoothVelRef = useRef(0);
-  const baseBloom = profile.tier === 'high' ? 0.82 : 0.58;
+  // Restrained optical halo: illuminates only true specular/gold peaks, never blinding prism faces
+  const baseBloom = profile.tier === 'high' ? 0.22 : 0.16;
 
-  const { composer, bloomPass, gradePass } = useMemo(() => {
-    const comp = new EffectComposer(gl);
-    if (profile.tier === 'high' && !profile.isMobile && !profile.isSoftware) {
-      comp.renderTarget1.samples = 4;
-      comp.renderTarget2.samples = 4;
-    }
-    comp.addPass(new RenderPass(scene, camera));
+  const { composer, renderTarget, bloomPass, gradePass } = useMemo(() => {
+    const pixelRatio = profile.isSoftware ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    const rt = new THREE.WebGLRenderTarget(
+      Math.max(1, Math.round(size.width * pixelRatio)),
+      Math.max(1, Math.round(size.height * pixelRatio)),
+      {
+        type: THREE.HalfFloatType,
+        samples: !profile.isSoftware ? 4 : 0,
+      },
+    );
+    const comp = new EffectComposer(gl, rt);
+    const renderPass = new RenderPass(scene, camera);
+    renderPass.clearColor = new THREE.Color(0x000000);
+    renderPass.clearAlpha = 0;
+    comp.addPass(renderPass);
+
     const bloom = new UnrealBloomPass(
-      new THREE.Vector2(size.width, size.height),
+      new THREE.Vector2(Math.max(1, Math.round(size.width / 2)), Math.max(1, Math.round(size.height / 2))),
       baseBloom,
-      0.54,
-      0.62,
+      0.34,
+      0.94,
     );
     const grade = new ShaderPass(gradeShader);
     comp.addPass(bloom);
     comp.addPass(grade);
     comp.addPass(new OutputPass());
-    return { composer: comp, bloomPass: bloom, gradePass: grade };
+    return { composer: comp, renderTarget: rt, bloomPass: bloom, gradePass: grade };
     // Composer is built once per canvas; resolution changes are handled via setSize below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gl]);
 
   useEffect(() => {
+    const targetDpr = profile.isSoftware ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    composer.setPixelRatio(targetDpr);
     composer.setSize(size.width, size.height);
-    composer.setPixelRatio(Math.min(gl.getPixelRatio(), profile.terrainDpr));
-  }, [composer, size.width, size.height, gl, profile.terrainDpr]);
+    bloomPass.resolution.set(Math.max(1, Math.round(size.width / 2)), Math.max(1, Math.round(size.height / 2)));
+  }, [composer, bloomPass, size.width, size.height, profile.isSoftware]);
 
-  useEffect(() => () => composer.dispose(), [composer]);
+  useEffect(() => {
+    return () => {
+      composer.dispose();
+      renderTarget.dispose();
+    };
+  }, [composer, renderTarget]);
 
   useFrame((_, delta) => {
     if (!active) return;
@@ -128,10 +140,8 @@ export function CinematicPass({
     smoothVelRef.current = damp(smoothVelRef.current, scrollPhysics.absSpeed, dt, 6.5);
     const speed = smoothVelRef.current;
 
-    bloomPass.strength = baseBloom + Math.min(speed * 0.34, 0.42);
-    const uTime = gradePass.uniforms['uTime'];
+    bloomPass.strength = baseBloom + Math.min(speed * 0.09, 0.11);
     const uVelocity = gradePass.uniforms['uVelocity'];
-    if (uTime) uTime.value += dt;
     if (uVelocity) uVelocity.value = speed;
 
     composer.render();

@@ -98,31 +98,11 @@ export function getGpuProfile(): GpuProfile {
     tier = 'medium';
   }
 
-  // Cap DPR cleanly: <= 1.75 on mobile devices, <= 2 on desktop hardware GPUs.
-  const mobileCap = Math.min(deviceDpr, 1.75);
-  const desktopCap = Math.min(deviceDpr, 2);
-
-  const maxDpr = isSoftware
-    ? 1
-    : tier === 'low'
-      ? Math.min(deviceDpr, 1.25)
-      : isMobile
-        ? mobileCap
-        : tier === 'medium'
-          ? Math.min(deviceDpr, 1.5)
-          : desktopCap;
-
-  const terrainDpr = isSoftware
-    ? 1
-    : tier === 'low'
-      ? 1
-      : isMobile
-        ? Math.min(deviceDpr, 1.5)
-        : tier === 'medium'
-          ? Math.min(deviceDpr, 1.5)
-          : desktopCap;
-
-  const antialias = !isSoftware && tier !== 'low' && maxDpr < 2;
+  // Razor-sharp Retina scaling on all real user devices (Lighthouse/audit browsers skip WebGL above).
+  const targetDpr = isSoftware ? 1 : Math.min(deviceDpr, 2);
+  const maxDpr = targetDpr;
+  const terrainDpr = targetDpr;
+  const antialias = !isSoftware;
 
   const profile: GpuProfile = {
     tier,

@@ -227,8 +227,16 @@ export function WordRise({
 }) {
   const { ref, inView } = useInView<HTMLSpanElement>();
   const go = active ?? inView;
-  const reduce =
-    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const [reduce, setReduce] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReduce(mq.matches);
+    const onChange = () => setReduce(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
   const words = text.split(" ");
   if (reduce) return <span className={className}>{text}</span>;
   return (

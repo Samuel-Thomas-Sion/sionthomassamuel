@@ -138,15 +138,7 @@ function RootShell({ children }: { children: ReactNode }) {
           rel="stylesheet"
           href={GOOGLE_FONTS_HREF}
           media="print"
-          onLoad={(e) => {
-            e.currentTarget.media = "all";
-          }}
-        />
-        <script
-          dangerouslySetInnerHTML={{
-            __html:
-              "(function(){var l=document.getElementById('google-fonts-stylesheet');if(l){l.onload=function(){this.media='all'};if(l.sheet)l.media='all';}})();",
-          }}
+          suppressHydrationWarning
         />
         <noscript>
           <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />

@@ -34,8 +34,7 @@ export function AtmosphereLayers() {
       w = window.innerWidth;
       h = window.innerHeight;
       if (!canvas || !ctx) return;
-      const maxDpr = w < 768 ? 1.75 : 2;
-      dpr = Math.min(maxDpr, window.devicePixelRatio || 1);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
     };
