@@ -1,3 +1,4 @@
-[![Google Lighthouse Audits](.github/badges/lighthouse-summary.svg)](https://web.dev)
+[![Google Lighthouse Audits](assets/lighthouse-summary.svg)](https://web.dev)
+
 
 
