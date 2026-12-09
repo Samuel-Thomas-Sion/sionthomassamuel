@@ -1,9 +1,11 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Menu, X, ArrowUpRight } from "lucide-react";
 import { navigation, profile, socialLinks } from "@/data/portfolio";
 import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/branding/BrandMark";
 import { branding } from "@/data/branding";
+import { inertialScrollToId } from "@/lib/scrollPhysics";
+import { sound } from "@/lib/sound";
 
 function useActiveSection() {
   const [active, setActive] = useState<string>("home");
@@ -129,7 +131,7 @@ function MobileNavList({ active, onNavigate }: { active: string; onNavigate?: ()
               href={`#${n.id}`}
               onClick={onNavigate}
               aria-current={isActive ? "location" : undefined}
-              className={`ripple group relative flex min-h-11 items-center gap-4 rounded-xl px-3.5 text-sm transition-all duration-300 ${
+              className={`ripple group relative flex min-h-11 items-center gap-4 rounded-xl px-3.5 text-sm transition-colors duration-300 ${
                 isActive
                   ? "bg-primary/12 text-foreground ring-1 ring-primary/35"
                   : "text-muted-foreground hover:bg-white/[0.04] hover:text-foreground"
@@ -217,11 +219,16 @@ export const Navigation = memo(function Navigation() {
   return (
     <>
       <header className="pointer-events-none fixed inset-x-0 top-4 z-40 px-4 sm:px-6">
-        <div className="pointer-events-auto mx-auto flex h-13 w-full max-w-5xl items-center justify-between gap-4 rounded-full border border-white/[0.11] bg-[#08080C]/90 px-3.5 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_16px_40px_-14px_rgba(0,0,0,0.92)] sm:px-5">
+        <div className="nav-pill-enter pointer-events-auto mx-auto flex h-13 w-full max-w-5xl items-center justify-between gap-4 rounded-full border border-white/[0.11] bg-[#08080C]/90 px-3.5 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_16px_40px_-14px_rgba(0,0,0,0.92)] sm:px-5">
           {/* Left Zone: Monogram (rendered strictly once in the navbar) */}
           <a
             href="#home"
             data-cursor="EXPLORE"
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              inertialScrollToId("home");
+            }}
             className="magnetic ripple group flex size-9 shrink-0 items-center justify-center rounded-full transition-transform duration-150 hover:scale-110 active:scale-95"
             aria-label={`${profile.name}, back to top`}
           >
@@ -241,6 +248,12 @@ export const Navigation = memo(function Navigation() {
                   aria-label={`${num} ${n.label}`}
                   title={`${num} · ${n.label}`}
                   data-cursor="VIEW"
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                    e.preventDefault();
+                    sound.tab();
+                    inertialScrollToId(n.id);
+                  }}
                   className={`magnetic ripple group relative inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 font-mono text-[11px] tabular-nums tracking-[0.14em] transition-[color,background-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 active:scale-95 lg:px-3 ${
                     isActive
                       ? "bg-primary/16 text-primary ring-1 ring-primary/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_0_16px_-4px_rgba(226,192,125,0.4)]"
@@ -300,16 +313,66 @@ export const Navigation = memo(function Navigation() {
                 aria-controls="mobile-nav"
                 className="btn-champagne grid size-9 place-items-center rounded-full border border-white/[0.08] bg-[#0F0F13]/80 text-foreground"
               >
-                <Menu className="size-4" />
+                <Menu className="size-4" aria-hidden="true" />
               </Button>
             </div>
           </div>
         </div>
       </header>
 
-      <div className={`fixed inset-0 z-50 md:hidden ${open ? "" : "pointer-events-none"}`} aria-hidden={!open}>
+      {/* Architectural Floating Chapter Wayfinding Rail (Desktop Right Edge) */}
+      <aside
+        aria-label="Chapter quick index"
+        className="chapter-rail pointer-events-none fixed right-5 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-2.5 xl:flex"
+      >
+        {navigation.map((n, idx) => {
+          const isActive = active === n.id;
+          const num = String(idx + 1).padStart(2, "0");
+          return (
+            <a
+              key={n.id}
+              href={`#${n.id}`}
+              aria-current={isActive ? "location" : undefined}
+              aria-label={`Jump to chapter ${num}: ${n.label}`}
+              data-cursor="VIEW"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                sound.tab();
+                inertialScrollToId(n.id);
+              }}
+              style={{ "--i": idx } as CSSProperties}
+              className="chapter-rail-item pointer-events-auto group flex items-center gap-2.5 py-0.5 focus-visible:outline-none"
+            >
+              <span
+                className={`pointer-events-none translate-x-1 rounded-full border border-white/[0.1] bg-[#08080C]/92 px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.18em] backdrop-blur-md transition-all duration-200 ${
+                  isActive
+                    ? "translate-x-0 border-primary/40 text-primary opacity-100"
+                    : "text-muted-foreground opacity-0 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
+                }`}
+              >
+                {num} · {n.label}
+              </span>
+              <span
+                aria-hidden="true"
+                className={`block h-[1.5px] rounded-full transition-all duration-300 ${
+                  isActive
+                    ? "w-7 bg-primary shadow-[0_0_12px_rgba(226,192,125,0.85)]"
+                    : "w-3 bg-white/25 group-hover:w-5 group-hover:bg-primary/75"
+                }`}
+              />
+            </a>
+          );
+        })}
+      </aside>
+
+      <div
+        className={`fixed inset-0 z-50 md:hidden ${open ? "" : "pointer-events-none"}`}
+        aria-hidden={!open}
+        inert={!open}
+      >
         <div
-          className={`absolute inset-0 bg-background/80 backdrop-blur-md transition-opacity duration-300 ${
+          className={`absolute inset-0 bg-background/80 backdrop-blur-sm transition-opacity duration-300 ${
             open ? "opacity-100" : "opacity-0"
           }`}
           onClick={() => setOpen(false)}
@@ -319,7 +382,7 @@ export const Navigation = memo(function Navigation() {
           role="dialog"
           aria-modal="true"
           aria-label="Site navigation"
-          className={`absolute inset-y-0 right-0 flex w-[min(340px,88vw)] flex-col justify-between border-l border-white/[0.08] bg-[#09090D]/95 p-6 backdrop-blur-2xl transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          className={`absolute inset-y-0 right-0 flex w-[min(340px,88vw)] flex-col justify-between border-l border-white/[0.08] bg-[#09090D]/95 p-6 backdrop-blur-md transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
             open ? "translate-x-0" : "translate-x-full"
           }`}
         >
@@ -336,7 +399,7 @@ export const Navigation = memo(function Navigation() {
                 tabIndex={open ? 0 : -1}
                 className="btn-champagne grid size-10 place-items-center rounded-full border border-white/[0.08] bg-[#0F0F13]/80"
               >
-                <X className="size-4" />
+                <X className="size-4" aria-hidden="true" />
               </Button>
             </div>
             <nav aria-label="Mobile chapters" inert={!open}>

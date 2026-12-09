@@ -3,6 +3,7 @@ import { ClientOnly } from "@tanstack/react-router";
 import { chessResults, chessStats, profile } from "@/data/portfolio";
 import {
   loadAchievementDrumChunk,
+  loadBelowFoldSectionsChunk,
   loadChessBoardChunk,
   loadLeadershipCubeChunk,
 } from "@/lib/idlePrefetch";
@@ -11,6 +12,12 @@ import { CountUp, Reveal, Section, SectionCrosshairs, SectionHeading } from "./s
 const LazyAchievementDrum = lazy(loadAchievementDrumChunk);
 const LazyChessBoard = lazy(loadChessBoardChunk);
 const LazyLeadershipCube = lazy(loadLeadershipCubeChunk);
+const LazyBelowFoldTopChunk = lazy(() =>
+  loadBelowFoldSectionsChunk().then((m) => ({ default: m.BelowFoldGroupTop })),
+);
+const LazyBelowFoldBottomChunk = lazy(() =>
+  loadBelowFoldSectionsChunk().then((m) => ({ default: m.BelowFoldGroupBottom })),
+);
 
 /** Exact-dimension skeleton matching Section 03's centered sticky scroll runway (0 CLS). */
 function AchievementDrumSkeleton() {
@@ -38,6 +45,85 @@ function AchievementDrumSkeleton() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Lightweight semantic SSR/Suspense fallback for Sections 03 & 04 (0 CLS, crawlable headings). */
+function BelowFoldTopFallback() {
+  return (
+    <>
+      <section
+        id="achievements"
+        aria-labelledby="achievements-h"
+        className="below-fold-section relative scroll-mt-24 border-t border-white/[0.06] px-[var(--gutter-x)] py-28 md:py-36"
+      >
+        <div className="mx-auto w-full max-w-[var(--container-max)]">
+          <h2
+            id="achievements-h"
+            className="max-w-4xl font-serif text-[clamp(2rem,4.4vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-foreground"
+          >
+            Five flagship results across code, olympiads and chess.
+          </h2>
+          <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-6 lg:gap-6">
+            <div className="h-64 rounded-2xl border border-white/[0.08] bg-[#0f0f13]/80 md:col-span-6 lg:col-span-4" />
+            <div className="h-64 rounded-2xl border border-white/[0.08] bg-[#0f0f13]/80 md:col-span-6 lg:col-span-2" />
+          </div>
+        </div>
+      </section>
+      <section
+        id="olympiads"
+        aria-labelledby="olympiads-h"
+        className="below-fold-section relative scroll-mt-24 border-t border-white/[0.06] px-[var(--gutter-x)] py-28 md:py-36"
+      >
+        <div className="mx-auto w-full max-w-[var(--container-max)]">
+          <h2
+            id="olympiads-h"
+            className="max-w-4xl font-serif text-[clamp(2rem,4.4vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-foreground"
+          >
+            Grade by grade, medal by medal.
+          </h2>
+          <div className="mt-10 h-72 rounded-2xl border border-white/[0.08] bg-[#0f0f13]/80" />
+        </div>
+      </section>
+    </>
+  );
+}
+
+/** Lightweight semantic SSR/Suspense fallback for Sections 07, 08 & Footer (0 CLS, crawlable headings). */
+function BelowFoldBottomFallback() {
+  return (
+    <>
+      <section
+        id="beyond"
+        aria-labelledby="beyond-h"
+        className="below-fold-section relative scroll-mt-24 border-t border-white/[0.06] px-[var(--gutter-x)] py-28 md:py-36"
+      >
+        <div className="mx-auto w-full max-w-[var(--container-max)]">
+          <h2
+            id="beyond-h"
+            className="max-w-4xl font-serif text-[clamp(2rem,4.4vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-foreground"
+          >
+            Debate tables and basketball courts.
+          </h2>
+          <div className="mt-10 h-[clamp(395px,46vh,470px)] rounded-2xl border border-white/[0.08] bg-[#0f0f13]/80" />
+        </div>
+      </section>
+      <section
+        id="projects"
+        aria-labelledby="projects-h"
+        className="below-fold-section relative scroll-mt-24 border-t border-white/[0.06] px-[var(--gutter-x)] py-28 md:py-36"
+      >
+        <div className="mx-auto w-full max-w-[var(--container-max)]">
+          <h2
+            id="projects-h"
+            className="max-w-4xl font-serif text-[clamp(2rem,4.4vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-foreground"
+          >
+            What's next is still being built.
+          </h2>
+          <div className="mt-10 h-64 rounded-2xl border border-dashed border-white/[0.08] bg-[#0f0f13]/80" />
+        </div>
+      </section>
+    </>
   );
 }
 
@@ -97,6 +183,28 @@ function LeadershipCubeSkeleton() {
   );
 }
 
+export const LazyBelowFoldTop = memo(function LazyBelowFoldTop() {
+  const fallback = <BelowFoldTopFallback />;
+  return (
+    <ClientOnly fallback={fallback}>
+      <Suspense fallback={fallback}>
+        <LazyBelowFoldTopChunk />
+      </Suspense>
+    </ClientOnly>
+  );
+});
+
+export const LazyBelowFoldBottom = memo(function LazyBelowFoldBottom() {
+  const fallback = <BelowFoldBottomFallback />;
+  return (
+    <ClientOnly fallback={fallback}>
+      <Suspense fallback={fallback}>
+        <LazyBelowFoldBottomChunk />
+      </Suspense>
+    </ClientOnly>
+  );
+});
+
 export const LazyAchievementsSection = memo(function LazyAchievementsSection() {
   const fallback = <AchievementDrumSkeleton />;
   return (
@@ -120,7 +228,7 @@ export const LazyChessSection = memo(function LazyChessSection() {
   const boardFallback = <ChessBoardSkeleton />;
 
   return (
-    <Section id="chess" className="overflow-hidden">
+    <Section id="chess" className="below-fold-section overflow-hidden">
       <SectionHeading
         id="chess"
         index="05"

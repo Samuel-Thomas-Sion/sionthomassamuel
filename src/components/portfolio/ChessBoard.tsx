@@ -22,6 +22,7 @@ import {
   StockfishController,
   type DifficultyId,
 } from "@/lib/stockfish";
+import { sound } from "@/lib/sound";
 
 type Mode = "puzzle" | "sandbox";
 type FeedbackTone = "neutral" | "hint" | "error" | "success";
@@ -36,7 +37,7 @@ const PieceSvg = memo(function PieceSvg({ piece }: { piece: Piece }) {
   return (
     <svg
       viewBox="0 0 45 45"
-      className="pointer-events-none h-[82%] w-[82%] select-none drop-shadow-[0_2px_2.5px_rgba(0,0,0,0.48)]"
+      className="chess-piece-svg pointer-events-none h-[82%] w-[82%] select-none drop-shadow-[0_2px_2.5px_rgba(0,0,0,0.48)]"
       aria-hidden="true"
     >
       {piece.type === "k" && (
@@ -298,6 +299,7 @@ export const ChessBoard = memo(function ChessBoard() {
             setCheckedKingSq(findCheckedKingSquare(liveChess));
             setMoveLog(liveChess.history());
             setCanUndo(liveChess.history().length > 0);
+            sound.chessMove(Boolean(applied.captured));
 
             const status = describeSandboxState(liveChess, targetColor, targetDifficulty, applied.san);
             setSandboxGameOver(status.gameOver);
@@ -464,6 +466,7 @@ export const ChessBoard = memo(function ChessBoard() {
       setCheckedKingSq(findCheckedKingSquare(chess));
       setMoveLog(chess.history());
       setCanUndo(true);
+      sound.chessMove(Boolean(moveResult.captured));
 
       const status = describeSandboxState(chess, playerColor, difficulty);
       setSandboxGameOver(status.gameOver);
@@ -560,12 +563,14 @@ export const ChessBoard = memo(function ChessBoard() {
 
         if (selected === expected.playerFrom && sq === expected.playerTo) {
           clearPendingTimers();
+          const isCapture = Boolean(board[sq]);
           const afterPlayer = applyMove(board, selected, sq);
           setBoard(afterPlayer);
           setSelected(null);
           setHintSquare(null);
           setLastMove({ from: selected, to: sq });
           setMoveLog((prev) => [...prev, expected.playerSan]);
+          sound.chessMove(isCapture);
 
           if (expected.replyFrom && expected.replyTo) {
             setTurn("b");
@@ -579,6 +584,7 @@ export const ChessBoard = memo(function ChessBoard() {
                 ? 0
                 : 420;
             const timerId = window.setTimeout(() => {
+              const replyCapture = Boolean(afterPlayer[replyTo]);
               const afterReply = applyMove(afterPlayer, replyFrom, replyTo);
               setBoard(afterReply);
               setLastMove({ from: replyFrom, to: replyTo });
@@ -586,6 +592,7 @@ export const ChessBoard = memo(function ChessBoard() {
               setPuzzleStep((prev) => prev + 1);
               if (replySan) setMoveLog((prev) => [...prev, replySan]);
               setFeedback({ text: expected.successText, tone: "success" });
+              sound.chessMove(replyCapture);
             }, delay);
             timersRef.current.push(timerId);
           } else {
@@ -593,6 +600,7 @@ export const ChessBoard = memo(function ChessBoard() {
             setSolved(true);
             setTurn("b");
             setFeedback({ text: expected.successText, tone: "success" });
+            sound.reveal();
           }
         } else {
           setSelected(null);
@@ -621,6 +629,7 @@ export const ChessBoard = memo(function ChessBoard() {
 
     const selectableColor = mode === "sandbox" ? playerColor : turn;
     if (clickedPiece && clickedPiece.color === selectableColor) {
+      sound.hover();
       setSelected((current) => (current === sq ? null : sq));
       return;
     }
@@ -884,9 +893,10 @@ export const ChessBoard = memo(function ChessBoard() {
                       >
                         {piece && (
                           <span
+                            key={lastMove?.to === sq ? `landed-${sq}-${moveLog.length}` : sq}
                             className={`flex h-full w-full items-center justify-center transition-transform duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                              isSelected ? "-translate-y-0.5 scale-[1.07]" : ""
-                            }`}
+                              isSelected ? "-translate-y-0.5 scale-[1.09]" : ""
+                            } ${lastMove?.to === sq ? "chess-piece-landed" : ""}`}
                           >
                             <PieceSvg piece={piece} />
                           </span>

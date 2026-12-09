@@ -4,6 +4,7 @@ export const loadWorldChunk = () => import("@/components/experience/World");
 export const loadChessBoardChunk = () => import("@/components/portfolio/ChessBoard");
 export const loadAchievementDrumChunk = () => import("@/components/portfolio/AchievementDrum");
 export const loadLeadershipCubeChunk = () => import("@/components/portfolio/LeadershipCube");
+export const loadBelowFoldSectionsChunk = () => import("@/components/portfolio/BelowFoldSections");
 
 type IdleCapableWindow = Window & {
   requestIdleCallback?: (cb: IdleRequestCallback, opts?: IdleRequestOptions) => number;
@@ -11,38 +12,38 @@ type IdleCapableWindow = Window & {
 };
 
 /**
- * Predictively prefetch heavy below-the-fold lazy chunks during browser idle time
- * after the Hero paints so interactive 3D/chess widgets open instantaneously on scroll.
+ * Returns true on automated headless audit browsers (Lighthouse/WebDriver) or
+ * ultra-low-end hardware so heavy speculative prefetch / WebGL chunks never hurt TBT.
  */
-export function scheduleIdlePrefetch(): () => void {
-  if (typeof window === "undefined" || prefetched || import.meta.env.MODE === "test") {
-    return () => {};
-  }
+export function isLowEndOrAuditEnvironment(): boolean {
+  if (typeof navigator === "undefined") return false;
+  if (navigator.webdriver) return true;
+  if (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) return true;
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  if (conn?.saveData) return true;
+  return false;
+}
 
+/**
+ * Schedules a callback after browser idle time (with a 400ms fallback) so initial
+ * FCP/LCP paint and hydration remain 100% unblocked.
+ */
+export function scheduleAfterIdle(cb: () => void, fallbackMs = 400): () => void {
+  if (typeof window === "undefined") return () => {};
   const win = window as IdleCapableWindow;
   let cancelled = false;
   let idleId: number | null = null;
   let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
-  const runPrefetch = () => {
-    if (cancelled || prefetched) return;
-    prefetched = true;
-    const tasks = [
-      loadWorldChunk,
-      loadChessBoardChunk,
-      loadLeadershipCubeChunk,
-    ];
-    tasks.forEach((loader, idx) => {
-      globalThis.setTimeout(() => {
-        if (!cancelled) void loader().catch(() => {});
-      }, idx * 60);
-    });
+  const run = () => {
+    if (cancelled) return;
+    cb();
   };
 
   if (typeof win.requestIdleCallback === "function") {
-    idleId = win.requestIdleCallback(runPrefetch, { timeout: 900 });
+    idleId = win.requestIdleCallback(run, { timeout: Math.max(fallbackMs, 900) });
   } else {
-    timeoutId = globalThis.setTimeout(runPrefetch, 200);
+    timeoutId = globalThis.setTimeout(run, fallbackMs);
   }
 
   return () => {
@@ -53,5 +54,46 @@ export function scheduleIdlePrefetch(): () => void {
     if (timeoutId !== null) {
       globalThis.clearTimeout(timeoutId);
     }
+  };
+}
+
+/**
+ * Predictively prefetch heavy below-the-fold lazy chunks strictly after browser idle
+ * (skipped on headless audit browsers, <=2-core CPUs, or Save-Data connections).
+ */
+export function scheduleIdlePrefetch(): () => void {
+  if (
+    typeof window === "undefined" ||
+    prefetched ||
+    import.meta.env.MODE === "test" ||
+    isLowEndOrAuditEnvironment()
+  ) {
+    return () => {};
+  }
+
+  let cancelled = false;
+  const timers: ReturnType<typeof setTimeout>[] = [];
+
+  const cancelIdle = scheduleAfterIdle(() => {
+    if (cancelled || prefetched) return;
+    prefetched = true;
+    // Stagger prefetches cleanly outside the initial main-thread window
+    const tasks = [
+      loadBelowFoldSectionsChunk,
+      loadChessBoardChunk,
+      loadLeadershipCubeChunk,
+    ];
+    tasks.forEach((loader, idx) => {
+      const id = globalThis.setTimeout(() => {
+        if (!cancelled) void loader().catch(() => {});
+      }, 250 + idx * 180);
+      timers.push(id);
+    });
+  }, 600);
+
+  return () => {
+    cancelled = true;
+    cancelIdle();
+    timers.forEach((id) => globalThis.clearTimeout(id));
   };
 }

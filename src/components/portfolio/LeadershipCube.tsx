@@ -10,6 +10,8 @@ import {
 } from "react";
 import { ArrowRight } from "lucide-react";
 import { leadership } from "@/data/portfolio";
+import { inertialScrollTo } from "@/lib/scrollPhysics";
+import { sound } from "@/lib/sound";
 import { SectionHeading, Typewriter, toneStyle, toneVar } from "./shared";
 
 /**
@@ -77,7 +79,11 @@ export const LeadershipCube = memo(function LeadershipCube() {
       const targetY = runwayTop + (targetIdx / maxIdx) * scrollable;
       const prefersReduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
       programmaticScrollUntil.current = performance.now() + (prefersReduced ? 80 : 650);
-      window.scrollTo({ top: targetY, behavior: prefersReduced ? "auto" : "smooth" });
+      if (prefersReduced) {
+        window.scrollTo({ top: targetY, behavior: "auto" });
+      } else {
+        inertialScrollTo(targetY);
+      }
     },
     [maxIdx],
   );
@@ -115,22 +121,44 @@ export const LeadershipCube = memo(function LeadershipCube() {
     }
   }, [activeIndex, syncCubeTransforms]);
 
-  // Active-Theory-style continuous scroll-pinned 3D cube rotation (zero React re-renders per scroll frame)
+  // Active-Theory-style continuous scroll-pinned 3D cube rotation (zero React re-renders per scroll frame, paused when off-screen)
   useEffect(() => {
     if (total <= 1) return;
     let scrollRaf = 0;
+    let inRange = true;
+    let cachedVh = window.innerHeight || 0;
+    let cachedRunwayH = runwayRef.current?.offsetHeight ?? 0;
+
+    const measure = () => {
+      cachedVh = window.innerHeight || 0;
+      cachedRunwayH = runwayRef.current?.offsetHeight ?? 0;
+    };
+    measure();
+
+    const io =
+      typeof IntersectionObserver !== "undefined" && runwayRef.current
+        ? new IntersectionObserver(
+            ([entry]) => {
+              inRange = Boolean(entry?.isIntersecting);
+              if (inRange && !scrollRaf) {
+                scrollRaf = requestAnimationFrame(updateFromScroll);
+              }
+            },
+            { rootMargin: "320px 0px" },
+          )
+        : null;
+    if (io && runwayRef.current) io.observe(runwayRef.current);
 
     const updateFromScroll = () => {
       scrollRaf = 0;
-      if (draggingRef.current) return;
+      if (draggingRef.current || !inRange) return;
       const runway = runwayRef.current;
       if (!runway) return;
-      const vh = window.innerHeight || 0;
-      const scrollable = runway.offsetHeight - vh;
+      const scrollable = cachedRunwayH - cachedVh;
       if (scrollable <= 20) return;
 
       const rect = runway.getBoundingClientRect();
-      if (rect.bottom < -vh * 0.5 || rect.top > vh * 1.5) return;
+      if (rect.bottom < -cachedVh * 0.5 || rect.top > cachedVh * 1.5) return;
 
       const rawProgress = Math.max(0, Math.min(1, -rect.top / scrollable));
       const floatIdx = rawProgress * maxIdx;
@@ -140,25 +168,34 @@ export const LeadershipCube = memo(function LeadershipCube() {
       syncCubeTransforms(floatIdx);
 
       if (nearest !== activeIdxRef.current && performance.now() > programmaticScrollUntil.current) {
+        const dir: 1 | -1 = nearest > activeIdxRef.current ? 1 : -1;
         activeIdxRef.current = nearest;
         setActiveIndex(nearest);
         setFlashTick((t) => t + 1);
+        sound.scrollDetent(dir);
       }
     };
 
     const onScroll = () => {
+      if (!inRange) return;
       if (!scrollRaf) {
         scrollRaf = requestAnimationFrame(updateFromScroll);
       }
     };
 
+    const onResize = () => {
+      measure();
+      onScroll();
+    };
+
     updateFromScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
     return () => {
+      io?.disconnect();
       cancelAnimationFrame(scrollRaf);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", onResize);
     };
   }, [maxIdx, syncCubeTransforms, total]);
 
@@ -317,9 +354,11 @@ export const LeadershipCube = memo(function LeadershipCube() {
                   type="button"
                   role="tab"
                   aria-selected={selected}
+                  aria-label={`${item.no} ${item.name} — ${item.metric} ${item.metricLabel}`}
                   data-cursor="VIEW"
                   onClick={() => goToFace(idx, true)}
-                  className={`tactile-surface ripple group relative flex items-center justify-between gap-2 overflow-hidden rounded-xl border px-3.5 py-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 active:scale-95 ${
+                  style={{ "--i": idx, "--stagger-base": "100ms", "--stagger-step": "65ms" } as CSSProperties}
+                  className={`stagger-child tactile-surface ripple group relative flex items-center justify-between gap-2 overflow-hidden rounded-xl border px-3.5 py-2.5 text-left transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 active:scale-95 ${
                     selected
                       ? "border-primary/65 bg-gradient-to-b from-[#E5C17B]/18 via-[#16151c]/94 to-[#0d0d12]/96 shadow-[0_12px_26px_-14px_rgba(212,175,55,0.55)]"
                       : "border-white/[0.08] bg-[#0e0e13]/75 hover:border-primary/40 hover:bg-[#14141b]/88"
@@ -404,12 +443,32 @@ export const LeadershipCube = memo(function LeadershipCube() {
                             />
                           </span>
                         </p>
-                        <h3 className="font-serif text-3xl font-semibold text-foreground md:text-4xl">{l.name}</h3>
-                        <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">
+                        <h3
+                          key={isFront ? `cube-h-${flashTick}` : "cube-h-idle"}
+                          style={{ "--i": 0 } as CSSProperties}
+                          className={`font-serif text-3xl font-semibold text-foreground md:text-4xl ${
+                            isFront ? "kinetic-pop" : ""
+                          }`}
+                        >
+                          {l.name}
+                        </h3>
+                        <p
+                          key={isFront ? `cube-b-${flashTick}` : "cube-b-idle"}
+                          style={{ "--i": 1 } as CSSProperties}
+                          className={`mt-3 max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base ${
+                            isFront ? "kinetic-pop" : ""
+                          }`}
+                        >
                           {l.body}
                         </p>
                       </div>
-                      <div className="flex flex-col justify-center border-t border-white/[0.08] pt-4 md:border-l md:border-t-0 md:pl-8 md:pt-0 md:text-right">
+                      <div
+                        key={isFront ? `cube-m-${flashTick}` : "cube-m-idle"}
+                        style={{ "--i": 2 } as CSSProperties}
+                        className={`flex flex-col justify-center border-t border-white/[0.08] pt-4 md:border-l md:border-t-0 md:pl-8 md:pt-0 md:text-right ${
+                          isFront ? "kinetic-pop" : ""
+                        }`}
+                      >
                         <p className="font-serif text-[clamp(2.5rem,4.6vw,4.1rem)] font-semibold leading-none tabular-nums text-primary">
                           {l.metric}
                         </p>
@@ -441,7 +500,7 @@ export const LeadershipCube = memo(function LeadershipCube() {
             <div className="h-[2px] w-48 overflow-hidden rounded-full bg-white/[0.08]" aria-hidden="true">
               <div
                 ref={progressBarRef}
-                className="h-full w-full origin-left bg-gradient-to-r from-[#B89867] via-[#E5C17B] to-[#F7E7C4]"
+                className="progress-shimmer h-full w-full origin-left bg-gradient-to-r from-[#B89867] via-[#E5C17B] to-[#F7E7C4]"
                 style={{ transform: `scaleX(${maxIdx > 0 ? activeIndex / maxIdx : 1})` }}
               />
             </div>

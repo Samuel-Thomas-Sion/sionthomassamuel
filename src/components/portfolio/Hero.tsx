@@ -1,7 +1,8 @@
-import { memo, useState } from "react";
+import { memo, useState, type CSSProperties } from "react";
 import { ArrowDown } from "lucide-react";
 import { heroStats, profile } from "@/data/portfolio";
-import { CountUp, Typewriter } from "./shared";
+import { sound } from "@/lib/sound";
+import { CountUp, Scramble, Typewriter } from "./shared";
 
 export const Hero = memo(function Hero({ revealed = true }: { revealed?: boolean }) {
   const [first, ...rest] = profile.name.split(" ");
@@ -28,7 +29,7 @@ export const Hero = memo(function Hero({ revealed = true }: { revealed?: boolean
               className="hero-line-inner inline-flex items-center gap-3 font-mono text-[clamp(0.65rem,0.9vw,0.75rem)] uppercase tracking-[0.26em] text-muted-foreground"
               style={{ transitionDelay: "20ms" }}
             >
-              <span className="font-semibold tabular-nums text-primary">01</span>
+              <Scramble text="01" active={revealed} className="font-semibold tabular-nums text-primary" />
               <span className="h-px w-8 bg-primary/55" aria-hidden="true" />
               <Typewriter text={heroEyebrow} active={revealed} speed={22} delay={80} caret={true} />
             </p>
@@ -49,10 +50,21 @@ export const Hero = memo(function Hero({ revealed = true }: { revealed?: boolean
                   style={{ transitionDelay: `${55 + wi * 55}ms` }}
                 >
                   {wi === 2 ? (
-                    <span aria-hidden="true" className="letter hero-letter-interactive shine-text" data-char={word} />
+                    <span
+                      aria-hidden="true"
+                      onMouseEnter={() => sound.letter(8)}
+                      className="letter hero-letter-interactive shine-text"
+                      data-char={word}
+                    />
                   ) : (
                     word.split("").map((ch, ci) => (
-                      <span key={ci} aria-hidden="true" className="letter hero-letter-interactive" data-char={ch} />
+                      <span
+                        key={ci}
+                        aria-hidden="true"
+                        onMouseEnter={() => sound.letter(wi * 4 + ci)}
+                        className="letter hero-letter-interactive"
+                        data-char={ch}
+                      />
                     ))
                   )}
                 </span>
@@ -99,22 +111,27 @@ export const Hero = memo(function Hero({ revealed = true }: { revealed?: boolean
               style={{ transitionDelay: "305ms" }}
               aria-label="Areas of focus"
             >
-              {profile.identities.map((t) => {
+              {profile.identities.map((t, idx) => {
                 const isSelected = activeIdentity === t;
                 return (
-                  <li key={t}>
+                  <li
+                    key={t}
+                    className="stagger-child"
+                    style={{ "--i": idx, "--stagger-base": "320ms", "--stagger-step": "55ms" } as CSSProperties}
+                  >
                     <button
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => setActiveIdentity((prev) => (prev === t ? null : t))}
                       data-cursor="VIEW"
-                      className={`interactive-chip ripple inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 ${
+                      className={`interactive-chip ripple inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 transition-[transform,color,border-color,background-color] duration-200 hover:-translate-y-0.5 active:scale-95 ${
                         isSelected
                           ? "border-primary/75 bg-primary/15 text-primary shadow-[0_0_18px_-4px_rgba(226,192,125,0.55)]"
                           : "border-white/[0.1] bg-[#0B0B10]/85 text-muted-foreground hover:border-primary/50 hover:text-primary"
                       }`}
                     >
                       <span
-                        className={`size-1.5 rounded-full transition-all duration-200 ${
+                        className={`size-1.5 rounded-full transition-[transform,background-color] duration-200 ${
                           isSelected ? "scale-125 bg-primary shadow-[0_0_8px_#e2c07d]" : "bg-primary/55"
                         }`}
                         aria-hidden="true"
@@ -173,7 +190,8 @@ export const Hero = memo(function Hero({ revealed = true }: { revealed?: boolean
                   onMouseEnter={() => setActiveStat(i)}
                   onMouseLeave={() => setActiveStat(null)}
                   data-cursor="VIEW"
-                  className={`stat-cell tactile-surface ripple group relative cursor-pointer p-[clamp(1.15rem,2vw,2rem)] transition-all duration-200 hover:bg-[#E2C07D]/[0.05] active:scale-[0.985] ${
+                  style={{ "--i": i, "--stagger-base": "420ms", "--stagger-step": "80ms" } as CSSProperties}
+                  className={`stagger-child stat-cell tactile-surface ripple group relative cursor-pointer p-[clamp(1.15rem,2vw,2rem)] transition-[transform,background-color] duration-200 hover:bg-[#E2C07D]/[0.05] active:scale-[0.985] ${
                     isSelected ? "bg-[#E2C07D]/[0.07]" : ""
                   } ${i > 0 ? "border-t min-[420px]:border-t-0" : ""} ${
                     i % 2 === 1 ? "min-[420px]:border-l" : ""

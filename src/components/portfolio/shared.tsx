@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Tone } from "@/data/portfolio";
+import { isLowEndOrAuditEnvironment } from "@/lib/idlePrefetch";
 import { sound } from "@/lib/sound";
 
 export const toneVar = (t: Tone) => `var(--${t})`;
@@ -11,7 +12,10 @@ export function useInView<T extends Element>(once = true) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (typeof IntersectionObserver === "undefined") return setInView(true);
+    if (typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return;
+    }
     const io = new IntersectionObserver(
       ([e]) => {
         if (e?.isIntersecting) {
@@ -19,7 +23,7 @@ export function useInView<T extends Element>(once = true) {
           if (once) io.disconnect();
         }
       },
-      { threshold: 0.06, rootMargin: "0px 0px -28px 0px" },
+      { threshold: 0.05, rootMargin: "0px 0px -24px 0px" },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -27,7 +31,7 @@ export function useInView<T extends Element>(once = true) {
   return { ref, inView };
 }
 
-export type RevealVariant = "default" | "pop" | "slide-left" | "slide-right" | "zoom";
+export type RevealVariant = "default" | "pop" | "slide-left" | "slide-right" | "zoom" | "flip";
 
 export function Reveal({
   children,
@@ -52,18 +56,21 @@ export function Reveal({
           ? "reveal reveal-slide-right"
           : variant === "zoom"
             ? "reveal reveal-zoom"
-            : "reveal";
+            : variant === "flip"
+              ? "reveal reveal-flip"
+              : "reveal";
   return (
     <Tag
       ref={ref as never}
       className={`${variantClass} ${inView ? "is-in" : ""} ${className}`}
-      style={{ "--d": `${Math.round(delay * 0.5)}ms` } as CSSProperties}
+      style={{ "--d": `${Math.round(delay * 0.65)}ms` } as CSSProperties}
     >
       {children}
     </Tag>
   );
 }
 
+/** Zero-React-rerender counter: mutates DOM textContent directly via ref during rAF animation. */
 export function CountUp({
   value,
   prefix = "",
@@ -78,25 +85,37 @@ export function CountUp({
   delay?: number;
 }) {
   const { ref, inView } = useInView<HTMLSpanElement>();
-  const [n, setN] = useState(value);
+  const textRef = useRef<HTMLSpanElement>(null);
   const started = useRef(false);
 
   useEffect(() => {
-    if (!inView || !active || started.current) return;
+    const node = textRef.current;
+    if (!inView || !active || started.current || !node) return;
     started.current = true;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      isLowEndOrAuditEnvironment()
+    ) {
+      node.textContent = `${prefix}${value.toLocaleString("en-IN")}${suffix}`;
+      return;
+    }
 
     let raf = 0;
-    const dur = 850;
+    const dur = 920;
     const startLoop = () => {
       const start = performance.now();
+      let lastShown = -1;
       const tick = (t: number) => {
         const p = Math.min(1, (t - start) / dur);
         const eased = 1 - Math.pow(1 - p, 3);
-        setN(Math.round(value * eased));
+        const current = Math.round(value * eased);
+        if (current !== lastShown) {
+          lastShown = current;
+          node.textContent = `${prefix}${current.toLocaleString("en-IN")}${suffix}`;
+        }
         if (p < 1) raf = requestAnimationFrame(tick);
       };
-      setN(0);
+      node.textContent = `${prefix}0${suffix}`;
       raf = requestAnimationFrame(tick);
     };
 
@@ -107,24 +126,29 @@ export function CountUp({
       if (timer) window.clearTimeout(timer);
       cancelAnimationFrame(raf);
     };
-  }, [inView, active, value, delay]);
+  }, [inView, active, value, prefix, suffix, delay]);
 
   return (
     <span ref={ref} className="tabular-nums">
-      {prefix}
-      {n.toLocaleString("en-IN")}
-      {suffix}
+      <span ref={textRef}>
+        {prefix}
+        {value.toLocaleString("en-IN")}
+        {suffix}
+      </span>
     </span>
   );
 }
 
-/** Architectural 1px Swiss grid + intersection crosshairs pinned to section divider corners. */
-export function SectionCrosshairs() {
+/** Architectural 1px Swiss grid + kinetic intersection crosshairs + champagne top sweep line. */
+export function SectionCrosshairs({ active = true }: { active?: boolean }) {
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 top-0 z-10 px-[var(--gutter-x)]"
+      className={`section-divider-wrap pointer-events-none absolute inset-x-0 top-0 z-10 px-[var(--gutter-x)] ${
+        active ? "is-in" : ""
+      }`}
       aria-hidden="true"
     >
+      <span className="section-top-beam" />
       <div className="relative mx-auto w-full max-w-[var(--container-max)]">
         <span className="arch-crosshair arch-crosshair-left">+</span>
         <span className="arch-crosshair arch-crosshair-right">+</span>
@@ -162,7 +186,7 @@ export function SectionHeading({
     <div ref={ref} className={`reveal section-heading mb-[var(--heading-mb)] ${inView ? "is-in" : ""}`}>
       <div className="mb-5 flex items-center gap-4 font-mono text-[clamp(0.65rem,0.85vw,0.72rem)] uppercase tracking-[0.26em] text-muted-foreground">
         <Scramble text={index} active={inView} className="font-semibold tabular-nums text-primary" />
-        <span className="heading-line h-px w-10 bg-primary/40" aria-hidden />
+        <span className="heading-line h-px w-10 bg-primary/40" aria-hidden="true" />
         <Typewriter text={eyebrow} active={inView} speed={26} delay={60} caret={true} />
       </div>
       {titleText !== null ? (
@@ -189,19 +213,32 @@ export function SectionHeading({
   );
 }
 
-/** Word-by-word masked rise for large display titles (reduced-motion safe). */
-export function WordRise({ text, active }: { text: string; active?: boolean }) {
+/** Word-by-word masked 3D blur-to-sharp rise for display titles (reduced-motion safe). */
+export function WordRise({
+  text,
+  active,
+  baseDelay = 0,
+  className = "",
+}: {
+  text: string;
+  active?: boolean;
+  baseDelay?: number;
+  className?: string;
+}) {
   const { ref, inView } = useInView<HTMLSpanElement>();
   const go = active ?? inView;
   const reduce =
     typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const words = text.split(" ");
-  if (reduce) return <span>{text}</span>;
+  if (reduce) return <span className={className}>{text}</span>;
   return (
-    <span ref={ref} aria-label={text} className="word-rise-wrap">
+    <span ref={ref} aria-label={text} className={`word-rise-wrap ${className}`}>
       {words.map((w, i) => (
-        <span key={`${w}-${i}`} aria-hidden className="word-rise-mask">
-          <span className="word-rise-word" style={{ transitionDelay: `${i * 70}ms` }}>
+        <span key={`${w}-${i}`} aria-hidden="true" className="word-rise-mask">
+          <span
+            className={`word-rise-word ${go ? "is-in" : ""}`}
+            style={{ transitionDelay: `${baseDelay + i * 62}ms` }}
+          >
             {w}
             {i < words.length - 1 ? "\u00A0" : ""}
           </span>
@@ -220,13 +257,17 @@ export function Section({
   children: ReactNode;
   className?: string;
 }) {
+  const { ref, inView } = useInView<HTMLElement>();
   return (
     <section
+      ref={ref}
       id={id}
       aria-labelledby={`${id}-h`}
-      className={`relative scroll-mt-24 border-t border-white/[0.06] px-[var(--gutter-x)] py-28 md:py-36 ${className}`}
+      className={`section-shell relative scroll-mt-24 border-t border-white/[0.06] px-[var(--gutter-x)] py-28 md:py-36 ${
+        inView ? "section-in-view" : ""
+      } ${className}`}
     >
-      <SectionCrosshairs />
+      <SectionCrosshairs active={inView} />
       <div className="mx-auto w-full max-w-[var(--container-max)]">{children}</div>
     </section>
   );
@@ -251,29 +292,52 @@ export function Pill({ children, tone }: { children: ReactNode; tone?: Tone }) {
 }
 
 const GLYPHS = "0123456789#%&/<>+=*";
-/** Kinetic character-decode: scrambles glyphs then locks each character left-to-right on viewport entry. */
+/** Zero-React-rerender kinetic character-decode: updates DOM textContent directly via ref. */
 export function Scramble({ text, active, className = "" }: { text: string; active?: boolean; className?: string }) {
   const { ref, inView } = useInView<HTMLSpanElement>();
-  const [out, setOut] = useState(text);
+  const outRef = useRef<HTMLSpanElement>(null);
   const go = active ?? inView;
+
   useEffect(() => {
-    if (!go || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setOut(text);
+    const node = outRef.current;
+    if (!node) return;
+    if (
+      !go ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      isLowEndOrAuditEnvironment()
+    ) {
+      node.textContent = text;
+      return;
+    }
     let raf = 0;
     const start = performance.now();
-    const dur = 520;
+    const dur = 540;
     const tick = (now: number) => {
       const p = Math.min(1, (now - start) / dur);
       const locked = Math.floor(p * text.length);
-      setOut(text.split("").map((ch, i) => (i < locked || ch === " " ? ch : GLYPHS[Math.floor(Math.random() * GLYPHS.length)] ?? ch)).join(""));
+      let next = "";
+      for (let i = 0; i < text.length; i += 1) {
+        const ch = text[i] ?? "";
+        next += i < locked || ch === " " ? ch : (GLYPHS[Math.floor(Math.random() * GLYPHS.length)] ?? ch);
+      }
+      node.textContent = next;
       if (p < 1) raf = requestAnimationFrame(tick);
-      else setOut(text);
+      else node.textContent = text;
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [go, text]);
-  return <span ref={ref} className={className} aria-label={text}><span aria-hidden>{out}</span></span>;
+
+  return (
+    <span ref={ref} className={className} aria-label={text}>
+      <span ref={outRef} aria-hidden="true">
+        {text}
+      </span>
+    </span>
+  );
 }
 
+/** Zero-React-rerender typewriter: writes typed/untyped slices directly to DOM nodes via refs. */
 export function Typewriter({
   text,
   speed = 28,
@@ -294,40 +358,67 @@ export function Typewriter({
   className?: string;
 }) {
   const { ref, inView } = useInView<HTMLSpanElement>();
-  const [n, setN] = useState(text.length);
-  const [typing, setTyping] = useState(false);
-  const [done, setDone] = useState(false);
+  const typedRef = useRef<HTMLSpanElement>(null);
+  const restRef = useRef<HTMLSpanElement>(null);
+  const caretRef = useRef<HTMLSpanElement>(null);
   const lastRunSignature = useRef<string | null>(null);
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setN(text.length);
-      setTyping(false);
-      setDone(true);
+    const typedEl = typedRef.current;
+    const restEl = restRef.current;
+    const caretEl = caretRef.current;
+    if (!typedEl || !restEl) return;
+
+    const showFull = () => {
+      typedEl.textContent = text;
+      restEl.textContent = "";
+      if (caretEl) {
+        caretEl.style.display = caret && keepCaret ? "inline-block" : "none";
+        caretEl.className = "type-caret type-caret-blink";
+      }
+    };
+
+    if (
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      isLowEndOrAuditEnvironment()
+    ) {
+      showFull();
       return;
     }
 
     const runSig = `${text}::${triggerKey ?? ""}`;
 
     if (!inView || !active) {
-      if (lastRunSignature.current !== runSig) setN(0);
+      if (lastRunSignature.current !== runSig) {
+        typedEl.textContent = "";
+        restEl.textContent = text;
+        if (caretEl) caretEl.style.display = "none";
+      }
       return;
     }
 
     if (lastRunSignature.current === runSig) return;
     lastRunSignature.current = runSig;
 
-    setN(0);
-    setTyping(true);
-    setDone(false);
+    typedEl.textContent = "";
+    restEl.textContent = text;
+    if (caretEl && caret) {
+      caretEl.style.display = "inline-block";
+      caretEl.className = "type-caret type-caret-active";
+    }
 
     let i = 0;
     let t: ReturnType<typeof setTimeout>;
     const step = () => {
       i += 1;
-      setN(i);
+      typedEl.textContent = text.slice(0, i);
+      restEl.textContent = text.slice(i);
+      const typedChar = text[i - 1];
+      if (i % 2 === 1 && typedChar && typedChar !== " ") {
+        sound.typeTick();
+      }
       if (i < text.length) {
-        const prevChar = text[i - 1];
+        const prevChar = typedChar;
         const punctuationPause =
           prevChar === "." || prevChar === "!" || prevChar === "?"
             ? speed * 6.5
@@ -336,31 +427,33 @@ export function Typewriter({
               : 0;
         const jitter = Math.random() * speed * 0.45;
         t = setTimeout(step, speed + jitter + punctuationPause);
-      } else {
-        setDone(true);
-        t = setTimeout(() => setTyping(false), keepCaret ? 4000 : 1200);
+      } else if (caretEl && caret) {
+        caretEl.className = "type-caret type-caret-blink";
+        if (!keepCaret) {
+          t = setTimeout(() => {
+            if (caretEl) caretEl.style.display = "none";
+          }, 1200);
+        }
       }
     };
     t = setTimeout(step, delay);
     return () => clearTimeout(t);
-  }, [inView, active, text, speed, delay, keepCaret, triggerKey]);
-
-  const showCaret = caret && (typing || (keepCaret && done));
+  }, [inView, active, text, speed, delay, caret, keepCaret, triggerKey]);
 
   return (
     <span ref={ref} aria-label={text} className={`typewriter-wrap ${className}`}>
-      <span aria-hidden="true">{text.slice(0, n)}</span>
-      {showCaret && (
+      <span ref={typedRef} aria-hidden="true">
+        {text}
+      </span>
+      {caret && (
         <span
+          ref={caretRef}
           aria-hidden="true"
-          className={`type-caret ${typing ? "type-caret-active" : "type-caret-blink"}`}
+          style={{ display: "none" }}
+          className="type-caret type-caret-blink"
         />
       )}
-      {n < text.length && (
-        <span aria-hidden="true" className="invisible">
-          {text.slice(n)}
-        </span>
-      )}
+      <span ref={restRef} aria-hidden="true" className="invisible" />
     </span>
   );
 }

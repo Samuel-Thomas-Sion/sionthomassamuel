@@ -3,11 +3,17 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { monogramContours } from '@/data/monogram';
+import { scrollPhysics } from '@/lib/scrollPhysics';
 import { containsPoint, damp } from './motion';
 import { usePortfolioMotion } from './MotionProvider';
 import { Quality } from './Quality';
 import { CinematicPass } from './CinematicPass';
 import { getGpuProfile, type GpuProfile } from './gpuTier';
+
+// Pre-allocated module-scope math helpers (zero GC pressure inside useFrame)
+const _camPos = new THREE.Vector3();
+const _camLook = new THREE.Vector3();
+const _warpDummy = new THREE.Object3D();
 
 type Input = {
   x: number;
@@ -117,9 +123,7 @@ function InvalidateBridge({
 }
 
 /* ============================================================================
-   GLSL SHADER — Dramatic Dense 8-Page Mouse-Reactive Champagne & Bronze Field
-   High-density multi-depth star & ember dust with wide orbital vortex swirl,
-   magnetic wake, forward Z-surge, incandescent core ignition, and click shockwaves.
+   GLSL SHADER 1 — Dense 8-Page Mouse- & Scroll-Reactive Champagne Dust Field
    ============================================================================ */
 
 const depthDustVertexShader = `
@@ -144,17 +148,17 @@ varying float vEnergy;
 void main() {
   vec3 p = position;
 
-  // Continuous infinite Z-space flight synchronized across all 8 sections (01-08)
-  float scrollTravel = uScroll * 44.0 + uTime * (0.34 + aLayer * 0.22);
-  p.z = mod(p.z + scrollTravel, 50.0) - 41.0;
+  // Continuous infinite Z-space flight synchronized across all 8 chapters (01-08)
+  float scrollTravel = uScroll * 52.0 + uTime * (0.36 + aLayer * 0.24);
+  p.z = mod(p.z + scrollTravel, 54.0) - 44.0;
 
-  // Organic multi-frequency floating drift + scroll-velocity spatial stream
+  // Organic multi-frequency drift + scroll-velocity spatial stream
   float t = uTime * 0.42 + aPhase;
   p.x += sin(t * 0.92 + p.y * 0.28) * (0.48 + aLayer * 0.24);
-  p.y += cos(t * 0.78 + p.x * 0.24) * (0.4 + aLayer * 0.2) + uScrollVel * (0.85 + aLayer * 1.45);
-  p.z += abs(uScrollVel) * (1.2 + aLayer * 1.6);
+  p.y += cos(t * 0.78 + p.x * 0.24) * (0.4 + aLayer * 0.2) + uScrollVel * (1.05 + aLayer * 1.65);
+  p.z += abs(uScrollVel) * (1.6 + aLayer * 2.2);
 
-  // Project cursor into each particle's depth plane for dramatic 8-page mouse reactivity
+  // Project cursor into each particle's depth plane for dramatic mouse reactivity
   float viewDepth = max(8.0 - p.z, 2.8);
   float planeHalfH = viewDepth * 0.466;
   float planeHalfW = planeHalfH * max(uAspect, 0.6);
@@ -167,7 +171,7 @@ void main() {
   float influence = exp(-dist2 * 0.92);
   float innerCore = exp(-dist2 * 2.6);
 
-  // Dramatic orbital vortex swirl + magnetic parting + comet velocity wake + forward Z-surge
+  // Orbital vortex swirl + magnetic parting + comet wake + forward Z-surge
   vec2 dir = normalize(toParticle + vec2(0.0001));
   vec2 tangent = vec2(-dir.y, dir.x);
   float swirlStrength = (1.35 + uSpeed * 3.1) * (0.7 + aLayer * 0.85);
@@ -186,7 +190,7 @@ void main() {
   p.xy += shockDir * (shockRing * 2.65);
   p.z += shockRing * 4.5;
 
-  // Dramatic full-viewport cursor parallax shift across depth layers
+  // Full-viewport cursor parallax shift across depth layers
   p.x += uPointer.x * (1.85 + aLayer * 1.35);
   p.y -= uPointer.y * (1.35 + aLayer * 0.95);
 
@@ -194,12 +198,12 @@ void main() {
   gl_Position = projectionMatrix * mvPosition;
 
   float depth = -mvPosition.z;
-  float energy = clamp(influence * (1.05 + uSpeed * 1.15) + shockRing * 1.65 + abs(uScrollVel) * 0.35, 0.0, 2.0);
+  float energy = clamp(influence * (1.05 + uSpeed * 1.15) + shockRing * 1.65 + abs(uScrollVel) * 0.52, 0.0, 2.0);
   float sizeBase = (27.5 * aScale * uPixelRatio) / max(depth, 1.5);
-  gl_PointSize = clamp(sizeBase * (1.0 + energy * 1.05), 1.4, 15.0);
+  gl_PointSize = clamp(sizeBase * (1.0 + energy * 1.1), 1.4, 15.5);
 
   float nearFade = smoothstep(1.1, 4.8, depth);
-  float farFade = 1.0 - smoothstep(28.0, 47.0, depth);
+  float farFade = 1.0 - smoothstep(28.0, 49.0, depth);
   float shimmer = 0.62 + 0.38 * sin(uTime * 1.65 + aPhase * 3.8);
   vTone = aTone;
   vEnergy = energy;
@@ -223,7 +227,6 @@ void main() {
   float core = smoothstep(0.48, 0.015, d);
   float halo = pow(core, 2.25);
   float hotCore = smoothstep(0.18, 0.0, d);
-  // Crisp celestial star cross-glint on energized particles near cursor/shockwave
   float starCross = exp(-abs(uv.x) * 24.0) * exp(-abs(uv.y) * 6.5) + exp(-abs(uv.y) * 24.0) * exp(-abs(uv.x) * 6.5);
   float spark = halo + hotCore * 0.32 + starCross * clamp(vEnergy * 0.36, 0.0, 0.48);
   vec3 base = mix(uBronze, uChampagne, vTone);
@@ -235,13 +238,108 @@ void main() {
 `;
 
 /* ============================================================================
-   1. ATMOSPHERE ENGINE & FLOATING OBSIDIAN / CHAMPAGNE-GOLD PRISMS
-      - Dense 8-page mouse-reactive champagne & bronze particle atmosphere
-      - 8 floating composite obsidian prisms with champagne-gold wireframe
-        facets and tilted brushed-gold orbital collar rings framing the margins
+   GLSL SHADER 2 — Infinite Architectural Gold-Meridian Topography Floor
+   Undulating obsidian terrain beneath the spline corridor with razor-sharp
+   fwidth anti-aliased champagne coordinate meridians, scroll-velocity wave
+   amplification, and expanding click shockwave rings.
+   ============================================================================ */
+
+const meridianFloorVertexShader = `
+uniform float uTime;
+uniform float uScroll;
+uniform float uScrollVel;
+uniform float uShock;
+uniform vec2 uPointer;
+varying vec2 vWorldXZ;
+varying float vElev;
+varying float vDist;
+varying float vShockWave;
+
+void main() {
+  vec3 pos = position;
+  // Plane is rotated -PI/2 around X, so local (x, y) maps to world (x, -z)
+  float worldX = pos.x;
+  float worldZ = -pos.y - uScroll * 46.0;
+
+  // Sculpted architectural topography: valley corridor down the center, rising terraced ridges on the flanks
+  float corridorMask = smoothstep(3.5, 18.0, abs(worldX));
+  float ridgeA = sin(worldX * 0.22 + uTime * 0.28) * cos(worldZ * 0.16 + uTime * 0.18);
+  float ridgeB = sin((worldX * 0.14 - worldZ * 0.11) + uTime * 0.22) * 0.65;
+  float speedBoost = 1.0 + clamp(abs(uScrollVel) * 0.85, 0.0, 1.2);
+  float elev = (ridgeA + ridgeB) * (0.42 + corridorMask * 1.85) * speedBoost;
+
+  // Subtle ripple ring when clicking anywhere on the viewport
+  vec2 shockOrigin = vec2(uPointer.x * 11.0, -14.0);
+  float dShock = length(vec2(pos.x, -pos.y) - shockOrigin);
+  float shockRing = exp(-pow((dShock - (1.0 - uShock) * 28.0) * 0.35, 2.0)) * uShock;
+  elev += shockRing * 1.15;
+
+  pos.z += elev;
+  vWorldXZ = vec2(worldX, worldZ);
+  vElev = elev;
+  vShockWave = shockRing;
+
+  vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+  vDist = length(mv.xyz);
+  gl_Position = projectionMatrix * mv;
+}
+`;
+
+const meridianFloorFragmentShader = `
+uniform vec3 uChampagne;
+uniform vec3 uBronze;
+uniform vec3 uAlabaster;
+uniform float uScrollVel;
+uniform float uTime;
+varying vec2 vWorldXZ;
+varying float vElev;
+varying float vDist;
+varying float vShockWave;
+
+float gridLine(vec2 coord, float spacing, float thickness) {
+  vec2 scaled = coord / spacing;
+  vec2 g = abs(fract(scaled - 0.5) - 0.5) / max(fwidth(scaled), vec2(0.0005));
+  float line = min(g.x, g.y);
+  return 1.0 - smoothstep(0.0, thickness, line);
+}
+
+void main() {
+  // Major 6-unit architectural coordinate meridians + delicate 2-unit subdivisions
+  float major = gridLine(vWorldXZ, 6.0, 1.35);
+  float minor = gridLine(vWorldXZ, 2.0, 1.05);
+
+  // Twin luminous corridor guide rails flanking the spline flight path
+  float railDist = min(abs(vWorldXZ.x - 6.0), abs(vWorldXZ.x + 6.0));
+  float railGlow = exp(-railDist * 1.65) * (0.55 + clamp(abs(uScrollVel) * 0.75, 0.0, 0.9));
+
+  // Traveling champagne pulse wave gliding forward along Z
+  float scanWave = exp(-pow(fract(vWorldXZ.y * 0.045 + uTime * 0.14) - 0.5, 2.0) * 95.0);
+
+  // Smooth distance & lateral horizon attenuation so the floor melts seamlessly into obsidian
+  float distFade = (1.0 - smoothstep(14.0, 56.0, vDist)) * smoothstep(3.0, 9.0, vDist);
+  float elevGlow = smoothstep(0.35, 2.2, vElev) * 0.42;
+
+  float alpha = (major * 0.34 + minor * 0.1 + railGlow * 0.38 + scanWave * major * 0.32 + vShockWave * 0.45) * distFade;
+  if (alpha < 0.004) discard;
+
+  vec3 col = mix(uBronze, uChampagne, clamp(major * 0.75 + elevGlow + railGlow * 0.6, 0.0, 1.0));
+  col = mix(col, uAlabaster, clamp(scanWave * major * 0.5 + vShockWave * 0.75 + abs(uScrollVel) * railGlow * 0.45, 0.0, 0.85));
+
+  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.82));
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+/* ============================================================================
+   1. AUGMENTED SCROLL-DRIVEN 3D CORRIDOR & ATMOSPHERE ENGINE
+      - Sculpted 8-chapter CatmullRomCurve3 spline camera flight + FOV warp
+      - Infinite GLSL Architectural Gold-Meridian Topography Floor
+      - 6 Scroll-Driven Kinetic Obsidian Portal Gates that smoothly part open
+        as your scroll camera dives through each chapter boundary
+      - InstancedMesh Hyper-Speed Scroll-Velocity Warp Filaments (zero GC)
+      - 8 Composite Multi-Part Floating Obsidian & Glowing-Crystal Monoliths
       - Procedural RoomEnvironment PMREM studio reflections (zero external HDRs)
-      - Shared geometries & materials across all prisms + strict disposal
-      - ZERO central WebGL centerpiece; ZERO pause/restart UI buttons
    ============================================================================ */
 
 type PrismSpec = {
@@ -261,9 +359,8 @@ type PrismSpec = {
 };
 
 const PRISM_SPECS: readonly PrismSpec[] = [
-  // Foreground / mid-left & right framing prisms (Hero & About)
   {
-    baseX: -7.8,
+    baseX: -8.2,
     baseY: 2.8,
     baseZ: -5.5,
     scale: 1.05,
@@ -278,10 +375,10 @@ const PRISM_SPECS: readonly PrismSpec[] = [
     hasOuterFilament: true,
   },
   {
-    baseX: 8.4,
-    baseY: -3.2,
+    baseX: 8.6,
+    baseY: -3.0,
     baseZ: -4.2,
-    scale: 1.32,
+    scale: 1.3,
     shape: 'octa',
     bronzeCollar: false,
     speedX: -0.14,
@@ -293,10 +390,10 @@ const PRISM_SPECS: readonly PrismSpec[] = [
     hasOuterFilament: true,
   },
   {
-    baseX: -6.4,
-    baseY: -3.6,
+    baseX: -6.9,
+    baseY: -3.4,
     baseZ: -11.8,
-    scale: 0.92,
+    scale: 0.94,
     shape: 'ico',
     bronzeCollar: true,
     speedX: 0.19,
@@ -308,8 +405,8 @@ const PRISM_SPECS: readonly PrismSpec[] = [
     hasOuterFilament: false,
   },
   {
-    baseX: 9.2,
-    baseY: 4.1,
+    baseX: 9.4,
+    baseY: 3.9,
     baseZ: -15.6,
     scale: 1.18,
     shape: 'octa',
@@ -322,12 +419,11 @@ const PRISM_SPECS: readonly PrismSpec[] = [
     collarTiltY: 0.22,
     hasOuterFilament: true,
   },
-  // Deep-scroll prisms cycling seamlessly through sections 03-08
   {
-    baseX: -9.6,
-    baseY: 0.8,
+    baseX: -9.8,
+    baseY: 0.9,
     baseZ: -21.4,
-    scale: 1.26,
+    scale: 1.24,
     shape: 'octa',
     bronzeCollar: false,
     speedX: 0.13,
@@ -339,10 +435,10 @@ const PRISM_SPECS: readonly PrismSpec[] = [
     hasOuterFilament: false,
   },
   {
-    baseX: 7.4,
+    baseX: 7.8,
     baseY: -1.4,
     baseZ: -27.5,
-    scale: 0.96,
+    scale: 0.98,
     shape: 'ico',
     bronzeCollar: true,
     speedX: -0.18,
@@ -354,8 +450,8 @@ const PRISM_SPECS: readonly PrismSpec[] = [
     hasOuterFilament: false,
   },
   {
-    baseX: -7.9,
-    baseY: -4.4,
+    baseX: -8.3,
+    baseY: -4.1,
     baseZ: -33.2,
     scale: 1.14,
     shape: 'octa',
@@ -369,8 +465,8 @@ const PRISM_SPECS: readonly PrismSpec[] = [
     hasOuterFilament: true,
   },
   {
-    baseX: 8.8,
-    baseY: 3.2,
+    baseX: 9.0,
+    baseY: 3.1,
     baseZ: -38.8,
     scale: 1.08,
     shape: 'ico',
@@ -385,6 +481,17 @@ const PRISM_SPECS: readonly PrismSpec[] = [
   },
 ] as const;
 
+const GATE_COUNT = 6;
+const GATE_SPAN = 54;
+
+type WarpStreakSeed = {
+  angle: number;
+  radius: number;
+  zOffset: number;
+  speedMul: number;
+  baseScale: number;
+};
+
 function AmbientDepthLayer({
   input,
   reduce,
@@ -398,6 +505,11 @@ function AmbientDepthLayer({
   const prismRefs = useRef<Array<THREE.Group | null>>([]);
   const coreRefs = useRef<Array<THREE.Group | null>>([]);
   const collarRefs = useRef<Array<THREE.Mesh | null>>([]);
+  const gateGroupRefs = useRef<Array<THREE.Group | null>>([]);
+  const gateLeftRefs = useRef<Array<THREE.Group | null>>([]);
+  const gateRightRefs = useRef<Array<THREE.Group | null>>([]);
+  const floorRef = useRef<THREE.Mesh>(null);
+  const warpMeshRef = useRef<THREE.InstancedMesh>(null);
   const cursorLightRef = useRef<THREE.PointLight>(null);
   const rimLightRef = useRef<THREE.PointLight>(null);
 
@@ -409,6 +521,7 @@ function AmbientDepthLayer({
   const smoothPointer = useRef(new THREE.Vector2(0, 0));
   const smoothVel = useRef(new THREE.Vector2(0, 0));
   const smoothSpeed = useRef(0);
+  const dustPointsRef = useRef<THREE.Points>(null);
 
   const colors = useMemo(
     () => ({
@@ -419,7 +532,28 @@ function AmbientDepthLayer({
     [],
   );
 
-  // Zero-dependency procedural studio environment map for crisp faceted obsidian & brushed-gold collars
+  // Sculpted 8-chapter 3D flight spline for silky scroll-wheel navigation
+  const cameraPath = useMemo(
+    () =>
+      new THREE.CatmullRomCurve3(
+        [
+          new THREE.Vector3(0.0, 0.25, 8.0),
+          new THREE.Vector3(1.15, 0.62, 1.5),
+          new THREE.Vector3(-1.05, -0.22, -5.0),
+          new THREE.Vector3(0.95, 0.45, -11.5),
+          new THREE.Vector3(-0.85, -0.18, -18.0),
+          new THREE.Vector3(0.75, 0.38, -24.5),
+          new THREE.Vector3(-0.55, 0.12, -31.0),
+          new THREE.Vector3(0.0, 0.3, -37.5),
+        ],
+        false,
+        'catmullrom',
+        0.5,
+      ),
+    [],
+  );
+
+  // Zero-dependency procedural studio environment map for crisp faceted obsidian & brushed-gold reflections
   useEffect(() => {
     const pmrem = new THREE.PMREMGenerator(renderer);
     const room = new RoomEnvironment();
@@ -468,7 +602,7 @@ function AmbientDepthLayer({
       const spreadY = layer > 0.8 ? 12.5 : layer > 0.4 ? 17.5 : 23;
       positions[i * 3] = rx * spreadX;
       positions[i * 3 + 1] = ry * spreadY;
-      positions[i * 3 + 2] = -rz * 50 + 5;
+      positions[i * 3 + 2] = -rz * 54 + 6;
       scales[i] = (layer > 0.8 ? 0.76 : layer > 0.4 ? 0.54 : 0.38) + ((i * 5.17) % 1) * 1.28;
       phases[i] = ((i * 2.93) % 1) * Math.PI * 2;
       tones[i] = (i * 13.37) % 1;
@@ -503,15 +637,78 @@ function AmbientDepthLayer({
     [colors, profile.terrainDpr],
   );
 
-  // Shared geometries & PBR materials across all floating obsidian prisms (zero duplication)
+  // Infinite Architectural Gold-Meridian Topography Floor assets
+  const floorAssets = useMemo(() => {
+    const segs = profile.tier === 'high' ? 68 : profile.tier === 'medium' ? 48 : 32;
+    const geometry = new THREE.PlaneGeometry(116, 116, segs, segs);
+    const uniforms = {
+      uTime: { value: 0 },
+      uScroll: { value: 0 },
+      uScrollVel: { value: 0 },
+      uShock: { value: 0 },
+      uPointer: { value: new THREE.Vector2(0, 0) },
+      uChampagne: { value: colors.champagne.clone() },
+      uBronze: { value: colors.bronze.clone() },
+      uAlabaster: { value: colors.alabaster.clone() },
+    };
+    const material = new THREE.ShaderMaterial({
+      uniforms,
+      vertexShader: meridianFloorVertexShader,
+      fragmentShader: meridianFloorFragmentShader,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+    return { geometry, material, uniforms };
+  }, [colors, profile.tier]);
+
+  // Hyper-Speed Scroll-Velocity Warp Filaments (InstancedMesh)
+  const warpCount = profile.tier === 'high' ? 96 : profile.tier === 'medium' ? 64 : 36;
+  const warpSeeds = useMemo<WarpStreakSeed[]>(() => {
+    const list: WarpStreakSeed[] = [];
+    for (let i = 0; i < warpCount; i++) {
+      // Hollow peripheral cylinder so warp streaks frame the viewport without obscuring central reading copy
+      const angle = ((i * 2.3999632) % (Math.PI * 2));
+      const radius = 6.2 + ((i * 0.6180339) % 1) * 9.8;
+      list.push({
+        angle,
+        radius,
+        zOffset: ((i * 0.7548776) % 1) * 52,
+        speedMul: 0.75 + ((i * 0.381966) % 1) * 0.75,
+        baseScale: 0.75 + ((i * 0.2913) % 1) * 0.75,
+      });
+    }
+    return list;
+  }, [warpCount]);
+
+  const warpAssets = useMemo(() => {
+    const geometry = new THREE.BoxGeometry(0.026, 0.026, 1.0);
+    const material = new THREE.MeshBasicMaterial({
+      color: colors.champagne,
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    return { geometry, material };
+  }, [colors]);
+
+  // Shared geometries & PBR materials across composite monoliths and parting portal gates
   const prismAssets = useMemo(() => {
     const segs = profile.prismCollarSegments;
     const octaGeo = new THREE.OctahedronGeometry(0.92, 0);
     const icoGeo = new THREE.IcosahedronGeometry(0.84, 0);
+    const innerCrystalGeo = new THREE.OctahedronGeometry(0.42, 0);
     const octaEdgesGeo = new THREE.EdgesGeometry(octaGeo);
     const icoEdgesGeo = new THREE.EdgesGeometry(icoGeo);
     const collarGeo = new THREE.TorusGeometry(1.42, 0.018, 10, segs);
     const outerFilamentGeo = new THREE.TorusGeometry(1.74, 0.007, 8, segs);
+
+    // Architectural kinetic portal gate beams (rectangular monolith columns + luminous chamfer trims)
+    const gatePillarGeo = new THREE.BoxGeometry(0.36, 9.2, 0.56);
+    const gateTrimGeo = new THREE.BoxGeometry(0.032, 9.24, 0.032);
+    const gateFinGeo = new THREE.BoxGeometry(1.65, 0.045, 0.24);
 
     const obsidianFacetMat = new THREE.MeshPhysicalMaterial({
       color: '#0A0A0F',
@@ -524,13 +721,43 @@ function AmbientDepthLayer({
       emissiveIntensity: 0.38,
       envMapIntensity: 1.75,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.84,
+    });
+
+    const innerCrystalMat = new THREE.MeshPhysicalMaterial({
+      color: colors.champagne,
+      metalness: 0.86,
+      roughness: 0.22,
+      emissive: colors.champagne,
+      emissiveIntensity: 0.95,
+      envMapIntensity: 1.6,
+    });
+
+    const gateObsidianMat = new THREE.MeshPhysicalMaterial({
+      color: '#09090D',
+      metalness: 0.88,
+      roughness: 0.22,
+      clearcoat: 0.72,
+      clearcoatRoughness: 0.14,
+      emissive: '#151006',
+      emissiveIntensity: 0.24,
+      envMapIntensity: 1.5,
+      transparent: true,
+      opacity: 0.78,
+    });
+
+    const gateGoldTrimMat = new THREE.MeshBasicMaterial({
+      color: colors.champagne,
+      transparent: true,
+      opacity: 0.58,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
     });
 
     const goldEdgeMat = new THREE.LineBasicMaterial({
       color: colors.champagne,
       transparent: true,
-      opacity: 0.68,
+      opacity: 0.72,
       depthWrite: false,
     });
 
@@ -564,11 +791,18 @@ function AmbientDepthLayer({
     return {
       octaGeo,
       icoGeo,
+      innerCrystalGeo,
       octaEdgesGeo,
       icoEdgesGeo,
       collarGeo,
       outerFilamentGeo,
+      gatePillarGeo,
+      gateTrimGeo,
+      gateFinGeo,
       obsidianFacetMat,
+      innerCrystalMat,
+      gateObsidianMat,
+      gateGoldTrimMat,
       goldEdgeMat,
       goldCollarMat,
       bronzeCollarMat,
@@ -577,39 +811,52 @@ function AmbientDepthLayer({
   }, [colors, profile.prismCollarSegments]);
 
   useEffect(() => {
-    camera.position.set(0, 0, 8);
+    camera.position.set(0, 0.25, 8);
     camera.lookAt(0, 0, -10);
     return () => {
       dustGeometry.dispose();
+      floorAssets.geometry.dispose();
+      floorAssets.material.dispose();
+      warpAssets.geometry.dispose();
+      warpAssets.material.dispose();
       prismAssets.octaGeo.dispose();
       prismAssets.icoGeo.dispose();
+      prismAssets.innerCrystalGeo.dispose();
       prismAssets.octaEdgesGeo.dispose();
       prismAssets.icoEdgesGeo.dispose();
       prismAssets.collarGeo.dispose();
       prismAssets.outerFilamentGeo.dispose();
+      prismAssets.gatePillarGeo.dispose();
+      prismAssets.gateTrimGeo.dispose();
+      prismAssets.gateFinGeo.dispose();
       prismAssets.obsidianFacetMat.dispose();
+      prismAssets.innerCrystalMat.dispose();
+      prismAssets.gateObsidianMat.dispose();
+      prismAssets.gateGoldTrimMat.dispose();
       prismAssets.goldEdgeMat.dispose();
       prismAssets.goldCollarMat.dispose();
       prismAssets.bronzeCollarMat.dispose();
       prismAssets.filamentMat.dispose();
     };
-  }, [camera, dustGeometry, prismAssets]);
+  }, [camera, dustGeometry, floorAssets, warpAssets, prismAssets]);
 
   useFrame(({ gl, size }, delta) => {
     if (reduce) return;
     const dt = Math.min(delta, 0.05);
     timeRef.current += dt;
 
-    // Zero forced layout reflow: uses cached maxScrollRef + smooth damped scroll velocity
+    // Combine live inertial scrollPhysics with native fallback (zero forced layout reflow)
     const curScrollY = window.scrollY;
     const rawDeltaY = curScrollY - prevScrollYRef.current;
     prevScrollYRef.current = curScrollY;
-    const instantScrollVel = THREE.MathUtils.clamp(rawDeltaY / Math.max(dt, 0.008) / 2400, -1.6, 1.6);
-    scrollVelRef.current = damp(scrollVelRef.current, instantScrollVel, dt, 6.2);
+    const fallbackVel = THREE.MathUtils.clamp(rawDeltaY / Math.max(dt, 0.008) / 2200, -1.8, 1.8);
+    const targetVel =
+      Math.abs(scrollPhysics.normVelocity) > 0.005 ? scrollPhysics.normVelocity : fallbackVel;
+    scrollVelRef.current = damp(scrollVelRef.current, targetVel, dt, 6.8);
     const absScrollVel = Math.abs(scrollVelRef.current);
 
     const targetScroll = THREE.MathUtils.clamp(curScrollY / maxScrollRef.current, 0, 1);
-    scrollRef.current = damp(scrollRef.current, targetScroll, dt, 4.2);
+    scrollRef.current = damp(scrollRef.current, targetScroll, dt, 4.8);
 
     // Silky damped lerp inertia for pointer position & velocity
     smoothPointer.current.x = damp(smoothPointer.current.x, input.current.x, dt, 4.6);
@@ -627,9 +874,14 @@ function AmbientDepthLayer({
     input.current.shock = Math.max(0, input.current.shock - dt * 0.95);
     const shock = input.current.shock;
 
-    // Update atmosphere engine particle uniforms
-    dustUniforms.uTime.value = timeRef.current;
-    dustUniforms.uScroll.value = scrollRef.current;
+    const px = smoothPointer.current.x;
+    const py = smoothPointer.current.y;
+    const scrollProgress = scrollRef.current;
+    const t = timeRef.current;
+
+    // 1. Update particle & architectural meridian floor shader uniforms
+    dustUniforms.uTime.value = t;
+    dustUniforms.uScroll.value = scrollProgress;
     dustUniforms.uScrollVel.value = scrollVelRef.current;
     dustUniforms.uPointer.value.copy(smoothPointer.current);
     dustUniforms.uPointerVel.value.copy(smoothVel.current);
@@ -639,86 +891,195 @@ function AmbientDepthLayer({
     dustUniforms.uAspect.value = size.width / Math.max(size.height, 1);
     dustUniforms.uPixelRatio.value = Math.min(gl.getPixelRatio(), profile.maxDpr);
 
-    const px = smoothPointer.current.x;
-    const py = smoothPointer.current.y;
-    const scrollProgress = scrollRef.current;
-    const t = timeRef.current;
+    floorAssets.uniforms.uTime.value = t;
+    floorAssets.uniforms.uScroll.value = scrollProgress;
+    floorAssets.uniforms.uScrollVel.value = scrollVelRef.current;
+    floorAssets.uniforms.uShock.value = shock;
+    floorAssets.uniforms.uPointer.value.copy(smoothPointer.current);
 
-    // Camera dives through the particle corridor as the story scrolls, with damped mouse
-    // inertia, a cinematic bank on scroll and speed-reactive FOV widening during fast scrolls
-    camera.position.x = damp(camera.position.x, px * 1.15, dt, 3.4);
-    camera.position.y = damp(camera.position.y, -py * 0.85 - scrollVelRef.current * 0.3, dt, 3.4);
-    camera.position.z = damp(camera.position.z, 8.0 - scrollProgress * 24.0 - absScrollVel * 0.35, dt, 2.6);
-    camera.rotation.x = damp(camera.rotation.x, -scrollVelRef.current * 0.015, dt, 3.8);
-    camera.rotation.y = damp(camera.rotation.y, scrollProgress * 0.14 - px * 0.02, dt, 3.0);
-    camera.rotation.z = damp(camera.rotation.z, -px * 0.022 - scrollProgress * 0.06, dt, 3.2);
+    // 2. Curved 3D Spline Camera Flight + Velocity-Driven FOV Warp & Banking
+    const splineT = THREE.MathUtils.clamp(scrollProgress * 0.88, 0, 0.88);
+    const lookT = THREE.MathUtils.clamp(splineT + 0.11, 0.05, 0.999);
+    cameraPath.getPointAt(splineT, _camPos);
+    cameraPath.getPointAt(lookT, _camLook);
 
-    const targetFov = 50 + Math.min(absScrollVel * 12, 9);
+    const targetCamX = _camPos.x + px * 1.35;
+    const targetCamY = _camPos.y - py * 0.9 - scrollVelRef.current * 0.34;
+    const targetCamZ = _camPos.z - absScrollVel * 0.65;
+
+    camera.position.x = damp(camera.position.x, targetCamX, dt, 3.8);
+    camera.position.y = damp(camera.position.y, targetCamY, dt, 3.8);
+    camera.position.z = damp(camera.position.z, targetCamZ, dt, 3.4);
+
+    // Compute natural forward look along the spline + subtle banking roll on curves & scroll surges
+    const turnBias = _camLook.x - _camPos.x;
+    const targetPitch = (_camLook.y - _camPos.y) * 0.06 - scrollVelRef.current * 0.022 - py * 0.025;
+    const targetYaw = -turnBias * 0.045 - px * 0.032;
+    const targetRoll = -turnBias * 0.028 - px * 0.026 - scrollVelRef.current * 0.014;
+    camera.rotation.x = damp(camera.rotation.x, targetPitch, dt, 4.0);
+    camera.rotation.y = damp(camera.rotation.y, targetYaw, dt, 3.6);
+    camera.rotation.z = damp(camera.rotation.z, targetRoll, dt, 3.6);
+
+    const targetFov = 50 + Math.min(absScrollVel * 11.5, 12.5);
     const perspective = camera as THREE.PerspectiveCamera;
     if (perspective.isPerspectiveCamera && Math.abs(perspective.fov - targetFov) > 0.01) {
-      perspective.fov = damp(perspective.fov, targetFov, dt, 4.0);
+      perspective.fov = damp(perspective.fov, targetFov, dt, 4.4);
       perspective.updateProjectionMatrix();
     }
 
-    // Cursor-tracking warm champagne & bronze lighting across the floating prisms
-    if (cursorLightRef.current) {
-      cursorLightRef.current.position.set(
-        px * 9.5 + 1.2,
-        -py * 6.2 + 1.0 - scrollVelRef.current * 1.5,
-        4.2,
-      );
-      cursorLightRef.current.intensity = 34 + smoothSpeed.current * 24 + shock * 52;
+    // Keep the infinite architectural meridian floor and particle volume anchored to the diving spline camera
+    if (floorRef.current) {
+      floorRef.current.position.x = camera.position.x * 0.35;
+      floorRef.current.position.y = -5.65 - absScrollVel * 0.25;
+      floorRef.current.position.z = camera.position.z - 22;
     }
-    if (rimLightRef.current) {
-      rimLightRef.current.position.set(-px * 7.5 - 2.0, py * 4.6 - 1.5, -14.0);
-      rimLightRef.current.intensity = 18 + absScrollVel * 10;
+    if (dustPointsRef.current) {
+      dustPointsRef.current.position.set(camera.position.x, camera.position.y, camera.position.z - 8);
     }
 
-    // Animate floating obsidian & champagne-gold prisms across the 8-section depth corridor
-    const aspectScale = THREE.MathUtils.clamp(size.width / 1280, 0.68, 1.25);
-    const zSpan = 42;
-    const scrollZ = scrollProgress * 34;
+    // 3. Cursor-tracking champagne & bronze lights
+    if (cursorLightRef.current) {
+      cursorLightRef.current.position.set(
+        camera.position.x + px * 9.5 + 1.2,
+        camera.position.y - py * 6.2 + 1.0 - scrollVelRef.current * 1.4,
+        camera.position.z - 3.8,
+      );
+      cursorLightRef.current.intensity = 36 + smoothSpeed.current * 24 + shock * 56 + absScrollVel * 22;
+    }
+    if (rimLightRef.current) {
+      rimLightRef.current.position.set(
+        camera.position.x - px * 7.5 - 2.0,
+        camera.position.y + py * 4.6 - 1.5,
+        camera.position.z - 18.0,
+      );
+      rimLightRef.current.intensity = 20 + absScrollVel * 16;
+    }
+
+    // 4. Scroll-Driven Kinetic Obsidian Portal Gates (parting smoothly open as you pass through)
+    const aspectScale = THREE.MathUtils.clamp(size.width / 1280, 0.72, 1.28);
+    prismAssets.gateGoldTrimMat.opacity = 0.38 + Math.min(absScrollVel * 0.42, 0.5) + shock * 0.24;
+    prismAssets.innerCrystalMat.emissiveIntensity = 0.85 + absScrollVel * 0.75 + shock * 1.1;
+
+    for (let i = 0; i < GATE_COUNT; i++) {
+      const gate = gateGroupRefs.current[i];
+      if (!gate) continue;
+      const spacing = GATE_SPAN / GATE_COUNT;
+      const baseZ = -i * spacing;
+      // Wrap portal gates seamlessly in front of the diving camera
+      const rawRel = baseZ - camera.position.z + scrollProgress * 10;
+      const wrappedRel = ((((rawRel + GATE_SPAN - 4) % GATE_SPAN) + GATE_SPAN) % GATE_SPAN) - GATE_SPAN + 4;
+      const worldZ = camera.position.z + wrappedRel;
+
+      // Align gate horizontally to follow the spline slightly
+      const gateT = THREE.MathUtils.clamp((8 - worldZ) / 46, 0, 1);
+      const swayX = Math.sin(gateT * Math.PI * 3.0) * 0.85;
+      gate.position.set(swayX, -0.3 + Math.cos(t * 0.35 + i) * 0.22, worldZ);
+
+      // Proximity opening: as a gate nears the camera, its twin obsidian monoliths glide outward & flare
+      const approach = 1 - THREE.MathUtils.smoothstep(Math.abs(wrappedRel + 3.5), 1.5, 18.0);
+      const halfSpan = (6.8 + approach * (3.6 + absScrollVel * 1.4)) * aspectScale;
+      const flareAngle = approach * 0.28 + scrollVelRef.current * 0.06;
+
+      const leftPillar = gateLeftRefs.current[i];
+      const rightPillar = gateRightRefs.current[i];
+      if (leftPillar) {
+        leftPillar.position.x = -halfSpan;
+        leftPillar.rotation.y = flareAngle;
+        leftPillar.rotation.z = approach * 0.05;
+      }
+      if (rightPillar) {
+        rightPillar.position.x = halfSpan;
+        rightPillar.rotation.y = -flareAngle;
+        rightPillar.rotation.z = -approach * 0.05;
+      }
+
+      const nearFade = 1 - THREE.MathUtils.smoothstep(wrappedRel, -1.5, 2.2);
+      const farFade = THREE.MathUtils.smoothstep(wrappedRel, -GATE_SPAN + 2, -GATE_SPAN + 12);
+      const gateScale = Math.max(0.001, nearFade * farFade);
+      gate.scale.setScalar(gateScale);
+    }
+
+    // 5. Hyper-Speed Scroll-Velocity Warp Filaments (InstancedMesh, zero per-frame allocation)
+    const warpMesh = warpMeshRef.current;
+    if (warpMesh) {
+      const warpSpan = 52;
+      const streakLen = 0.28 + Math.min(absScrollVel * 6.8, 8.2) + shock * 2.2;
+      warpAssets.material.opacity = 0.16 + Math.min(absScrollVel * 0.44, 0.58) + shock * 0.22;
+
+      for (let i = 0; i < warpSeeds.length; i++) {
+        const seed = warpSeeds[i]!;
+        const travel = (scrollProgress * 68 + t * (1.2 + absScrollVel * 8.5)) * seed.speedMul;
+        const relZ = (((seed.zOffset + travel) % warpSpan) + warpSpan) % warpSpan - warpSpan + 5;
+        const r = seed.radius * aspectScale * (1 - Math.min(absScrollVel * 0.06, 0.12));
+        const swirlA = seed.angle + scrollProgress * 0.55 + t * 0.04 * seed.speedMul;
+
+        _warpDummy.position.set(
+          camera.position.x + Math.cos(swirlA) * r,
+          camera.position.y + Math.sin(swirlA) * r * 0.68,
+          camera.position.z + relZ,
+        );
+        _warpDummy.rotation.set(0, 0, swirlA);
+
+        const edgeFade =
+          (1 - THREE.MathUtils.smoothstep(relZ, -1.5, 3.0)) *
+          THREE.MathUtils.smoothstep(relZ, -warpSpan + 2, -warpSpan + 10);
+        const thickness = seed.baseScale * edgeFade * (0.85 + Math.min(absScrollVel * 0.4, 0.6));
+        _warpDummy.scale.set(
+          Math.max(0.001, thickness),
+          Math.max(0.001, thickness),
+          Math.max(0.001, streakLen * seed.baseScale * edgeFade),
+        );
+        _warpDummy.updateMatrix();
+        warpMesh.setMatrixAt(i, _warpDummy.matrix);
+      }
+      warpMesh.instanceMatrix.needsUpdate = true;
+    }
+
+    // 6. Animate composite floating obsidian & champagne-crystal monoliths across the corridor
+    const zSpan = 46;
+    const scrollZ = scrollProgress * 22;
 
     for (let i = 0; i < PRISM_SPECS.length; i++) {
       const spec = PRISM_SPECS[i]!;
       const group = prismRefs.current[i];
       if (!group) continue;
 
-      // Infinite seamless Z-wrapping so fresh prisms glide gently past as you scroll 01 -> 08
-      const rawZ = spec.baseZ + scrollZ + t * 0.14;
-      const wrappedZ = ((((rawZ + 40) % zSpan) + zSpan) % zSpan) - 40;
-      const depthFactor = THREE.MathUtils.clamp((wrappedZ + 40) / 38, 0.25, 1.15);
+      const rawRelZ = spec.baseZ + scrollZ + t * 0.16 - camera.position.z;
+      const wrappedRelZ = ((((rawRelZ + zSpan - 2) % zSpan) + zSpan) % zSpan) - zSpan + 2;
+      const targetZ = camera.position.z + wrappedRelZ + shock * 1.45;
+      const depthFactor = THREE.MathUtils.clamp((wrappedRelZ + zSpan) / zSpan, 0.25, 1.15);
 
       const driftX = Math.sin(t * 0.42 + spec.phase) * 0.65;
       const driftY = Math.cos(t * 0.36 + spec.phase * 1.3) * 0.55;
 
-      // Subtle magnetic parallax & click shockwave impulse on each prism
-      const targetX = spec.baseX * aspectScale + driftX + px * (1.2 + depthFactor * 0.9);
-      const targetY = spec.baseY + driftY - py * (0.9 + depthFactor * 0.65) + scrollVelRef.current * (1.4 * depthFactor);
-      const targetZ = wrappedZ + shock * 1.45 * depthFactor;
+      const targetX = camera.position.x * 0.4 + spec.baseX * aspectScale + driftX + px * (1.2 + depthFactor * 0.9);
+      const targetY =
+        camera.position.y * 0.4 +
+        spec.baseY +
+        driftY -
+        py * (0.9 + depthFactor * 0.65) +
+        scrollVelRef.current * (1.5 * depthFactor);
 
       group.position.x = damp(group.position.x, targetX, dt, 3.6);
       group.position.y = damp(group.position.y, targetY, dt, 3.6);
       group.position.z = targetZ;
 
-      // Smooth fade/scale relative to the diving camera so wrapping and close flybys stay invisible
-      const relZ = targetZ - camera.position.z;
-      const nearClip = 1 - THREE.MathUtils.smoothstep(relZ, -2.2, 2.0);
-      const farClip = THREE.MathUtils.smoothstep(relZ, -40, -32);
-      const s = spec.scale * (0.85 + 0.15 * aspectScale) * nearClip * farClip * (1 + shock * 0.08);
+      const nearClip = 1 - THREE.MathUtils.smoothstep(wrappedRelZ, -2.2, 2.0);
+      const farClip = THREE.MathUtils.smoothstep(wrappedRelZ, -zSpan + 2, -zSpan + 10);
+      const s = spec.scale * (0.85 + 0.15 * aspectScale) * nearClip * farClip * (1 + shock * 0.1);
       group.scale.setScalar(Math.max(0.001, s));
 
       const core = coreRefs.current[i];
       if (core) {
-        core.rotation.x = t * spec.speedX + spec.phase + py * 0.45;
-        core.rotation.y = t * spec.speedY + spec.phase * 0.7 + px * 0.55 + scrollProgress * 2.2;
+        core.rotation.x = t * spec.speedX + spec.phase + py * 0.45 + scrollVelRef.current * 0.28;
+        core.rotation.y = t * spec.speedY + spec.phase * 0.7 + px * 0.55 + scrollProgress * 2.8;
         core.rotation.z = t * spec.speedZ;
       }
 
       const collar = collarRefs.current[i];
       if (collar) {
         collar.rotation.x = spec.collarTiltX + Math.sin(t * 0.32 + spec.phase) * 0.16 - py * 0.35;
-        collar.rotation.y = spec.collarTiltY + t * 0.18 + px * 0.42;
+        collar.rotation.y = spec.collarTiltY + t * 0.18 + px * 0.42 - scrollProgress * 1.6;
         collar.rotation.z = t * -0.12 + spec.phase;
       }
     }
@@ -726,14 +1087,25 @@ function AmbientDepthLayer({
 
   return (
     <>
-      <hemisphereLight args={['#F5E5C2', '#0D0C14', 0.88]} />
-      <directionalLight position={[5, 6, 8]} intensity={2.2} color="#FFF8EA" />
-      <directionalLight position={[-6, 2, 3]} intensity={1.75} color="#E2C07D" />
-      <pointLight ref={cursorLightRef} position={[2, 1, 4.2]} color={colors.champagne} intensity={34} distance={36} />
-      <pointLight ref={rimLightRef} position={[-3, -1.5, -14]} color={colors.bronze} intensity={18} distance={38} />
+      <fogExp2 attach="fog" args={['#050507', 0.022]} />
+      <hemisphereLight args={['#F5E5C2', '#0D0C14', 0.92]} />
+      <directionalLight position={[5, 6, 8]} intensity={2.25} color="#FFF8EA" />
+      <directionalLight position={[-6, 2, 3]} intensity={1.8} color="#E2C07D" />
+      <pointLight ref={cursorLightRef} position={[2, 1, 4.2]} color={colors.champagne} intensity={36} distance={40} />
+      <pointLight ref={rimLightRef} position={[-3, -1.5, -14]} color={colors.bronze} intensity={20} distance={42} />
 
-      {/* Dramatic Dense 8-Page Atmosphere Engine (Champagne-Gold, Smoked-Bronze & Alabaster Dust) */}
-      <points geometry={dustGeometry} frustumCulled={false}>
+      {/* 1. Infinite Architectural Gold-Meridian Topography Floor */}
+      <mesh
+        ref={floorRef}
+        geometry={floorAssets.geometry}
+        material={floorAssets.material}
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, -5.65, -14]}
+        frustumCulled={false}
+      />
+
+      {/* 2. Dense 8-Page Mouse- & Scroll-Reactive Atmosphere Dust Constellation */}
+      <points ref={dustPointsRef} geometry={dustGeometry} frustumCulled={false}>
         <shaderMaterial
           uniforms={dustUniforms}
           vertexShader={depthDustVertexShader}
@@ -744,7 +1116,74 @@ function AmbientDepthLayer({
         />
       </points>
 
-      {/* Restored Floating Obsidian & Champagne-Gold Prisms */}
+      {/* 3. Hyper-Speed Scroll-Velocity Warp Filaments (InstancedMesh) */}
+      <instancedMesh
+        ref={warpMeshRef}
+        args={[warpAssets.geometry, warpAssets.material, warpCount]}
+        frustumCulled={false}
+      />
+
+      {/* 4. Scroll-Driven Kinetic Obsidian Portal Gates (Rectangular Monoliths — Parting on Approach) */}
+      {Array.from({ length: GATE_COUNT }, (_, idx) => (
+        <group
+          key={`gate-${idx}`}
+          ref={(el) => {
+            gateGroupRefs.current[idx] = el;
+          }}
+        >
+          {/* Left Architectural Monolith Column + Gold Inner Trim */}
+          <group
+            ref={(el) => {
+              gateLeftRefs.current[idx] = el;
+            }}
+            position={[-7.2, 0, 0]}
+          >
+            <mesh geometry={prismAssets.gatePillarGeo} material={prismAssets.gateObsidianMat} />
+            <mesh
+              geometry={prismAssets.gateTrimGeo}
+              material={prismAssets.gateGoldTrimMat}
+              position={[0.19, 0, 0.29]}
+            />
+            <mesh
+              geometry={prismAssets.gateFinGeo}
+              material={prismAssets.gateGoldTrimMat}
+              position={[0.92, 4.55, 0.14]}
+            />
+            <mesh
+              geometry={prismAssets.gateFinGeo}
+              material={prismAssets.gateGoldTrimMat}
+              position={[0.92, -4.55, 0.14]}
+            />
+          </group>
+
+          {/* Right Architectural Monolith Column + Gold Inner Trim */}
+          <group
+            ref={(el) => {
+              gateRightRefs.current[idx] = el;
+            }}
+            position={[7.2, 0, 0]}
+          >
+            <mesh geometry={prismAssets.gatePillarGeo} material={prismAssets.gateObsidianMat} />
+            <mesh
+              geometry={prismAssets.gateTrimGeo}
+              material={prismAssets.gateGoldTrimMat}
+              position={[-0.19, 0, 0.29]}
+            />
+            <mesh
+              geometry={prismAssets.gateFinGeo}
+              material={prismAssets.gateGoldTrimMat}
+              position={[-0.92, 4.55, 0.14]}
+            />
+            <mesh
+              geometry={prismAssets.gateFinGeo}
+              material={prismAssets.gateGoldTrimMat}
+              position={[-0.92, -4.55, 0.14]}
+            />
+          </group>
+        </group>
+      ))}
+
+      {/* 5. Composite Multi-Part Floating Obsidian & Glowing-Crystal Monoliths */}
       {PRISM_SPECS.map((spec, idx) => (
         <group
           key={idx}
@@ -753,7 +1192,6 @@ function AmbientDepthLayer({
           }}
           position={[spec.baseX, spec.baseY, spec.baseZ]}
         >
-          {/* Faceted Obsidian Prism Core + Fine Champagne-Gold Edge Filigree */}
           <group
             ref={(el) => {
               coreRefs.current[idx] = el;
@@ -763,13 +1201,13 @@ function AmbientDepthLayer({
               geometry={spec.shape === 'octa' ? prismAssets.octaGeo : prismAssets.icoGeo}
               material={prismAssets.obsidianFacetMat}
             />
+            <mesh geometry={prismAssets.innerCrystalGeo} material={prismAssets.innerCrystalMat} />
             <lineSegments
               geometry={spec.shape === 'octa' ? prismAssets.octaEdgesGeo : prismAssets.icoEdgesGeo}
               material={prismAssets.goldEdgeMat}
             />
           </group>
 
-          {/* Tilted Brushed Champagne-Gold / Smoked-Bronze Orbital Collar */}
           <mesh
             ref={(el) => {
               collarRefs.current[idx] = el;
@@ -779,7 +1217,6 @@ function AmbientDepthLayer({
             rotation={[spec.collarTiltX, spec.collarTiltY, 0]}
           />
 
-          {/* Subtle Outer Champagne Filament on Hero-Scale Prisms */}
           {spec.hasOuterFilament && (
             <mesh
               geometry={prismAssets.outerFilamentGeo}
@@ -1485,7 +1922,7 @@ export default function World({ mode, focus = 0 }: { mode: Mode; focus?: number 
         camera={cameraConfig}
         gl={{
           alpha: true,
-          antialias: gpuProfile.antialias,
+          antialias: isBackground ? false : gpuProfile.antialias,
           depth: true,
           stencil: false,
           powerPreference: 'high-performance',

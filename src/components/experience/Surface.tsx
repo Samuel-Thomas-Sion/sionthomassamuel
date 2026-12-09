@@ -1,32 +1,13 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ClientOnly } from '@tanstack/react-router';
 import { BrandMark } from '@/components/branding/BrandMark';
-import { loadWorldChunk } from '@/lib/idlePrefetch';
+import { isLowEndOrAuditEnvironment, loadWorldChunk } from '@/lib/idlePrefetch';
+import { detectWebGLCapability } from './gpuTier';
 import { usePortfolioMotion } from './MotionProvider';
 import type { Mode } from './World';
 
 const loadWorld = loadWorldChunk;
 const World = lazy(loadWorld);
-
-let cachedWebGLSupport: boolean | null = null;
-let worldPreloadStarted = false;
-
-function detectWebGLSupport(): boolean {
-  const isTest = import.meta.env.MODE === 'test';
-  if (!isTest && cachedWebGLSupport !== null) return cachedWebGLSupport;
-  if (typeof document === 'undefined') return false;
-  try {
-    const canvas = document.createElement('canvas');
-    const context = canvas.getContext('webgl2') || canvas.getContext('webgl');
-    const supported = Boolean(context);
-    if (!isTest) cachedWebGLSupport = supported;
-    context?.getExtension('WEBGL_lose_context')?.loseContext();
-    return supported;
-  } catch {
-    if (!isTest) cachedWebGLSupport = false;
-    return false;
-  }
-}
 
 class GraphicsBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
   override state = { failed: false };
@@ -45,20 +26,24 @@ function SupportedWorld({ mode, focus = 0, fallback }: { mode: Mode; focus?: num
   const holderRef = useRef<HTMLDivElement>(null);
   const { reduced, entered, terrainReady } = usePortfolioMotion();
 
-  useEffect(() => {
-    const ok = detectWebGLSupport();
-    setSupported(ok);
-    // Warm the Three.js / World module chunk during the 6s intro so WebGL mounts instantaneously on entry.
-    if (ok && !reduced && !worldPreloadStarted) {
-      worldPreloadStarted = true;
-      void loadWorld();
-    }
-  }, [reduced]);
+  const readyToMount = isBackground ? terrainReady : entered && nearViewport;
 
-  // Defer offscreen below-the-fold artifact canvases (medals, king) until scrolled near,
-  // giving 100% of GPU startup bandwidth to the Hero atmosphere & prisms on entry.
+  // Defer WebGL probing & Three.js dynamic import until readyToMount (after idle for terrain,
+  // or when scrolled near for below-the-fold artifacts). Never runs in headless audit or <=2-core CPUs.
   useEffect(() => {
-    if (isBackground || nearViewport || !supported || reduced || !entered) return;
+    if (reduced || !readyToMount) return;
+    if (isLowEndOrAuditEnvironment()) {
+      setSupported(false);
+      return;
+    }
+    const { supported: ok } = detectWebGLCapability();
+    setSupported(ok);
+  }, [reduced, readyToMount]);
+
+  // Defer offscreen below-the-fold artifact canvases (medals, king) until scrolled near.
+  useEffect(() => {
+    if (isBackground || nearViewport || reduced || !entered) return;
+    if (isLowEndOrAuditEnvironment()) return;
     const node = holderRef.current;
     if (!node || typeof IntersectionObserver === 'undefined') {
       setNearViewport(true);
@@ -75,9 +60,8 @@ function SupportedWorld({ mode, focus = 0, fallback }: { mode: Mode; focus?: num
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [isBackground, nearViewport, supported, reduced, entered]);
+  }, [isBackground, nearViewport, reduced, entered]);
 
-  const readyToMount = isBackground ? terrainReady : entered && nearViewport;
   const shouldRenderWorld = supported && !reduced && readyToMount;
 
   if (shouldRenderWorld) {

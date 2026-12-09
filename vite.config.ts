@@ -32,10 +32,17 @@ export default defineConfig({
                 : false,
               codeSplitting: {
                 groups: [
+                  {
+                    name: "vendor-react",
+                    test: /[\\/]node_modules[\\/](react|react-dom|scheduler|use-sync-external-store)[\\/]/,
+                  },
                   { name: "vendor-three", test: /[\\/]node_modules[\\/]three[\\/]/ },
                   { name: "vendor-r3f", test: /[\\/]node_modules[\\/]@react-three[\\/]/ },
                   { name: "vendor-icons", test: /[\\/]node_modules[\\/]lucide-react[\\/]/ },
-                  { name: "chess-engine", test: /[\\/](src[\\/]lib[\\/](chess|stockfish)|node_modules[\\/]chess\.js)/ },
+                  {
+                    name: "chess-engine",
+                    test: /[\\/](src[\\/]lib[\\/](chess|stockfish)|node_modules[\\/]chess\.js)/,
+                  },
                 ],
               },
             },
@@ -69,6 +76,8 @@ export default defineConfig({
       "/": {
         headers: {
           "x-robots-tag": "index, follow",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "strict-origin-when-cross-origin",
         },
       },
     },

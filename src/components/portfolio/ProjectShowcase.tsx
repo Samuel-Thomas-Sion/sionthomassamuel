@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from "react";
+import { useState, type CSSProperties, type KeyboardEvent } from "react";
 import { ArrowUpRight, ExternalLink, Maximize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -24,7 +24,8 @@ function ChessClubVisual({ project }: { project: ShowcaseProject }) {
             {project.metrics.map((metric, idx) => (
               <div
                 key={metric.label}
-                className="stat-cell tactile-surface ripple group px-3 py-4 transition-all duration-200 hover:bg-[#E2C07D]/[0.06] sm:px-5 sm:py-5"
+                style={{ "--i": idx } as CSSProperties}
+                className="kinetic-pop stat-cell tactile-surface ripple group px-3 py-4 transition-colors duration-200 hover:bg-[#E2C07D]/[0.06] sm:px-5 sm:py-5"
               >
                 <p
                   className={`font-serif text-3xl font-semibold leading-none tabular-nums transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-105 sm:text-4xl ${
@@ -44,7 +45,8 @@ function ChessClubVisual({ project }: { project: ShowcaseProject }) {
             {project.features.map((feature, idx) => (
               <div
                 key={feature.title}
-                className="tactile-surface ripple group rounded-xl border border-white/[0.08] bg-[#0d0d12]/70 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/45 hover:bg-[#13131a]/85"
+                style={{ "--i": idx + 2 } as CSSProperties}
+                className="kinetic-pop tactile-surface ripple group rounded-xl border border-white/[0.08] bg-[#0d0d12]/70 p-4 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 hover:border-primary/45 hover:bg-[#13131a]/85"
               >
                 <p className="font-mono text-[11px] tabular-nums text-primary">0{idx + 1}</p>
                 <h4 className="mt-1.5 font-sans text-sm font-semibold text-foreground transition-colors duration-150 group-hover:text-primary">
@@ -124,7 +126,7 @@ export function ProjectShowcase() {
                 data-cursor="VIEW"
                 onClick={() => setActiveIndex(index)}
                 onKeyDown={(event) => handleKeyDown(event, index)}
-                className={`ripple relative z-10 min-h-9 min-w-0 truncate whitespace-nowrap rounded-full px-2.5 py-2 text-center text-[11px] font-medium transition-all duration-150 active:scale-95 sm:px-4 sm:text-xs ${
+                className={`ripple relative z-10 min-h-9 min-w-0 truncate whitespace-nowrap rounded-full px-2.5 py-2 text-center text-[11px] font-medium transition-[color,transform] duration-150 active:scale-95 sm:px-4 sm:text-xs ${
                   selected ? "text-primary" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -148,7 +150,10 @@ export function ProjectShowcase() {
             <p className="font-mono text-[11px] font-medium tracking-[0.16em] text-primary">
               <Typewriter text={activeProject.badge} triggerKey={activeProject.id} speed={22} delay={60} caret={true} />
             </p>
-            <h3 className="mt-2 font-serif text-2xl font-semibold tracking-[-0.015em] text-foreground [text-wrap:balance] sm:text-3xl">
+            <h3
+              style={{ "--i": 0 } as CSSProperties}
+              className="kinetic-pop mt-2 font-serif text-2xl font-semibold tracking-[-0.015em] text-foreground [text-wrap:balance] sm:text-3xl"
+            >
               {activeProject.title}
             </h3>
             <p className="mt-1 font-mono text-xs text-faint">
@@ -167,7 +172,7 @@ export function ProjectShowcase() {
                   title="Expand preview"
                   className="btn-champagne shrink-0 rounded-full border-white/[0.1] bg-surface/80 hover:text-primary"
                 >
-                  <Maximize2 className="size-4" />
+                  <Maximize2 className="size-4" aria-hidden="true" />
                 </Button>
               </DialogTrigger>
               <DialogContent className="showcase-dialog">
@@ -186,6 +191,7 @@ export function ProjectShowcase() {
                     <img
                       src={activeProject.image.url}
                       alt={activeProject.image.alt}
+                      decoding="async"
                       width={activeProject.image.width}
                       height={activeProject.image.height}
                       referrerPolicy="no-referrer"
@@ -219,6 +225,7 @@ export function ProjectShowcase() {
                   src={activeProject.image.url}
                   alt={activeProject.image.alt}
                   loading="lazy"
+                  decoding="async"
                   width={activeProject.image.width}
                   height={activeProject.image.height}
                   referrerPolicy="no-referrer"
@@ -231,13 +238,16 @@ export function ProjectShowcase() {
           )}
         </div>
 
-        <p className="mt-5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+        <p
+          style={{ "--i": 2 } as CSSProperties}
+          className="kinetic-pop mt-5 max-w-2xl text-sm leading-relaxed text-muted-foreground"
+        >
           {activeProject.summary}
         </p>
 
         {activeProject.links.length > 0 && (
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            {activeProject.links.map((link) => {
+            {activeProject.links.map((link, linkIdx) => {
               const isPrimary = link.variant === "primary";
               return (
                 <a
@@ -246,10 +256,11 @@ export function ProjectShowcase() {
                   target="_blank"
                   rel="noopener noreferrer"
                   data-cursor="OPEN"
+                  style={{ "--i": 3 + linkIdx } as CSSProperties}
                   className={
                     isPrimary
-                      ? "btn-gold-primary ripple magnetic inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-semibold"
-                      : "btn-gold-glass ripple magnetic inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-medium"
+                      ? "kinetic-pop btn-gold-primary ripple magnetic inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-semibold"
+                      : "kinetic-pop btn-gold-glass ripple magnetic inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xs font-medium"
                   }
                 >
                   <span>{link.label}</span>

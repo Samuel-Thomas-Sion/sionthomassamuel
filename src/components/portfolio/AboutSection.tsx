@@ -1,0 +1,182 @@
+import { memo, useState, type CSSProperties } from "react";
+import { profile, techStack } from "@/data/portfolio";
+import { ProjectShowcase } from "./ProjectShowcase";
+import { Reveal, Scramble, Section, SectionHeading, Typewriter, WordRise } from "./shared";
+
+/* ---------- Section 02: About & Featured Work (2-Column Luxury Bento Grid) ---------- */
+export const About = memo(function About() {
+  const [activePillar, setActivePillar] = useState(0);
+  const [activeTech, setActiveTech] = useState<string | null>(null);
+
+  return (
+    <Section id="about">
+      <SectionHeading
+        id="about"
+        index="02"
+        eyebrow="About & Featured Work"
+        title={
+          <>
+            <WordRise text="A student who builds," />{" "}
+            <span className="italic text-muted-foreground">
+              <WordRise text="competes and organises." baseDelay={240} />
+            </span>
+          </>
+        }
+      />
+
+      {/* Primary 2-Column Luxury Bento Grid: Bio + 3 Pillars (Left) | Interactive 2-Tab Showcase (Right) */}
+      <div className="about-layout grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12 lg:gap-7">
+        {/* Left Bento Column: Biography Card + 3 Pillars Strip */}
+        <div className="flex flex-col gap-6 lg:col-span-5">
+          <Reveal variant="slide-left" className="flex-1">
+            <div
+              data-tilt-max="2.5"
+              className="glass-card bento-spotlight luxury-frame luxury-corners tilt-specular flex h-full flex-col justify-between overflow-hidden rounded-2xl p-6 sm:p-8"
+            >
+              <span className="flash-sweep" aria-hidden="true" />
+              <div className="relative z-10 space-y-5 text-base font-light leading-relaxed text-muted-foreground">
+                <p
+                  className="stagger-child font-mono text-[11px] uppercase tracking-[0.24em] text-primary"
+                  style={{ "--i": 0 } as CSSProperties}
+                >
+                  <Typewriter text={`Profile · ${profile.city}`} speed={24} delay={120} caret={true} />
+                </p>
+                <p className="stagger-child" style={{ "--i": 1 } as CSSProperties}>
+                  <span className="float-left mr-3 mt-1 font-serif text-6xl font-semibold leading-[0.8] text-primary transition-transform duration-200 hover:scale-110">
+                    I
+                  </span>
+                  ’m {profile.firstName}
+                  {profile.age ? `, ${profile.age},` : ""} a student at{" "}
+                  <span className="font-medium text-foreground">{profile.school}</span> in {profile.city}. My work sits
+                  where three interests meet: writing software, playing competitive chess and bringing people together
+                  into communities.
+                </p>
+                <p className="stagger-child" style={{ "--i": 2 } as CSSProperties}>
+                  I led my team to first place at the HridhAi Hackathon 2026 by building its backend and a retrieval-based
+                  knowledge base. Before that, I built and launched club software for Chess.com that found 18 clients in
+                  two days.
+                </p>
+                <p className="stagger-child" style={{ "--i": 3 } as CSSProperties}>
+                  Away from the keyboard I’ve represented my school in chess for five years, competed in science and
+                  logic olympiads, and served as a bloc leader at Model UN.
+                </p>
+              </div>
+            </div>
+          </Reveal>
+
+          {/* 3 Pillars Bento Strip */}
+          <Reveal variant="pop" delay={90}>
+            <div
+              data-tilt-max="2.5"
+              className="glass-card bento-spotlight luxury-frame tilt-specular relative grid grid-cols-1 divide-y divide-white/[0.08] overflow-hidden rounded-2xl text-center min-[420px]:grid-cols-3 min-[420px]:divide-x min-[420px]:divide-y-0"
+            >
+              <span className="flash-sweep" aria-hidden="true" />
+              {[
+                ["01", "Technology", "Building software", "gold"],
+                ["02", "Strategy", "Chess & olympiads", "purple"],
+                ["03", "Leadership", "Clubs & leagues", "cyan"],
+              ].map(([num, label, detail, tone], idx) => {
+                const isSelected = activePillar === idx;
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onMouseEnter={() => setActivePillar(idx)}
+                    onClick={() => setActivePillar(idx)}
+                    data-cursor="VIEW"
+                    style={{ "--i": idx, "--stagger-base": "90ms", "--stagger-step": "75ms" } as CSSProperties}
+                    className={`stagger-child stat-cell tactile-surface ripple group relative z-10 cursor-pointer p-5 text-center transition-[transform,background-color] duration-200 active:scale-[0.97] sm:p-6 ${
+                      isSelected ? "bg-[#E2C07D]/[0.07]" : "hover:bg-[#E2C07D]/[0.04]"
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-primary to-transparent transition-opacity duration-200 ${
+                        isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-75"
+                      }`}
+                    />
+                    <p className="font-mono text-[10px] tabular-nums tracking-[0.2em] text-faint transition-colors group-hover:text-primary">
+                      <Scramble text={num ?? ""} />
+                    </p>
+                    <p
+                      className="mt-2 font-sans text-sm font-semibold transition-transform duration-200 group-hover:-translate-y-0.5 sm:text-base"
+                      style={{ color: `var(--${tone})` }}
+                    >
+                      {label}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
+                  </button>
+                );
+              })}
+            </div>
+          </Reveal>
+        </div>
+
+        {/* Right Bento Column: Interactive 2-Tab Showcase */}
+        <Reveal variant="slide-right" delay={115} className="lg:col-span-7">
+          <ProjectShowcase />
+        </Reveal>
+
+        {/* Full-Width Lower Bento Bar: Stack · by real use */}
+        <Reveal variant="pop" delay={150} className="lg:col-span-12">
+          <div className="glass-card bento-spotlight luxury-frame about-stack relative overflow-hidden rounded-2xl p-6 sm:p-8">
+            <span className="flash-sweep" aria-hidden="true" />
+            <div className="relative z-10 mb-6 flex flex-wrap items-baseline justify-between gap-2 border-b border-white/[0.08] pb-4">
+              <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-primary">
+                <Typewriter text="Stack · by real use" speed={24} delay={120} caret={true} />
+              </p>
+              <p className="text-xs text-faint">Grouped by how each was used, not by claimed expertise.</p>
+            </div>
+            <div className="relative z-10 grid gap-6 md:grid-cols-3 md:gap-8">
+              {techStack.map((g, gIdx) => (
+                <div
+                  key={g.group}
+                  className="stagger-child"
+                  style={{ "--i": gIdx, "--stagger-base": "90ms", "--stagger-step": "80ms" } as CSSProperties}
+                >
+                  <div className="mb-3 flex items-center gap-3">
+                    <h3 className="font-sans text-sm font-semibold text-foreground">{g.group}</h3>
+                    <span className="h-px flex-1 bg-white/[0.08]" />
+                  </div>
+                  <ul className="flex flex-wrap gap-2">
+                    {g.items.map((it, itemIdx) => {
+                      const isSelected = activeTech === it;
+                      return (
+                        <li
+                          key={it}
+                          className="stagger-child"
+                          style={
+                            {
+                              "--i": gIdx * 3 + itemIdx,
+                              "--stagger-base": "140ms",
+                              "--stagger-step": "38ms",
+                            } as CSSProperties
+                          }
+                        >
+                          <button
+                            type="button"
+                            aria-pressed={isSelected}
+                            onClick={() => setActiveTech((prev) => (prev === it ? null : it))}
+                            data-cursor="VIEW"
+                            className={`btn-champagne interactive-chip ripple cursor-pointer rounded-md border px-3 py-1.5 font-mono text-xs transition-[transform,color,border-color,background-color] duration-150 hover:-translate-y-0.5 active:scale-95 ${
+                              isSelected
+                                ? "border-primary/80 bg-primary/18 text-primary shadow-[0_0_18px_-4px_rgba(226,192,125,0.55)]"
+                                : "border-white/[0.1] bg-[#08080C]/90 text-foreground/90 hover:border-primary/60 hover:text-primary"
+                            }`}
+                          >
+                            {it}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Reveal>
+      </div>
+    </Section>
+  );
+});

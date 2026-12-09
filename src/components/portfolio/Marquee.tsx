@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef } from "react";
+import { sound } from "@/lib/sound";
 
 const words = ["Technology", "♞", "Strategy", "♛", "Leadership", "♜", "Olympiads", "♝", "Community", "♟"];
 const trackItems = [...words, ...words, ...words, ...words];
@@ -47,21 +48,23 @@ export const Marquee = memo(function Marquee() {
   return (
     <div
       data-cursor="EXPLORE"
-      className="marquee group relative z-10 overflow-hidden border-y border-[#E2C07D]/[0.14] bg-[#0a0a0e]/92 py-[clamp(1.05rem,2.1vw,1.6rem)]"
+      className="marquee group relative z-10 overflow-hidden border-y border-[#E2C07D]/[0.16] bg-[#0a0a0e]/92 py-[clamp(1.1rem,2.2vw,1.7rem)]"
       aria-hidden
     >
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#E2C07D]/35 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#E2C07D]/45 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#E2C07D]/25 to-transparent" />
       <div ref={wrapRef} className="will-change-transform">
         <div className="marquee-track flex w-max items-center gap-[clamp(2rem,4vw,3.5rem)] font-serif text-[clamp(1.5rem,3vw,2.75rem)] font-medium tracking-[-0.01em]">
           {trackItems.map((w, i) => (
             <span
               key={i}
+              onMouseEnter={() => sound.hover()}
               className={
                 w.length === 1
-                  ? "interactive-chip cursor-pointer select-none text-primary drop-shadow-[0_0_12px_rgba(226,192,125,0.45)] transition-transform duration-200 hover:-translate-y-1 hover:scale-125 hover:rotate-12 active:scale-95"
+                  ? "interactive-chip cursor-pointer select-none text-primary drop-shadow-[0_0_14px_rgba(226,192,125,0.55)] transition-transform duration-200 hover:-translate-y-1.5 hover:scale-125 hover:rotate-12 active:scale-95"
                   : i % 4 === 0
                     ? "interactive-chip cursor-pointer select-none italic text-stroke transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:text-primary active:scale-95"
-                    : "interactive-chip cursor-pointer select-none text-foreground/90 transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:text-primary active:scale-95"
+                    : "interactive-chip cursor-pointer select-none text-foreground/92 transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:text-primary active:scale-95"
               }
             >
               {w}

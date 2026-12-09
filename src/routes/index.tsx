@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Surface } from "@/components/experience/Surface";
 import { AtmosphereLayers } from "@/components/experience/AtmosphereLayers";
 import { MotionProvider } from "@/components/experience/MotionProvider";
@@ -7,13 +7,14 @@ import { Navigation } from "@/components/portfolio/Navigation";
 import { Effects } from "@/components/portfolio/Effects";
 import { Marquee } from "@/components/portfolio/Marquee";
 import { Hero } from "@/components/portfolio/Hero";
-import { Preloader, RevealFlash } from "@/components/branding/Preloader";
-import { About, Achievements, Beyond, Footer, Olympiads, Projects } from "@/components/portfolio/Sections";
+import { About } from "@/components/portfolio/AboutSection";
 import {
+  LazyBelowFoldBottom,
+  LazyBelowFoldTop,
   LazyChessSection,
   LazyLeadershipSection,
 } from "@/components/portfolio/LazySections";
-import { scheduleIdlePrefetch } from "@/lib/idlePrefetch";
+import { scheduleAfterIdle, scheduleIdlePrefetch } from "@/lib/idlePrefetch";
 
 const title = "Sion Thomas Samuel — Student Developer, Chess Player & AI Researcher";
 const siteUrl = "https://sionthomassamuel.lovable.app/";
@@ -100,37 +101,23 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const [entered, setEntered] = useState(false);
-  const [heroRevealed, setHeroRevealed] = useState(false);
+  // 0ms blocking: Hero h1 & 4-stat grid paint immediately on frame 1 (LCP < 1.0s).
+  // WebGL 3D world mounts strictly after browser idle (requestIdleCallback / 400ms fallback).
   const [terrainReady, setTerrainReady] = useState(false);
 
-  // Predictively prefetch lazy 3D/interactive chunks during idle time right after Hero mounts
-  useEffect(() => scheduleIdlePrefetch(), []);
-
   useEffect(() => {
-    if (!entered) return;
-    document.documentElement.scrollTop = 0;
-    document.body.scrollTop = 0;
-    window.scrollTo(0, 0);
-  }, [entered]);
-
-  const handleRevealStart = useCallback(() => {
-    setTerrainReady(true);
-    setHeroRevealed(true);
-  }, []);
-
-  const handleComplete = useCallback(() => {
-    setTerrainReady(true);
-    setHeroRevealed(true);
-    setEntered(true);
+    const cancelTerrain = scheduleAfterIdle(() => setTerrainReady(true), 400);
+    const cancelPrefetch = scheduleIdlePrefetch();
+    return () => {
+      cancelTerrain();
+      cancelPrefetch();
+    };
   }, []);
 
   return (
     <div className="relative min-h-screen overflow-x-clip">
-      <Preloader onRevealStart={handleRevealStart} onComplete={handleComplete} />
-      <RevealFlash active={heroRevealed} />
       <div data-portfolio-content>
-        <MotionProvider entered={entered} terrainReady={terrainReady}>
+        <MotionProvider entered={true} terrainReady={terrainReady}>
           <div className="atmosphere" aria-hidden="true">
             <div className="ambient-gold" />
             <div className="ambient-bronze" />
@@ -158,16 +145,13 @@ function Index() {
           <Effects />
           <Navigation />
           <main className="relative z-10">
-            <Hero revealed={heroRevealed} />
+            <Hero revealed={true} />
             <Marquee />
             <About />
-            <Achievements />
-            <Olympiads />
+            <LazyBelowFoldTop />
             <LazyChessSection />
             <LazyLeadershipSection />
-            <Beyond />
-            <Projects />
-            <Footer />
+            <LazyBelowFoldBottom />
           </main>
         </MotionProvider>
       </div>
