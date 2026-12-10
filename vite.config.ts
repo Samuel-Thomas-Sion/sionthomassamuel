@@ -13,6 +13,9 @@ const isProd = process.env["NODE_ENV"] === "production";
 
 export default defineConfig({
   vite: {
+    server: {
+      allowedHosts: ["sb-1ns731qa2y0n.vercel.run"],
+    },
     build: {
       minify: "oxc",
       cssMinify: true,
@@ -41,7 +44,7 @@ export default defineConfig({
                   { name: "vendor-icons", test: /[\\/]node_modules[\\/]lucide-react[\\/]/ },
                   {
                     name: "chess-engine",
-                    test: /[\\/](src[\\/]lib[\\/](chess|stockfish)|node_modules[\\/]chess\.js)/,
+                    test: /[\\/](src[\\/]lib[\\/] (chess|stockfish)|node_modules[\\/]chess\.js)/,
                   },
                 ],
               },
