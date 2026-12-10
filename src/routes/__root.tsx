@@ -13,7 +13,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "theme-color", content: "#050507" },
+      { name: "color-scheme", content: "dark" },
+      { name: "format-detection", content: "telephone=no" },
       { title: "Sion Thomas Samuel — Student Developer, Chess Player & AI Researcher" },
       {
         name: "description",
@@ -35,7 +38,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/brand-icon.png", type: "image/png" },
+      { rel: "icon", href: "/brand-favicon.svg", type: "image/svg+xml" },
+      { rel: "icon", href: "/brand-icon.png", type: "image/png", sizes: "180x180" },
+      { rel: "apple-touch-icon", href: "/brand-icon.png", sizes: "180x180" },
       {
         rel: "sitemap",
         type: "application/xml",
@@ -48,7 +53,38 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   }),
   shellComponent: RootShell,
   component: RootComponent,
+  notFoundComponent: NotFound,
 });
+
+function NotFound() {
+  return (
+    <main
+      aria-labelledby="nf-h"
+      className="flex min-h-svh flex-col items-start justify-center gap-6 bg-background px-[var(--gutter-x,1.5rem)] text-foreground"
+    >
+      <p className="inline-flex items-center gap-3 font-mono text-xs uppercase tracking-[0.26em] text-muted-foreground">
+        <span className="font-semibold text-primary">404</span>
+        <span className="h-px w-8 bg-primary/55" aria-hidden="true" />
+        Off the board
+      </p>
+      <h1
+        id="nf-h"
+        className="max-w-3xl font-serif text-[clamp(2.75rem,7vw,5.5rem)] font-semibold leading-[0.95] tracking-[-0.02em] text-balance"
+      >
+        This square <span className="italic text-primary">doesn&apos;t exist.</span>
+      </h1>
+      <p className="max-w-xl text-base leading-relaxed text-muted-foreground">
+        The page you&apos;re looking for has moved or never existed. Head back to the main board.
+      </p>
+      <a
+        href="/"
+        className="btn-gold-primary inline-flex min-h-12 items-center rounded-full px-7 text-sm font-semibold"
+      >
+        Return home
+      </a>
+    </main>
+  );
+}
 
 const GOOGLE_FONTS_HREF =
   "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap";

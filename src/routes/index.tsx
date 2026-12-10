@@ -19,7 +19,7 @@ import { scheduleAfterIdle, scheduleIdlePrefetch } from "@/lib/idlePrefetch";
 
 const title = "Sion Thomas Samuel — Student Developer, Chess Player & AI Researcher";
 const siteUrl = "https://sionthomassamuel.vercel.app/";
-const ogImageUrl = "https://sionthomassamuel.vercel.app/brand-icon.png";
+const ogImageUrl = "https://sionthomassamuel.vercel.app/og-image.png";
 const description =
   "Portfolio of Sion Thomas Samuel — student developer, HridhAi Hackathon 2026 winner, Olympiad medalist, and competitive chess player from Hyderabad, India.";
 
@@ -43,13 +43,16 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: title },
       { property: "og:description", content: description },
       { property: "og:image", content: ogImageUrl },
-      { property: "og:image:alt", content: "Sion Thomas Samuel monogram" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { property: "og:image:type", content: "image/png" },
+      { property: "og:image:alt", content: "Sion Thomas Samuel — Build · Compete · Lead" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:url", content: siteUrl },
       { name: "twitter:title", content: title },
       { name: "twitter:description", content: description },
       { name: "twitter:image", content: ogImageUrl },
-      { name: "twitter:image:alt", content: "Sion Thomas Samuel monogram" },
+      { name: "twitter:image:alt", content: "Sion Thomas Samuel — Build · Compete · Lead" },
     ],
     links: [{ rel: "canonical", href: siteUrl }],
     scripts: [

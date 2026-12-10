@@ -2503,6 +2503,16 @@ footer {
   transform: translate3d(0, 0, 0);
 }
 
+/* Floating SFX dock retires near the footer, which carries its own sound control */
+.sfx-dock {
+  transition-property: transform, color, border-color, opacity;
+}
+.sfx-dock[data-docked="hidden"] {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(0, 16px, 0);
+}
+
 /* ===== Kinetic engine v2: card tilt + spotlight, cursor trail, atmosphere layers ===== */
 [data-kinetic="true"][data-tilting="true"]:not(.grade-monolith) {
   transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translate3d(0, calc(var(--sheen, 0) * -5px), 0);

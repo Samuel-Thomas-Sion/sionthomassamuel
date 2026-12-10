@@ -29,6 +29,7 @@ export function Effects() {
   const bar = useRef<HTMLDivElement>(null);
   const glow = useRef<HTMLDivElement>(null);
   const topBtnRef = useRef<HTMLAnchorElement>(null);
+  const sfxDockRef = useRef<HTMLButtonElement>(null);
   const cursorDotRef = useRef<HTMLDivElement>(null);
   const cursorRingRef = useRef<HTMLDivElement>(null);
   const cursorPillRef = useRef<HTMLDivElement>(null);
@@ -68,6 +69,7 @@ export function Effects() {
     let pendingPointerEvent: PointerEvent | null = null;
     let scrollDirty = true;
     let topVisible = false;
+    let dockHidden = false;
 
     // Cache element rects between scrolls/resizes so mousemove never triggers repeated layout reads
     let rectCacheVersion = 0;
@@ -207,6 +209,11 @@ export function Effects() {
       if (bar.current) {
         bar.current.style.transform = `scaleX(${p})`;
         bar.current.style.setProperty("--scroll-glow", Math.min(1, scrollPhysics.absSpeed * 1.15).toFixed(3));
+      }
+      const nextDockHidden = sy > cachedMaxScroll - window.innerHeight * 0.85;
+      if (nextDockHidden !== dockHidden && sfxDockRef.current) {
+        dockHidden = nextDockHidden;
+        sfxDockRef.current.dataset["docked"] = nextDockHidden ? "hidden" : "visible";
       }
       const nextTopVisible = sy > 800;
       if (nextTopVisible !== topVisible && topBtnRef.current) {
@@ -665,21 +672,25 @@ export function Effects() {
 
       {/* Cursor & Interface SFX Toggle */}
       <button
+        ref={sfxDockRef}
         type="button"
         data-audio-dock
+        data-docked="visible"
         onClick={() => soundEngine.toggleSfx()}
         aria-pressed={sfxActive}
         aria-label={sfxActive ? "Mute cursor sound effects" : "Enable cursor sound effects"}
         title={sfxActive ? "Sound effects on (click or press M to mute)" : "Sound effects off (click or press M to enable)"}
         data-cursor={sfxActive ? "MUTE" : "SFX"}
-        className={`ripple magnetic fixed bottom-5 left-5 z-40 inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full border bg-[#08080C]/92 px-3.5 font-mono text-[10px] uppercase tracking-[0.16em] transition-[transform,color,border-color] duration-200 active:scale-95 sm:bottom-6 sm:left-6 ${
+        className={`sfx-dock group ripple magnetic fixed bottom-5 left-5 z-40 inline-flex size-11 cursor-pointer items-center justify-center gap-2 rounded-full border bg-[#08080C]/92 font-mono text-[10px] uppercase tracking-[0.16em] transition-[transform,color,border-color,opacity] duration-300 active:scale-95 sm:bottom-6 sm:left-6 ${
           sfxActive
             ? "border-primary/40 text-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_14px_32px_-12px_rgba(0,0,0,0.92),0_0_18px_-6px_rgba(226,192,125,0.45)] hover:border-primary/65"
             : "border-white/[0.11] text-muted-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_14px_32px_-12px_rgba(0,0,0,0.92)] hover:border-white/25 hover:text-foreground"
         }`}
       >
         {sfxActive ? <Volume2 className="size-3.5" aria-hidden="true" /> : <VolumeX className="size-3.5" aria-hidden="true" />}
-        <span className="hidden whitespace-nowrap sm:inline">{sfxActive ? "SFX On" : "SFX Off"}</span>
+        <span className="sfx-dock-label pointer-events-none absolute left-[calc(100%+0.6rem)] whitespace-nowrap rounded-full border border-white/[0.1] bg-[#08080C]/92 px-2.5 py-1 opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 -translate-x-1" aria-hidden="true">
+          {sfxActive ? "SFX On · M" : "SFX Off · M"}
+        </span>
       </button>
 
       {/* Back to Top Floating Button — toggled via ref (zero React re-renders on scroll) */}

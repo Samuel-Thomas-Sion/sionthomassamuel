@@ -62,6 +62,25 @@ export default defineConfig({
       serverDir: ".output/server",
     },
     routeRules: {
+      "/**": {
+        headers: {
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "strict-transport-security": "max-age=63072000",
+          "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+          "cross-origin-opener-policy": "same-origin",
+        },
+      },
+      "/assets/**": {
+        headers: {
+          "cache-control": "public, max-age=31536000, immutable",
+        },
+      },
+      "/og-image.png": {
+        headers: {
+          "cache-control": "public, max-age=86400, stale-while-revalidate=604800",
+        },
+      },
       "/sitemap.xml": {
         headers: {
           "content-type": "application/xml; charset=utf-8",
