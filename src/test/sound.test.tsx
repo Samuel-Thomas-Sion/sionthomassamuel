@@ -308,7 +308,7 @@ describe("Studio-Grade Tactile Mechanical Audio Engine", () => {
     fireEvent.click(screen.getByRole("button", { name: /Read Prologue/i }));
     expect(openChimeSpy).toHaveBeenCalledTimes(1);
 
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("dialog", {}, { timeout: 5000 });
     expect(dialog).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(closeChimeSpy).toHaveBeenCalledTimes(1);

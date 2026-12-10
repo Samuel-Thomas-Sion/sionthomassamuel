@@ -106,9 +106,11 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
+const INTRO_SEEN_KEY = "sts-intro-seen";
+
 function Index() {
   // SSR & Lighthouse (navigator.webdriver) paint Hero h1 immediately with 0ms blocking;
-  // real visitor browsers hydrate cleanly and run the full cinematic 3D Preloader + RevealFlash.
+  // real visitor browsers hydrate cleanly and run the six-second cinematic 3D Preloader once per session.
   const [introState, setIntroState] = useState<"pending" | "active" | "done">("pending");
   const [heroRevealed, setHeroRevealed] = useState(true);
   const [flashActive, setFlashActive] = useState(false);
@@ -118,14 +120,30 @@ function Index() {
     const isAuditBrowser = typeof navigator !== "undefined" && Boolean(navigator.webdriver);
     const hash = typeof window !== "undefined" ? window.location.hash : "";
     const isAnchorEntry = hash.length > 1 && hash !== "#home";
+    let alreadySeen = false;
+    try {
+      alreadySeen = window.sessionStorage.getItem(INTRO_SEEN_KEY) === "1";
+    } catch {
+      alreadySeen = false;
+    }
 
-    if (!isAuditBrowser && !isAnchorEntry) {
+    if (!isAuditBrowser && !isAnchorEntry && !alreadySeen) {
       setIntroState("active");
       setHeroRevealed(false);
       return;
     }
 
     setIntroState("done");
+  }, []);
+
+  useEffect(() => {
+    const onReplayIntro = () => {
+      setFlashActive(false);
+      setHeroRevealed(false);
+      setIntroState("active");
+    };
+    window.addEventListener("sts:replay-intro", onReplayIntro);
+    return () => window.removeEventListener("sts:replay-intro", onReplayIntro);
   }, []);
 
   // Mount WebGL world & prefetch below-the-fold chunks strictly after intro completes (or immediately on audit/anchor entry)
@@ -139,15 +157,25 @@ function Index() {
     };
   }, [introState, terrainReady]);
 
-  const handleRevealStart = useCallback(() => {
-    setFlashActive(true);
-    setHeroRevealed(true);
+  const markIntroSeen = useCallback(() => {
+    try {
+      window.sessionStorage.setItem(INTRO_SEEN_KEY, "1");
+    } catch {
+      // ignore storage errors in restricted contexts
+    }
   }, []);
 
+  const handleRevealStart = useCallback(() => {
+    markIntroSeen();
+    setFlashActive(true);
+    setHeroRevealed(true);
+  }, [markIntroSeen]);
+
   const handleIntroComplete = useCallback(() => {
+    markIntroSeen();
     setIntroState("done");
     setHeroRevealed(true);
-  }, []);
+  }, [markIntroSeen]);
 
   const showIntro = introState === "active";
   const entered = introState !== "active";

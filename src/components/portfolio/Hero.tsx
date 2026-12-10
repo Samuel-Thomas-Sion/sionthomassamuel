@@ -1,6 +1,8 @@
 import { memo, useState, type CSSProperties } from "react";
-import { ArrowDown } from "lucide-react";
-import { heroStats, profile } from "@/data/portfolio";
+import { ArrowDown, ArrowRight } from "lucide-react";
+import { heroStats, identitySpotlights, profile } from "@/data/portfolio";
+import { inertialScrollToId } from "@/lib/scrollPhysics";
+import { soundEngine } from "@/lib/sound";
 import { CountUp, Scramble, Typewriter } from "./shared";
 
 export const Hero = memo(function Hero({ revealed = true }: { revealed?: boolean }) {
@@ -141,6 +143,37 @@ export const Hero = memo(function Hero({ revealed = true }: { revealed?: boolean
             </ul>
           </div>
 
+          {activeIdentity && identitySpotlights[activeIdentity] && (
+            <div
+              role="region"
+              aria-label={`${activeIdentity} focus summary`}
+              aria-live="polite"
+              className="prologue-sheet mt-3.5 flex flex-col justify-between gap-2.5 rounded-xl border border-[#E2C07D]/35 bg-[#0B0B10]/90 px-4 py-3 backdrop-blur-md sm:flex-row sm:items-center"
+            >
+              <p className="text-xs font-light leading-relaxed text-[#E4E4E7] sm:text-[13px]">
+                <span className="mr-2 font-mono text-[10px] uppercase tracking-[0.18em] text-primary">
+                  {activeIdentity}
+                </span>
+                {identitySpotlights[activeIdentity].summary}
+              </p>
+              <a
+                href={`#${identitySpotlights[activeIdentity].target}`}
+                data-cursor="EXPLORE"
+                data-sound-own="true"
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                  e.preventDefault();
+                  soundEngine.playMechanicalSwitch();
+                  inertialScrollToId(identitySpotlights[activeIdentity]!.target);
+                }}
+                className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-primary transition-transform duration-150 hover:translate-x-0.5"
+              >
+                <span>{identitySpotlights[activeIdentity].chapterLabel}</span>
+                <ArrowRight className="size-3" aria-hidden="true" />
+              </a>
+            </div>
+          )}
+
           <div className="hero-line-mask mt-[clamp(1.85rem,3.4vw,2.6rem)]">
             <div
               className="hero-line-inner flex flex-wrap items-center gap-3.5 sm:gap-4"
@@ -181,14 +214,25 @@ export const Hero = memo(function Hero({ revealed = true }: { revealed?: boolean
             {heroStats.map((s, i) => {
               const isSelected = activeStat === i;
               return (
-                <div
+                <a
                   key={s.label}
-                  onClick={() => setActiveStat((prev) => (prev === i ? null : i))}
+                  href={`#${s.target}`}
+                  onClick={(e) => {
+                    setActiveStat(i);
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                    e.preventDefault();
+                    soundEngine.playMechanicalSwitch();
+                    inertialScrollToId(s.target);
+                  }}
                   onMouseEnter={() => setActiveStat(i)}
                   onMouseLeave={() => setActiveStat(null)}
-                  data-cursor="VIEW"
+                  onFocus={() => setActiveStat(i)}
+                  onBlur={() => setActiveStat(null)}
+                  data-cursor="EXPLORE"
+                  data-sound-own="true"
+                  aria-label={`${s.prefix ?? ""}${s.value}${s.suffix ?? ""} ${s.label} — jump to ${s.chapterLabel}`}
                   style={{ "--i": i, "--stagger-base": "420ms", "--stagger-step": "80ms" } as CSSProperties}
-                  className={`stagger-child stat-cell tactile-surface ripple group relative cursor-pointer p-[clamp(1.15rem,2vw,2rem)] transition-[transform,background-color] duration-200 hover:bg-[#E2C07D]/[0.05] active:scale-[0.985] ${
+                  className={`stagger-child stat-cell tactile-surface ripple group relative block cursor-pointer p-[clamp(1.15rem,2vw,2rem)] transition-[transform,background-color] duration-200 hover:bg-[#E2C07D]/[0.05] active:scale-[0.985] ${
                     isSelected ? "bg-[#E2C07D]/[0.07]" : ""
                   } ${i > 0 ? "border-t min-[420px]:border-t-0" : ""} ${
                     i % 2 === 1 ? "min-[420px]:border-l" : ""
@@ -202,14 +246,27 @@ export const Hero = memo(function Hero({ revealed = true }: { revealed?: boolean
                       isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
                     }`}
                   />
-                  <p className="font-serif text-[clamp(2.15rem,3.8vw,3.4rem)] font-semibold leading-none tracking-[-0.02em] tabular-nums text-primary transition-transform duration-200 ease-out group-hover:-translate-y-1 group-hover:scale-[1.03]">
-                    <CountUp value={s.value} prefix={s.prefix} suffix={s.suffix} active={revealed} delay={i * 75} />
-                  </p>
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-serif text-[clamp(2.15rem,3.8vw,3.4rem)] font-semibold leading-none tracking-[-0.02em] tabular-nums text-primary transition-transform duration-200 ease-out group-hover:-translate-y-1 group-hover:scale-[1.03]">
+                      <CountUp value={s.value} prefix={s.prefix} suffix={s.suffix} active={revealed} delay={i * 75} />
+                    </p>
+                    <span
+                      aria-hidden="true"
+                      className={`mt-1 inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.16em] text-primary transition-[opacity,transform] duration-200 ${
+                        isSelected
+                          ? "translate-x-0 opacity-95"
+                          : "-translate-x-1 opacity-0 group-hover:translate-x-0 group-hover:opacity-90"
+                      }`}
+                    >
+                      <span>{s.chapterLabel.split(" · ")[0]}</span>
+                      <ArrowRight className="size-2.5" />
+                    </span>
+                  </div>
                   <p className="mt-3 text-sm font-medium text-foreground transition-colors duration-150 group-hover:text-primary/95">
                     {s.label}
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{s.detail}</p>
-                </div>
+                </a>
               );
             })}
           </div>

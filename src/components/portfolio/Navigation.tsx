@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { Menu, X, ArrowUpRight } from "lucide-react";
+import { Command, Menu, X, ArrowUpRight } from "lucide-react";
 import { navigation, profile, socialLinks } from "@/data/portfolio";
 import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/branding/BrandMark";
@@ -11,6 +11,7 @@ import {
 } from "@/lib/chapterTracker";
 import { inertialScrollToId } from "@/lib/scrollPhysics";
 import { soundEngine } from "@/lib/sound";
+import { CommandPalette } from "./CommandPalette";
 
 const WAYPOINT_SHORT_LABELS: Record<(typeof navigation)[number]["id"], string> = {
   home: "HOME",
@@ -101,7 +102,7 @@ const ChapterWaypointRail = memo(function ChapterWaypointRail() {
             {/* Inactive Hover Preview Pill (slides out cleanly on hover/focus) */}
             <span
               aria-hidden="true"
-              className="chapter-waypoint-preview pointer-events-none mr-2.5 translate-x-1.5 whitespace-nowrap rounded-full border border-[#E5C17B]/30 bg-[#0B0B0F]/88 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#E5C17B]/90 opacity-0 backdrop-blur-md transition-[opacity,transform] duration-300 ease-out group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 group-data-[active=true]:pointer-events-none group-data-[active=true]:mr-0 group-data-[active=true]:max-w-0 group-data-[active=true]:overflow-hidden group-data-[active=true]:border-0 group-data-[active=true]:px-0 group-data-[active=true]:opacity-0"
+              className="chapter-waypoint-preview pointer-events-none mr-2.5 translate-x-1.5 whitespace-nowrap rounded-full border border-[#E5C17B]/30 bg-[#0B0B0F]/94 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#E5C17B]/90 opacity-0 transition-[opacity,transform] duration-300 ease-out group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 group-data-[active=true]:pointer-events-none group-data-[active=true]:mr-0 group-data-[active=true]:max-w-0 group-data-[active=true]:overflow-hidden group-data-[active=true]:border-0 group-data-[active=true]:px-0 group-data-[active=true]:opacity-0"
             >
               {num} · {shortLabel}
             </span>
@@ -113,7 +114,7 @@ const ChapterWaypointRail = memo(function ChapterWaypointRail() {
             />
 
             {/* Active Morphing Smoked-Glass Horological Pill (expands smoothly from right edge) */}
-            <span className="chapter-waypoint-pill inline-flex max-w-0 origin-right scale-x-75 items-center gap-2 overflow-hidden whitespace-nowrap rounded-full border border-transparent bg-[#0B0B0F]/85 px-0 py-0 font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-[#E5C17B] opacity-0 backdrop-blur-md transition-[max-width,transform,opacity,border-color,padding,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-data-[active=true]:max-w-[148px] group-data-[active=true]:scale-x-100 group-data-[active=true]:border-[#E5C17B]/40 group-data-[active=true]:px-3 group-data-[active=true]:py-1 group-data-[active=true]:opacity-100 group-data-[active=true]:shadow-[0_10px_28px_-10px_rgba(229,193,123,0.45),inset_0_1px_0_rgba(255,255,255,0.12)]">
+            <span className="chapter-waypoint-pill inline-flex max-w-0 origin-right scale-x-75 items-center gap-2 overflow-hidden whitespace-nowrap rounded-full border border-transparent bg-[#0B0B0F]/94 px-0 py-0 font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-[#E5C17B] opacity-0 transition-[max-width,transform,opacity,border-color,padding,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-data-[active=true]:max-w-[148px] group-data-[active=true]:scale-x-100 group-data-[active=true]:border-[#E5C17B]/40 group-data-[active=true]:px-3 group-data-[active=true]:py-1 group-data-[active=true]:opacity-100 group-data-[active=true]:shadow-[0_10px_28px_-10px_rgba(229,193,123,0.45),inset_0_1px_0_rgba(255,255,255,0.12)]">
               <span
                 aria-hidden="true"
                 className="chapter-waypoint-dot size-1.5 shrink-0 rounded-full bg-[#E5C17B] shadow-[0_0_8px_rgba(229,193,123,0.9)]"
@@ -260,6 +261,7 @@ function MobileSocials() {
 export const Navigation = memo(function Navigation() {
   const active = useActiveSection();
   const [open, setOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
 
@@ -304,7 +306,7 @@ export const Navigation = memo(function Navigation() {
   return (
     <>
       <header className="pointer-events-none fixed inset-x-0 top-4 z-40 px-4 sm:px-6">
-        <div className="nav-pill-enter pointer-events-auto mx-auto flex h-13 w-full max-w-5xl items-center justify-between gap-4 rounded-full border border-white/[0.11] bg-[#08080C]/90 px-3.5 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_16px_40px_-14px_rgba(0,0,0,0.92)] sm:px-5">
+        <div className="nav-pill-enter pointer-events-auto mx-auto flex h-13 w-full max-w-5xl items-center justify-between gap-4 rounded-full border border-white/[0.11] bg-[#08080C]/94 px-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_16px_40px_-14px_rgba(0,0,0,0.92)] sm:px-5">
           {/* Left Zone: Monogram (rendered strictly once in the navbar) */}
           <a
             href="#home"
@@ -367,8 +369,24 @@ export const Navigation = memo(function Navigation() {
             })}
           </nav>
 
-          {/* Right Zone: Compact GitHub, Chess.com, Lichess, and World Chess Icon Buttons + Mobile Menu Trigger */}
+          {/* Right Zone: Command Index Trigger + Compact GitHub, Chess.com, Lichess, and World Chess Icon Buttons + Mobile Menu Trigger */}
           <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playDrawerChime();
+                setPaletteOpen(true);
+              }}
+              aria-label="Open command palette"
+              title="Command Index (⌘K / Ctrl+K)"
+              data-cursor="OPEN"
+              data-sound-own="true"
+              className="btn-champagne magnetic ripple hidden h-8.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-white/[0.11] bg-[#0F0F14]/90 px-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground transition-[transform,color,border-color] duration-150 hover:-translate-y-0.5 hover:border-primary/65 hover:text-primary active:scale-95 sm:inline-flex"
+            >
+              <Command className="size-3 text-primary" aria-hidden="true" />
+              <span>K</span>
+            </button>
+
             {compactSocials.map((s) => (
               <a
                 key={s.label}
@@ -450,11 +468,29 @@ export const Navigation = memo(function Navigation() {
             </nav>
           </div>
           <div className="space-y-4 border-t border-white/[0.08] pt-5" inert={!open}>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                soundEngine.playDrawerChime();
+                setPaletteOpen(true);
+              }}
+              data-sound-own="true"
+              className="btn-gold-glass flex min-h-10 w-full cursor-pointer items-center justify-between rounded-xl px-3.5 font-mono text-[11px] uppercase tracking-[0.18em] text-foreground"
+            >
+              <span className="inline-flex items-center gap-2">
+                <Command className="size-3.5 text-primary" aria-hidden="true" />
+                Command Index
+              </span>
+              <span className="text-primary">⌘K</span>
+            </button>
             <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-primary">{branding.tagline}</p>
             <MobileSocials />
           </div>
         </div>
       </div>
+
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
     </>
   );
 });

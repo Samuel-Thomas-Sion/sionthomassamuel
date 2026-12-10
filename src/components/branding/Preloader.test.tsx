@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 describe("Initial portfolio loading", () => {
-  it("runs the 1.1-second architectural counter sequence and curtains smoothly upward", () => {
+  it("runs the 6-second architectural counter sequence and curtains smoothly upward", () => {
     const revealStart = vi.fn();
     render(<Preloader onRevealStart={revealStart} />);
     expect(screen.getByRole("status")).toBeTruthy();

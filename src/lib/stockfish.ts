@@ -88,11 +88,19 @@ export function getDifficultyPreset(id: DifficultyId): DifficultyPreset {
   return DIFFICULTY_PRESETS.find((p) => p.id === id) ?? DIFFICULTY_PRESETS[2]!;
 }
 
+export interface EngineEvaluation {
+  type: "cp" | "mate";
+  /** Score normalized from White's perspective (+ = White advantage, - = Black advantage). */
+  value: number;
+  depth?: number | undefined;
+}
+
 export interface EngineMoveResult {
   from: string;
   to: string;
   promotion?: "q" | "r" | "b" | "n";
   engineSource: "stockfish" | "fallback";
+  evaluation?: EngineEvaluation | undefined;
 }
 
 function parseUciMove(uci: string): { from: string; to: string; promotion?: "q" | "r" | "b" | "n" } | null {
@@ -165,6 +173,39 @@ function evaluateBoard(chess: Chess): number {
   return score;
 }
 
+/** Fast deterministic centipawn / mate snapshot from White's perspective for any FEN. */
+export function evaluatePositionSnapshot(fen: string): EngineEvaluation {
+  try {
+    const chess = new Chess(fen);
+    if (chess.isCheckmate()) {
+      return { type: "mate", value: chess.turn() === "w" ? -1 : 1 };
+    }
+    if (chess.isDraw()) {
+      return { type: "cp", value: 0 };
+    }
+    return { type: "cp", value: evaluateBoard(chess) };
+  } catch {
+    return { type: "cp", value: 0 };
+  }
+}
+
+function parseInfoEvaluation(line: string, sideToMove: "w" | "b"): EngineEvaluation | null {
+  if (!line.startsWith("info ") || !line.includes(" score ")) return null;
+  const match = /\bscore\s+(cp|mate)\s+(-?\d+)/.exec(line);
+  if (!match) return null;
+  const kind = match[1] as "cp" | "mate";
+  const raw = Number(match[2]);
+  if (!Number.isFinite(raw)) return null;
+  const depthMatch = /\bdepth\s+(\d+)/.exec(line);
+  const depth = depthMatch ? Number(depthMatch[1]) : undefined;
+  const sign = sideToMove === "w" ? 1 : -1;
+  return {
+    type: kind,
+    value: raw * sign,
+    depth: Number.isFinite(depth) ? depth : undefined,
+  };
+}
+
 function orderMoves(moves: Move[]): Move[] {
   return [...moves].sort((a, b) => {
     const aScore = (a.captured ? (PIECE_VALUES[a.captured] ?? 0) * 4 : 0) + (a.promotion ? 800 : 0);
@@ -225,11 +266,16 @@ export function computeFallbackMove(fen: string, preset: DifficultyPreset): Engi
 
   scored.sort((a, b) => (maximizing ? b.score - a.score : a.score - b.score));
 
-  let chosen = scored[0]!.move;
+  let chosenEntry = scored[0]!;
   if (preset.fallbackBlunderRate > 0 && scored.length > 1 && Math.random() < preset.fallbackBlunderRate) {
     const poolSize = Math.min(scored.length, preset.id === "beginner" ? 6 : 3);
-    chosen = scored[Math.floor(Math.random() * poolSize)]!.move;
+    chosenEntry = scored[Math.floor(Math.random() * poolSize)]!;
   }
+  const chosen = chosenEntry.move;
+  const evaluation: EngineEvaluation =
+    Math.abs(chosenEntry.score) >= 90000
+      ? { type: "mate", value: chosenEntry.score > 0 ? 1 : -1 }
+      : { type: "cp", value: chosenEntry.score, depth: preset.fallbackDepth };
 
   const promo = chosen.promotion;
   if (promo === "q" || promo === "r" || promo === "b" || promo === "n") {
@@ -238,12 +284,14 @@ export function computeFallbackMove(fen: string, preset: DifficultyPreset): Engi
       to: chosen.to,
       promotion: promo,
       engineSource: "fallback",
+      evaluation,
     };
   }
   return {
     from: chosen.from,
     to: chosen.to,
     engineSource: "fallback",
+    evaluation,
   };
 }
 
@@ -257,6 +305,9 @@ export class StockfishController {
   private activeSearchId = 0;
   private searching = false;
   private pendingResolve: ((result: EngineMoveResult | null) => void) | null = null;
+  private pendingEvalCallback: ((evalInfo: EngineEvaluation) => void) | null = null;
+  private pendingSearchTurn: "w" | "b" = "w";
+  private lastSearchEval: EngineEvaluation | undefined = undefined;
   private pendingTimeout: number | null = null;
   private readyWaiters: Array<() => void> = [];
   private workerBroken = false;
@@ -266,6 +317,7 @@ export class StockfishController {
       window.clearTimeout(this.pendingTimeout);
       this.pendingTimeout = null;
     }
+    this.pendingEvalCallback = null;
     const resolver = this.pendingResolve;
     this.pendingResolve = null;
     if (resolver) resolver(result);
@@ -390,13 +442,23 @@ export class StockfishController {
       waiters.forEach((fn) => fn());
       return;
     }
+    const evalInfo = parseInfoEvaluation(line, this.pendingSearchTurn);
+    if (evalInfo && this.searching) {
+      this.lastSearchEval = evalInfo;
+      this.pendingEvalCallback?.(evalInfo);
+      return;
+    }
     if (!line.startsWith("bestmove")) return;
     this.searching = false;
     if (!this.pendingResolve) return;
     const token = line.split(/\s+/)[1] ?? "";
     const parsed = parseUciMove(token);
     if (parsed) {
-      this.clearPendingSearch({ ...parsed, engineSource: "stockfish" });
+      this.clearPendingSearch({
+        ...parsed,
+        engineSource: "stockfish",
+        evaluation: this.lastSearchEval,
+      });
     } else {
       this.clearPendingSearch(null);
     }
@@ -426,7 +488,11 @@ export class StockfishController {
     }
   }
 
-  public async findBestMove(fen: string, difficulty: DifficultyId): Promise<EngineMoveResult | null> {
+  public async findBestMove(
+    fen: string,
+    difficulty: DifficultyId,
+    onEvaluation?: (evalInfo: EngineEvaluation) => void,
+  ): Promise<EngineMoveResult | null> {
     const preset = getDifficultyPreset(difficulty);
     const searchId = ++this.activeSearchId;
 
@@ -436,7 +502,9 @@ export class StockfishController {
     if (searchId !== this.activeSearchId) return null;
 
     if (!ready || !this.worker) {
-      return computeFallbackMove(fen, preset);
+      const fallback = computeFallbackMove(fen, preset);
+      if (fallback?.evaluation) onEvaluation?.(fallback.evaluation);
+      return fallback;
     }
 
     const worker = this.worker;
@@ -452,8 +520,13 @@ export class StockfishController {
       if (searchId !== this.activeSearchId) return null;
     }
 
+    const turnToken = fen.split(/\s+/)[1];
+    this.pendingSearchTurn = turnToken === "b" ? "b" : "w";
+    this.lastSearchEval = undefined;
+
     const result = await new Promise<EngineMoveResult | null>((resolve) => {
       this.pendingResolve = resolve;
+      this.pendingEvalCallback = onEvaluation ?? null;
       this.searching = true;
       this.pendingTimeout = window.setTimeout(() => {
         if (searchId === this.activeSearchId) {

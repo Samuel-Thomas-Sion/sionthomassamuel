@@ -602,10 +602,10 @@ export const LeadershipCube = memo(function LeadershipCube() {
                       data-sound-own="true"
                       onClick={() => goToFace(idx, true)}
                       onKeyDown={(e) => handleDossierKeyDown(e, idx)}
-                      className={`tactile-surface ripple group relative flex flex-col justify-between gap-2 overflow-hidden rounded-xl border px-4 py-3.5 text-left backdrop-blur-xl transition-[transform,border-color,background-color,box-shadow] duration-250 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#E2C07D] ${
+                      className={`tactile-surface ripple group relative flex flex-col justify-between gap-2 overflow-hidden rounded-xl border px-4 py-3.5 text-left transition-[transform,border-color,background-color,box-shadow] duration-250 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#E2C07D] ${
                         selected
-                          ? "border-[#E2C07D]/85 bg-gradient-to-br from-[#E2C07D]/16 via-[#14131B]/95 to-[#0B0B10]/96 shadow-[0_14px_30px_-16px_rgba(226,192,125,0.52)]"
-                          : "border-white/[0.08] bg-[#0B0B10]/82 hover:-translate-y-0.5 hover:border-[#E2C07D]/45 hover:bg-[#12121A]/90"
+                          ? "border-[#E2C07D]/85 bg-gradient-to-br from-[#E2C07D]/16 via-[#14131B] to-[#0B0B10] shadow-[0_14px_30px_-16px_rgba(226,192,125,0.52)]"
+                          : "border-white/[0.08] bg-[#0B0B10]/92 hover:-translate-y-0.5 hover:border-[#E2C07D]/45 hover:bg-[#12121A]"
                       }`}
                     >
                       <span

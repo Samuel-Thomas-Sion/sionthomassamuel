@@ -114,10 +114,108 @@ export const navigation = [
 ] as const;
 
 export const heroStats = [
-  { value: 50, prefix: "₹", suffix: "K", label: "Hackathon prize", detail: "Awarded to the 4-member winning team, HridhAi 2026" },
-  { value: 208, suffix: "", label: "Codex members", detail: "Grown from zero in under three months" },
-  { value: 11700, suffix: "+", label: "Online games", detail: "Combined across Chess.com & Lichess" },
-  { value: 89, suffix: "th", label: "LogiQuids rank", detail: "Among 75,467 final-round students, 2024" },
+  {
+    value: 50,
+    prefix: "₹",
+    suffix: "K",
+    label: "Hackathon prize",
+    detail: "Awarded to the 4-member winning team, HridhAi 2026",
+    target: "achievements",
+    chapterLabel: "03 · Achievements",
+  },
+  {
+    value: 208,
+    suffix: "",
+    label: "Codex members",
+    detail: "Grown from zero in under three months",
+    target: "leadership",
+    chapterLabel: "06 · Leadership",
+  },
+  {
+    value: 11700,
+    suffix: "+",
+    label: "Online games",
+    detail: "Combined across Chess.com & Lichess",
+    target: "chess",
+    chapterLabel: "05 · Chess",
+  },
+  {
+    value: 89,
+    suffix: "th",
+    label: "LogiQuids rank",
+    detail: "Among 75,467 final-round students, 2024",
+    target: "olympiads",
+    chapterLabel: "04 · Olympiads",
+  },
+];
+
+export type IdentitySpotlight = {
+  target: string;
+  chapterLabel: string;
+  summary: string;
+};
+
+export const identitySpotlights: Record<string, IdentitySpotlight> = {
+  "AI & Software Development": {
+    target: "about",
+    chapterLabel: "02 · Featured Work",
+    summary: "FastAPI + SQLite RAG backend for ClauseGuard and multi-agent engineering orchestration.",
+  },
+  "Competitive Chess": {
+    target: "chess",
+    chapterLabel: "05 · Chess",
+    summary: "11,700+ online games, 60+ Chess.com tournament podiums, ACM tier, and 5 yrs on school team.",
+  },
+  "Community Leadership": {
+    target: "leadership",
+    chapterLabel: "06 · Leadership",
+    summary: "Co-founded FTJL (60+ clubs), led 19 Chess.com clubs, scaled to 208 members, and placed 9th/72 at TGS MUN.",
+  },
+  "Academic Competitions": {
+    target: "olympiads",
+    chapterLabel: "04 · Olympiads",
+    summary: "LogiQuids 89th of 75,467 finalists (Top 0.12%), ISOCSEA Silver & Bronze, and SOF Class Topper.",
+  },
+};
+
+export type AboutPillar = {
+  num: string;
+  label: string;
+  detail: string;
+  tone: Tone;
+  evidence: string;
+  target: string;
+  targetLabel: string;
+};
+
+export const aboutPillars: AboutPillar[] = [
+  {
+    num: "01",
+    label: "Technology",
+    detail: "Building software",
+    tone: "gold",
+    evidence: "ClauseGuard (1st Place, Microsoft & The Garage) and Chess.com club automation adopted by 18 clubs in 48h.",
+    target: "achievements",
+    targetLabel: "03 · Achievements",
+  },
+  {
+    num: "02",
+    label: "Strategy",
+    detail: "Chess & olympiads",
+    tone: "purple",
+    evidence: "11,700+ competitive chess games paired with Top 0.12% national LogiQuids and ISOCSEA Silver finishes.",
+    target: "chess",
+    targetLabel: "05 · Chess",
+  },
+  {
+    num: "03",
+    label: "Leadership",
+    detail: "Clubs & leagues",
+    tone: "cyan",
+    evidence: "Co-founded FTJL across 60+ clubs, coordinated 19 Chess.com clubs, and led a TGS Model UN WHO bloc.",
+    target: "leadership",
+    targetLabel: "06 · Leadership",
+  },
 ];
 
 export const featured = [

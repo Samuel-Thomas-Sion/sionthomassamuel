@@ -8,15 +8,18 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
 } from "react";
 import {
   ArrowUpRight,
   BookOpen,
   ChevronLeft,
   ChevronRight,
+  Command,
   FlaskConical,
   Landmark,
   Palette,
+  RotateCcw,
   Trophy,
   Users,
 } from "lucide-react";
@@ -411,6 +414,15 @@ export const Projects = memo(function Projects() {
     setPrologueOpen(false);
   }, []);
 
+  useEffect(() => {
+    const onOpenPrologue = () => {
+      soundEngine.playDrawerChime();
+      setPrologueOpen(true);
+    };
+    window.addEventListener("sts:open-prologue", onOpenPrologue);
+    return () => window.removeEventListener("sts:open-prologue", onOpenPrologue);
+  }, []);
+
   return (
     <Section id="projects" className="below-fold-section">
       <SectionHeading
@@ -591,6 +603,8 @@ export const Beyond = memo(function Beyond() {
   const [deckIndex, setDeckIndex] = useState(0);
   const [flashTick, setFlashTick] = useState(0);
   const sectionHostRef = useRef<HTMLDivElement>(null);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const suppressClickRef = useRef(false);
   const total = beyondActivities.length;
 
   const goToCard = useCallback(
@@ -601,6 +615,32 @@ export const Beyond = memo(function Beyond() {
     },
     [total],
   );
+
+  const handleDeckPointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).closest("button")) return;
+    swipeStartRef.current = { x: event.clientX, y: event.clientY };
+    suppressClickRef.current = false;
+  }, []);
+
+  const handleDeckPointerUp = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      const start = swipeStartRef.current;
+      swipeStartRef.current = null;
+      if (!start) return;
+      const dx = event.clientX - start.x;
+      const dy = event.clientY - start.y;
+      if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+        suppressClickRef.current = true;
+        soundEngine.playMechanicalSwitch();
+        goToCard(dx < 0 ? deckIndex + 1 : deckIndex - 1);
+      }
+    },
+    [deckIndex, goToCard],
+  );
+
+  const handleDeckPointerCancel = useCallback(() => {
+    swipeStartRef.current = null;
+  }, []);
 
   useEffect(() => {
     const onWindowKeyDown = (event: KeyboardEvent) => {
@@ -679,7 +719,13 @@ export const Beyond = memo(function Beyond() {
             onKeyDown={handleDeckKeyDown}
             className="overflow-x-clip py-2 focus-visible:outline-none"
           >
-            <div data-cursor="EXPLORE" className="deck-stage relative mx-auto flex h-[clamp(395px,46vh,470px)] max-w-5xl items-center justify-center">
+            <div
+              data-cursor="EXPLORE"
+              onPointerDown={handleDeckPointerDown}
+              onPointerUp={handleDeckPointerUp}
+              onPointerCancel={handleDeckPointerCancel}
+              className="deck-stage touch-pan-y relative mx-auto flex h-[clamp(395px,46vh,470px)] max-w-5xl items-center justify-center select-none"
+            >
               {beyondActivities.map((item, idx) => {
                 let offset = idx - deckIndex;
                 if (offset > Math.floor(total / 2)) offset -= total;
@@ -691,7 +737,13 @@ export const Beyond = memo(function Beyond() {
                 return (
                   <div
                     key={item.id}
-                    onClick={() => goToCard(idx)}
+                    onClick={() => {
+                      if (suppressClickRef.current) {
+                        suppressClickRef.current = false;
+                        return;
+                      }
+                      goToCard(idx);
+                    }}
                     style={
                       {
                         "--deck-offset": offset,
@@ -829,7 +881,7 @@ export const Beyond = memo(function Beyond() {
                 </button>
               </div>
               <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-faint">
-                ← / → Arrow keys or click side cards to rotate
+                ← / → Arrow keys, swipe, or click side cards to rotate
               </p>
             </div>
           </div>
@@ -839,77 +891,161 @@ export const Beyond = memo(function Beyond() {
   );
 });
 
+function HyderabadClock() {
+  const [timeStr, setTimeStr] = useState<string | null>(null);
+
+  useEffect(() => {
+    const formatIst = () => {
+      try {
+        return new Intl.DateTimeFormat("en-IN", {
+          timeZone: "Asia/Kolkata",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: false,
+        }).format(new Date());
+      } catch {
+        return null;
+      }
+    };
+    setTimeStr(formatIst());
+    const id = window.setInterval(() => setTimeStr(formatIst()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  return (
+    <span className="inline-flex items-center gap-2 font-mono text-[11px] tabular-nums uppercase tracking-[0.18em] text-muted-foreground">
+      <span className="size-1.5 rounded-full bg-primary shadow-[0_0_8px_#e2c07d]" aria-hidden="true" />
+      <span>Hyderabad · {timeStr ? `${timeStr} IST` : "IST · UTC+5:30"}</span>
+    </span>
+  );
+}
+
 export const Footer = memo(function Footer() {
   return (
-    <footer className="below-fold-section border-t border-white/[0.07] px-[var(--gutter-x)] py-[clamp(2.5rem,5vw,4.5rem)]">
+    <footer className="below-fold-section relative overflow-hidden border-t border-white/[0.08] bg-[#040406]/90 px-[var(--gutter-x)] pb-8 pt-[clamp(3rem,6vw,5.5rem)]">
+      <div className="gold-hairline pointer-events-none absolute inset-x-0 top-0 h-px opacity-75" aria-hidden="true" />
+
       <Reveal variant="pop">
-        <div className="mx-auto flex w-full max-w-[var(--container-max)] flex-col justify-between gap-6 md:flex-row md:items-end">
-          <div className="stagger-child flex items-center gap-5" style={{ "--i": 0 } as CSSProperties}>
-            <a
-              href="#home"
-              data-cursor="EXPLORE"
-              aria-label={`${profile.name}, back to top`}
-              onClick={(e) => {
-                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                e.preventDefault();
-                inertialScrollTo(0);
-              }}
-              className="magnetic ripple rounded-full p-1 transition-transform duration-200 hover:scale-110 active:scale-95"
-            >
-              <BrandMark decorative className="w-11 shrink-0" />
-            </a>
-            <div>
-              <p className="font-serif text-2xl font-semibold text-foreground">{profile.name}</p>
-              <p className="mt-1.5 font-mono text-[10px] tracking-[0.18em] text-primary">
-                <Typewriter text={branding.tagline} speed={26} delay={120} caret={true} />
-              </p>
+        <div className="mx-auto w-full max-w-[var(--container-max)]">
+          {/* Top Colophon Telemetry & Interactive Actions Bar */}
+          <div className="mb-10 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-6">
+            <HyderabadClock />
+
+            <div className="flex flex-wrap items-center gap-2.5 font-mono text-[10px] uppercase tracking-[0.16em] text-faint">
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new CustomEvent("sts:open-command-palette"))}
+                data-cursor="OPEN"
+                className="btn-champagne inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-white/[0.1] bg-[#0B0B10]/90 px-3 py-1.5 text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary"
+              >
+                <Command className="size-3 text-primary" aria-hidden="true" />
+                <span>Index</span>
+                <kbd className="rounded bg-white/[0.07] px-1.5 py-0.5 text-[9px] text-primary">⌘K</kbd>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new CustomEvent("sts:replay-intro"))}
+                data-cursor="VIEW"
+                className="btn-champagne inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-white/[0.1] bg-[#0B0B10]/90 px-3 py-1.5 text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary"
+              >
+                <RotateCcw className="size-3 text-primary" aria-hidden="true" />
+                <span>Replay Intro</span>
+              </button>
+
+              <span className="hidden items-center gap-1.5 rounded-full border border-white/[0.07] bg-[#08080C]/80 px-3 py-1.5 text-faint sm:inline-flex">
+                <kbd className="text-primary">M</kbd> Sound · <kbd className="text-primary">←/→</kbd> Stages
+              </span>
             </div>
           </div>
-          <div className="flex flex-col items-start gap-3 md:items-end">
-            {socialLinks.length > 0 && (
-              <ul
-                aria-label="External profiles"
-                className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground"
-              >
-                {socialLinks.map((s, idx) => (
-                  <li
-                    key={s.label}
-                    className="stagger-child"
-                    style={{ "--i": idx + 1, "--stagger-base": "90ms", "--stagger-step": "55ms" } as CSSProperties}
-                  >
-                    <a
-                      href={s.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`${s.label} profile`}
-                      data-cursor="OPEN"
-                      className="btn-champagne interactive-chip ripple inline-flex rounded-full border border-white/[0.08] bg-[#0B0B10]/85 px-3 py-1 transition-[transform,border-color,color] duration-150 hover:-translate-y-0.5 hover:border-primary/55 hover:text-primary active:scale-95"
-                    >
-                      {s.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div
-              className="stagger-child flex items-center gap-6 text-xs font-mono uppercase tracking-[0.2em] text-faint"
-              style={{ "--i": socialLinks.length + 1 } as CSSProperties}
-            >
-              <span>{profile.city}</span>
+
+          {/* Primary Identity & External Links Row */}
+          <div className="flex flex-col justify-between gap-8 md:flex-row md:items-end">
+            <div className="stagger-child flex items-center gap-5" style={{ "--i": 0 } as CSSProperties}>
               <a
                 href="#home"
-                aria-label="Scroll back to top"
                 data-cursor="EXPLORE"
+                aria-label={`${profile.name}, back to top`}
                 onClick={(e) => {
                   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
                   e.preventDefault();
                   inertialScrollTo(0);
                 }}
-                className="magnetic ripple rounded-full px-2.5 py-1 transition-colors hover:text-primary"
+                className="magnetic ripple rounded-full p-1 transition-transform duration-200 hover:scale-110 active:scale-95"
               >
-                Back to top ↑
+                <BrandMark decorative className="w-11 shrink-0" />
               </a>
+              <div>
+                <p className="font-serif text-2xl font-semibold text-foreground sm:text-3xl">{profile.name}</p>
+                <p className="mt-1.5 font-mono text-[10px] tracking-[0.18em] text-primary">
+                  <Typewriter text={branding.tagline} speed={26} delay={120} caret={true} />
+                </p>
+              </div>
             </div>
+
+            <div className="flex flex-col items-start gap-3.5 md:items-end">
+              {socialLinks.length > 0 && (
+                <ul
+                  aria-label="External profiles"
+                  className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground"
+                >
+                  {socialLinks.map((s, idx) => (
+                    <li
+                      key={s.label}
+                      className="stagger-child"
+                      style={{ "--i": idx + 1, "--stagger-base": "90ms", "--stagger-step": "55ms" } as CSSProperties}
+                    >
+                      <a
+                        href={s.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`${s.label} profile`}
+                        data-cursor="OPEN"
+                        className="btn-champagne interactive-chip ripple inline-flex rounded-full border border-white/[0.08] bg-[#0B0B10]/85 px-3 py-1 transition-[transform,border-color,color] duration-150 hover:-translate-y-0.5 hover:border-primary/55 hover:text-primary active:scale-95"
+                      >
+                        {s.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div
+                className="stagger-child flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-mono uppercase tracking-[0.2em] text-faint"
+                style={{ "--i": socialLinks.length + 1 } as CSSProperties}
+              >
+                <span>{profile.city}</span>
+                <span className="hidden text-white/15 sm:inline" aria-hidden="true">
+                  ·
+                </span>
+                <span className="text-[10px] tracking-[0.16em] text-faint">
+                  TanStack Start · React · Three.js · Stockfish WASM
+                </span>
+                <a
+                  href="#home"
+                  aria-label="Scroll back to top"
+                  data-cursor="EXPLORE"
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                    e.preventDefault();
+                    inertialScrollTo(0);
+                  }}
+                  className="magnetic ripple rounded-full px-2.5 py-1 text-primary/90 transition-colors hover:text-primary"
+                >
+                  Back to top ↑
+                </a>
+              </div>
+            </div>
+          </div>
+
+          {/* Oversized Architectural Wordmark Finale */}
+          <div
+            aria-hidden="true"
+            className="mt-12 overflow-hidden border-t border-white/[0.06] pt-6 select-none"
+          >
+            <p className="text-center font-serif text-[clamp(2.4rem,9.2vw,8.4rem)] font-semibold leading-[0.88] tracking-[-0.03em] text-transparent [-webkit-text-stroke:1px_rgba(226,192,125,0.22)]">
+              {profile.name.toUpperCase()}
+            </p>
           </div>
         </div>
       </Reveal>
