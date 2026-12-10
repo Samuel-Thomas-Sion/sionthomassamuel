@@ -1,4 +1,4 @@
-export const INTRO_DURATION_MS = 1000;
+export const INTRO_DURATION_MS = 6000;
 export const INTRO_EXIT_MS = 560;
 
 export function introProgress(elapsed: number) {

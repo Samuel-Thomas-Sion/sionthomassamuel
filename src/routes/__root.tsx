@@ -22,6 +22,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { name: "author", content: "Sion Thomas Samuel" },
       {
+        name: "google-site-verification",
+        content: "o4-2-IMv94YDRLauUBUSyW6iwOYe_YzOd0iw2x739ek",
+      },
+      {
         name: "robots",
         content: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
       },
@@ -46,13 +50,29 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   component: RootComponent,
 });
 
+const GOOGLE_FONTS_HREF =
+  "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap";
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="bg-background" style={{ backgroundColor: "#050507" }}>
+    <html lang="en" className="bg-background" style={{ backgroundColor: "#050507" }} suppressHydrationWarning>
       <head>
         <HeadContent />
+        <link rel="preload" as="style" href={GOOGLE_FONTS_HREF} />
+        <link
+          id="google-fonts-stylesheet"
+          rel="stylesheet"
+          href={GOOGLE_FONTS_HREF}
+          media="print"
+          onLoad={(e) => {
+            e.currentTarget.media = "all";
+          }}
+        />
+        <noscript>
+          <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
+        </noscript>
       </head>
-      <body style={{ backgroundColor: "#050507", color: "#FAFAFA" }}>
+      <body style={{ backgroundColor: "#050507", color: "#FAFAFA" }} suppressHydrationWarning>
         {children}
         <Scripts />
       </body>

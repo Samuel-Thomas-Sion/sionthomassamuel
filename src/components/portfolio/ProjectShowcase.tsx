@@ -1,8 +1,8 @@
-import { useState, type CSSProperties, type KeyboardEvent } from "react";
-import { ArrowUpRight, ExternalLink, Maximize2 } from "lucide-react";
+import { useEffect, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { ArrowUpRight, ExternalLink, Image as ImageIcon, Monitor, Maximize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { showcaseProjects, type ShowcaseProject } from "@/data/portfolio";
+import { aboutShowcase, showcaseProjects, type ShowcaseProject } from "@/data/portfolio";
 import { soundEngine } from "@/lib/sound";
 import { Typewriter } from "./shared";
 
@@ -69,7 +69,28 @@ function ChessClubVisual({ project }: { project: ShowcaseProject }) {
 
 export function ProjectShowcase() {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [previewMode, setPreviewMode] = useState<"live" | "capture">("live");
+  const [iframeLoaded, setIframeLoaded] = useState(false);
+  const [iframeSlow, setIframeSlow] = useState(false);
   const activeProject = showcaseProjects[activeIndex] ?? showcaseProjects[0];
+
+  const hasEmbed = Boolean(activeProject?.embedUrl);
+  const fallbackCapture = activeProject?.image ?? (activeProject?.id === "clauseguard" ? aboutShowcase.image : undefined);
+
+  useEffect(() => {
+    setPreviewMode("live");
+    setIframeLoaded(false);
+    setIframeSlow(false);
+  }, [activeProject?.id]);
+
+  useEffect(() => {
+    if (!hasEmbed || previewMode !== "live" || iframeLoaded) {
+      setIframeSlow(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setIframeSlow(true), 4500);
+    return () => window.clearTimeout(timer);
+  }, [hasEmbed, previewMode, iframeLoaded, activeProject?.id]);
 
   if (!activeProject) return null;
 
@@ -169,79 +190,156 @@ export function ProjectShowcase() {
             </p>
           </div>
 
-          {(activeProject.embedUrl || activeProject.image) && (
-            <Dialog
-              onOpenChange={(open) => {
-                if (open) soundEngine.playDrawerChime();
-                else soundEngine.playDrawerClose();
-              }}
-            >
-              <DialogTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  data-cursor="VIEW"
+          <div className="flex shrink-0 items-center gap-2">
+            {activeProject.embedUrl && fallbackCapture && (
+              <div
+                role="group"
+                aria-label="Preview mode"
+                className="inline-flex items-center rounded-full border border-white/[0.1] bg-[#07070B]/90 p-0.5 font-mono text-[10px] uppercase tracking-[0.14em]"
+              >
+                <button
+                  type="button"
+                  aria-pressed={previewMode === "live"}
+                  onClick={() => {
+                    if (previewMode !== "live") soundEngine.playMechanicalSwitch();
+                    setPreviewMode("live");
+                  }}
                   data-sound-own="true"
-                  aria-label={`Expand ${activeProject.title} preview`}
-                  title="Expand preview"
-                  className="btn-champagne shrink-0 rounded-full border-white/[0.1] bg-surface/80 hover:text-primary"
+                  className={`inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 py-1 transition-colors ${
+                    previewMode === "live" ? "bg-primary/18 text-primary" : "text-muted-foreground hover:text-foreground"
+                  }`}
                 >
-                  <Maximize2 className="size-4" aria-hidden="true" />
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="showcase-dialog">
-                <DialogTitle>{activeProject.title}</DialogTitle>
-                {activeProject.embedUrl ? (
-                  <iframe
-                    src={activeProject.embedUrl}
-                    title={`${activeProject.title} expanded live preview`}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
-                    className="h-[76vh] w-full rounded-xl border border-border bg-background"
-                  />
-                ) : (
-                  activeProject.image && (
-                    <img
-                      src={activeProject.image.url}
-                      alt={activeProject.image.alt}
-                      decoding="async"
-                      width={activeProject.image.width}
-                      height={activeProject.image.height}
+                  <Monitor className="size-3" aria-hidden="true" />
+                  <span>Live</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={previewMode === "capture"}
+                  onClick={() => {
+                    if (previewMode !== "capture") soundEngine.playMechanicalSwitch();
+                    setPreviewMode("capture");
+                  }}
+                  data-sound-own="true"
+                  className={`inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 py-1 transition-colors ${
+                    previewMode === "capture" ? "bg-primary/18 text-primary" : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <ImageIcon className="size-3" aria-hidden="true" />
+                  <span>Capture</span>
+                </button>
+              </div>
+            )}
+
+            {(activeProject.embedUrl || activeProject.image) && (
+              <Dialog
+                onOpenChange={(open) => {
+                  if (open) soundEngine.playDrawerChime();
+                  else soundEngine.playDrawerClose();
+                }}
+              >
+                <DialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    data-cursor="VIEW"
+                    data-sound-own="true"
+                    aria-label={`Expand ${activeProject.title} preview`}
+                    title="Expand preview"
+                    className="btn-champagne shrink-0 rounded-full border-white/[0.1] bg-surface/80 hover:text-primary"
+                  >
+                    <Maximize2 className="size-4" aria-hidden="true" />
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="showcase-dialog">
+                  <DialogTitle>{activeProject.title}</DialogTitle>
+                  {activeProject.embedUrl && previewMode === "live" ? (
+                    <iframe
+                      src={activeProject.embedUrl}
+                      title={`${activeProject.title} expanded live preview`}
+                      loading="lazy"
                       referrerPolicy="no-referrer"
-                      className="w-full"
+                      sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+                      className="h-[76vh] w-full rounded-xl border border-border bg-background"
                     />
-                  )
-                )}
-              </DialogContent>
-            </Dialog>
-          )}
+                  ) : (
+                    fallbackCapture && (
+                      <img
+                        src={fallbackCapture.url}
+                        alt={
+                          "alt" in fallbackCapture
+                            ? fallbackCapture.alt
+                            : aboutShowcase.alt
+                        }
+                        decoding="async"
+                        width={"width" in fallbackCapture ? fallbackCapture.width : undefined}
+                        height={"height" in fallbackCapture ? fallbackCapture.height : undefined}
+                        referrerPolicy="no-referrer"
+                        className="w-full rounded-xl"
+                      />
+                    )
+                  )}
+                </DialogContent>
+              </Dialog>
+            )}
+          </div>
         </div>
 
         <div className="flex-1">
-          {activeProject.embedUrl ? (
+          {activeProject.embedUrl && previewMode === "live" ? (
             <div className="rounded-xl bg-gradient-to-b from-[#E5C17B]/28 via-white/[0.08] to-white/[0.02] p-[1px] shadow-[0_20px_44px_-22px_rgba(0,0,0,0.85)]">
-              <div className="overflow-hidden rounded-[11px] bg-background">
+              <div className="relative overflow-hidden rounded-[11px] bg-background">
+                {!iframeLoaded && (
+                  <div
+                    aria-live="polite"
+                    className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#08080D]/94 px-6 text-center"
+                  >
+                    <div className="h-0.5 w-32 overflow-hidden rounded-full bg-white/[0.08]">
+                      <div className="progress-shimmer h-full w-full bg-gradient-to-r from-[#B59460] via-[#E2C07D] to-[#FFF2CE]" />
+                    </div>
+                    <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-primary">
+                      Connecting to live workspace…
+                    </p>
+                    {iframeSlow && fallbackCapture && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundEngine.playMechanicalSwitch();
+                          setPreviewMode("capture");
+                        }}
+                        data-sound-own="true"
+                        className="btn-gold-glass inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-foreground"
+                      >
+                        <ImageIcon className="size-3.5 text-primary" aria-hidden="true" />
+                        <span>Switch to static capture</span>
+                      </button>
+                    )}
+                  </div>
+                )}
                 <iframe
                   src={activeProject.embedUrl}
                   title={`${activeProject.title} live preview`}
                   loading="lazy"
+                  onLoad={() => setIframeLoaded(true)}
                   referrerPolicy="no-referrer"
                   sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
                   className="block h-[clamp(290px,42vh,460px)] w-full border-0 bg-background"
                 />
               </div>
             </div>
-          ) : activeProject.image ? (
+          ) : fallbackCapture ? (
             <figure className="rounded-xl bg-gradient-to-b from-[#E5C17B]/28 via-white/[0.08] to-white/[0.02] p-[1px]">
               <div className="overflow-hidden rounded-[11px] bg-background">
                 <img
-                  src={activeProject.image.url}
-                  alt={activeProject.image.alt}
+                  src={fallbackCapture.url}
+                  alt={
+                    "alt" in fallbackCapture
+                      ? fallbackCapture.alt
+                      : aboutShowcase.alt
+                  }
                   loading="lazy"
                   decoding="async"
-                  width={activeProject.image.width}
-                  height={activeProject.image.height}
+                  width={"width" in fallbackCapture ? fallbackCapture.width : undefined}
+                  height={"height" in fallbackCapture ? fallbackCapture.height : undefined}
                   referrerPolicy="no-referrer"
                   className="block h-auto w-full"
                 />

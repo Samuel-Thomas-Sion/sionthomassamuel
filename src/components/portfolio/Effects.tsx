@@ -10,55 +10,25 @@ import { soundEngine, type SoundState } from "@/lib/sound";
 export const KINETIC_CARD_SELECTOR =
   ".tilt-specular, .glass-card:not(.fixed), .spatial-card, .lift, .bento-spotlight, .showcase-panel, .milestone-card, .tactile-surface, .kinetic-card";
 
-/** Lazily injects the cursor-tracking champagne border + specular spotlight layer. */
+/** Lazily injects the cursor-tracking champagne border + specular spotlight layer without forced layout reads. */
 function ensureKinetic(el: HTMLElement) {
   if (el.dataset["kinetic"]) return;
   el.dataset["kinetic"] = "true";
-  if (getComputedStyle(el).position === "static") el.style.position = "relative";
   const spot = document.createElement("span");
   spot.className = "kinetic-spot";
   spot.setAttribute("aria-hidden", "true");
   el.appendChild(spot);
 }
 
-type TrailSpark = {
-  active: boolean;
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  life: number;
-  maxLife: number;
-  size: number;
-  phase: number;
-  bright: boolean;
-};
-
-type CanvasPulse = {
-  active: boolean;
-  x: number;
-  y: number;
-  age: number;
-  duration: number;
-};
-
-const TRAIL_NODES = 22;
-const MAX_SPARKS = 52;
-const MAX_PULSES = 6;
-// Pre-allocated mutable Bezier head point (zero per-frame GC allocation)
-const _headPoint = { x: 0, y: 0 };
-
 /**
- * Global pointer, Awwwards-grade dual-layer liquid-gold Bezier comet tail + stardust wake,
- * horological precision magnetic cursor reticle, Web Audio cursor foley toggle,
+ * Global pointer, horological precision magnetic cursor reticle, Web Audio cursor foley toggle,
  * cached-rect 3D specular card tilt, click shockwaves, and 1.5px champagne scroll progress hairline.
- * All animation loops run on the single unified rAF ticker with zero React re-renders during interaction.
+ * All animation loops run on the single unified rAF ticker with zero idle CPU and zero React re-renders.
  */
 export function Effects() {
   const bar = useRef<HTMLDivElement>(null);
   const glow = useRef<HTMLDivElement>(null);
   const topBtnRef = useRef<HTMLAnchorElement>(null);
-  const trailRef = useRef<HTMLCanvasElement>(null);
   const cursorDotRef = useRef<HTMLDivElement>(null);
   const cursorRingRef = useRef<HTMLDivElement>(null);
   const cursorPillRef = useRef<HTMLDivElement>(null);
@@ -146,206 +116,6 @@ export function Effects() {
       visible: false,
       label: "",
       pressed: false,
-    };
-
-    const trailCanvas = trailRef.current;
-    const trailCtx = !isAudit ? (trailCanvas?.getContext("2d") ?? null) : null;
-    const trail = Array.from({ length: TRAIL_NODES }, () => ({ x: -120, y: -120 }));
-    const sparks: TrailSpark[] = Array.from({ length: MAX_SPARKS }, () => ({
-      active: false,
-      x: 0,
-      y: 0,
-      vx: 0,
-      vy: 0,
-      life: 0,
-      maxLife: 0.5,
-      size: 1.5,
-      phase: 0,
-      bright: true,
-    }));
-    let sparkCursor = 0;
-
-    const pulses: CanvasPulse[] = Array.from({ length: MAX_PULSES }, () => ({
-      active: false,
-      x: 0,
-      y: 0,
-      age: 0,
-      duration: 0.45,
-    }));
-    let pulseCursor = 0;
-    let spawnCarry = 0;
-    let trailDpr = 1;
-    let viewW = window.innerWidth;
-    let viewH = window.innerHeight;
-
-    const spawnSpark = (x: number, y: number, vx: number, vy: number, burst = false) => {
-      const s = sparks[sparkCursor % MAX_SPARKS];
-      sparkCursor += 1;
-      if (!s) return;
-      const angle = Math.random() * Math.PI * 2;
-      const spread = burst ? 45 + Math.random() * 140 : 12 + Math.random() * 38;
-      s.active = true;
-      s.x = x + (Math.random() - 0.5) * (burst ? 4 : 7);
-      s.y = y + (Math.random() - 0.5) * (burst ? 4 : 7);
-      s.vx = vx * (burst ? 0.05 : 0.14) + Math.cos(angle) * spread;
-      s.vy = vy * (burst ? 0.05 : 0.14) + Math.sin(angle) * spread - (burst ? 10 : 14);
-      s.life = 0;
-      s.maxLife = burst ? 0.42 + Math.random() * 0.28 : 0.34 + Math.random() * 0.34;
-      s.size = burst ? 1.4 + Math.random() * 2.1 : 1.0 + Math.random() * 1.75;
-      s.phase = Math.random() * Math.PI * 2;
-      s.bright = Math.random() > 0.32;
-    };
-
-    const spawnCanvasPulse = (x: number, y: number) => {
-      const p = pulses[pulseCursor % MAX_PULSES];
-      pulseCursor += 1;
-      if (!p) return;
-      p.active = true;
-      p.x = x;
-      p.y = y;
-      p.age = 0;
-      p.duration = 0.48;
-      for (let i = 0; i < 8; i += 1) {
-        spawnSpark(x, y, 0, 0, true);
-      }
-    };
-
-    const sizeTrail = () => {
-      viewW = window.innerWidth;
-      viewH = window.innerHeight;
-      if (!trailCanvas || isAudit) return;
-      trailDpr = Math.max(1, window.devicePixelRatio || 1);
-      trailCanvas.width = Math.round(viewW * trailDpr);
-      trailCanvas.height = Math.round(viewH * trailDpr);
-    };
-    sizeTrail();
-    window.addEventListener("resize", sizeTrail, { passive: true });
-
-    const drawTrail = (dt: number) => {
-      if (!trailCtx || !trailCanvas) return false;
-      trailCtx.setTransform(trailDpr, 0, 0, trailDpr, 0, 0);
-      trailCtx.clearRect(0, 0, viewW, viewH);
-
-      let anyActive = false;
-
-      if (cursor.visible) {
-        const speedNorm = Math.min(1, Math.hypot(cursor.vx, cursor.vy) / 2200);
-        _headPoint.x = cursor.tx;
-        _headPoint.y = cursor.ty;
-
-        trailCtx.save();
-        trailCtx.globalCompositeOperation = "lighter";
-        trailCtx.lineCap = "round";
-        trailCtx.lineJoin = "round";
-
-        for (let i = 0; i < trail.length - 1; i += 1) {
-          const p0 = i === 0 ? _headPoint : trail[i - 1]!;
-          const p1 = trail[i]!;
-          const p2 = trail[i + 1]!;
-          const mx1 = (p0.x + p1.x) * 0.5;
-          const my1 = (p0.y + p1.y) * 0.5;
-          const mx2 = (p1.x + p2.x) * 0.5;
-          const my2 = (p1.y + p2.y) * 0.5;
-
-          const segDist = Math.hypot(mx2 - mx1, my2 - my1);
-          if (segDist < 0.15) continue;
-
-          const f = 1 - i / (trail.length - 1);
-          const f2 = f * f;
-
-          trailCtx.strokeStyle = `rgba(226, 192, 125, ${(0.22 * f2 * (0.65 + speedNorm * 0.55)).toFixed(3)})`;
-          trailCtx.lineWidth = (7.2 + speedNorm * 4.5) * f2 + 0.6;
-          trailCtx.beginPath();
-          trailCtx.moveTo(mx1, my1);
-          trailCtx.quadraticCurveTo(p1.x, p1.y, mx2, my2);
-          trailCtx.stroke();
-
-          trailCtx.strokeStyle = `rgba(255, 245, 218, ${(0.62 * f2 * (0.7 + speedNorm * 0.4)).toFixed(3)})`;
-          trailCtx.lineWidth = (2.1 + speedNorm * 1.4) * f2 + 0.35;
-          trailCtx.beginPath();
-          trailCtx.moveTo(mx1, my1);
-          trailCtx.quadraticCurveTo(p1.x, p1.y, mx2, my2);
-          trailCtx.stroke();
-        }
-
-        if (speedNorm > 0.08) {
-          const tipR = 8 + speedNorm * 14;
-          const grad = trailCtx.createRadialGradient(_headPoint.x, _headPoint.y, 0, _headPoint.x, _headPoint.y, tipR);
-          grad.addColorStop(0, `rgba(255, 248, 228, ${(0.38 * speedNorm).toFixed(3)})`);
-          grad.addColorStop(0.5, `rgba(226, 192, 125, ${(0.16 * speedNorm).toFixed(3)})`);
-          grad.addColorStop(1, "rgba(226, 192, 125, 0)");
-          trailCtx.fillStyle = grad;
-          trailCtx.beginPath();
-          trailCtx.arc(_headPoint.x, _headPoint.y, tipR, 0, Math.PI * 2);
-          trailCtx.fill();
-        }
-        trailCtx.restore();
-      }
-
-      trailCtx.save();
-      trailCtx.globalCompositeOperation = "lighter";
-      const drag = Math.exp(-3.4 * dt);
-      for (let i = 0; i < sparks.length; i += 1) {
-        const s = sparks[i];
-        if (!s || !s.active) continue;
-        s.life += dt;
-        if (s.life >= s.maxLife) {
-          s.active = false;
-          continue;
-        }
-        anyActive = true;
-        s.vx *= drag;
-        s.vy *= drag;
-        s.x += s.vx * dt;
-        s.y += s.vy * dt;
-
-        const t = s.life / s.maxLife;
-        const twinkle = 0.65 + 0.35 * Math.sin(s.life * 26 + s.phase);
-        const alpha = (1 - t) * (1 - t) * twinkle;
-        const r = s.size * (1 - t * 0.55);
-
-        trailCtx.fillStyle = s.bright
-          ? `rgba(255, 246, 222, ${(alpha * 0.92).toFixed(3)})`
-          : `rgba(226, 192, 125, ${(alpha * 0.78).toFixed(3)})`;
-        trailCtx.beginPath();
-        trailCtx.arc(s.x, s.y, Math.max(0.4, r), 0, Math.PI * 2);
-        trailCtx.fill();
-
-        if (s.bright && r > 1.25) {
-          trailCtx.strokeStyle = `rgba(255, 245, 218, ${(alpha * 0.45).toFixed(3)})`;
-          trailCtx.lineWidth = 0.7;
-          const arm = r * 2.1;
-          trailCtx.beginPath();
-          trailCtx.moveTo(s.x - arm, s.y);
-          trailCtx.lineTo(s.x + arm, s.y);
-          trailCtx.moveTo(s.x, s.y - arm);
-          trailCtx.lineTo(s.x, s.y + arm);
-          trailCtx.stroke();
-        }
-      }
-
-      for (let i = 0; i < pulses.length; i += 1) {
-        const p = pulses[i];
-        if (!p || !p.active) continue;
-        p.age += dt;
-        if (p.age >= p.duration) {
-          p.active = false;
-          continue;
-        }
-        anyActive = true;
-        const u = p.age / p.duration;
-        const ease = 1 - Math.pow(1 - u, 3);
-        const radius = 8 + ease * 52;
-        const alpha = (1 - u) * 0.65;
-        trailCtx.strokeStyle = `rgba(245, 228, 186, ${alpha.toFixed(3)})`;
-        trailCtx.lineWidth = 1.6 * (1 - u * 0.6);
-        trailCtx.beginPath();
-        trailCtx.arc(p.x, p.y, radius, 0, Math.PI * 2);
-        trailCtx.stroke();
-      }
-      trailCtx.restore();
-
-      return anyActive;
     };
 
     const resolveCursorLabel = (target: HTMLElement | null): string => {
@@ -475,35 +245,20 @@ export function Effects() {
 
       if (!reduce && fine) {
         const now = performance.now();
-        let moveDist = 0;
         if (!cursor.visible) {
           cursor.rx = e.clientX;
           cursor.ry = e.clientY;
           cursor.visible = true;
-          trail.forEach((n) => {
-            n.x = e.clientX;
-            n.y = e.clientY;
-          });
         } else if (lastMoveTime > 0) {
           const mdt = Math.max(8, now - lastMoveTime) / 1000;
           const stepDx = e.clientX - cursor.tx;
           const stepDy = e.clientY - cursor.ty;
-          moveDist = Math.hypot(stepDx, stepDy);
           cursor.vx = cursor.vx * 0.48 + (stepDx / mdt) * 0.52;
           cursor.vy = cursor.vy * 0.48 + (stepDy / mdt) * 0.52;
         }
         lastMoveTime = now;
         cursor.tx = e.clientX;
         cursor.ty = e.clientY;
-
-        if (moveDist > 6) {
-          spawnCarry += moveDist / 26;
-          const toSpawn = Math.min(3, Math.floor(spawnCarry));
-          spawnCarry -= toSpawn;
-          for (let i = 0; i < toSpawn; i += 1) {
-            spawnSpark(e.clientX, e.clientY, cursor.vx, cursor.vy, false);
-          }
-        }
 
         const magTarget = t?.closest<HTMLElement>(".magnetic, button, [role='tab'], a") ?? null;
         if (magTarget) {
@@ -616,32 +371,13 @@ export function Effects() {
           cursor.vx *= decay;
           cursor.vy *= decay;
           cursor.rot += dt * (cursor.locked ? 1.45 : 0.42);
-
-          let px = cursor.tx;
-          let py = cursor.ty;
-          let trailMoving = false;
-          for (let i = 0; i < trail.length; i += 1) {
-            const node = trail[i];
-            if (!node) continue;
-            const stiffness = Math.max(12, 42 - i * 1.45);
-            const k = 1 - Math.exp(-stiffness * dt);
-            node.x += (px - node.x) * k;
-            node.y += (py - node.y) * k;
-            if (Math.abs(px - node.x) > 0.25 || Math.abs(py - node.y) > 0.25) trailMoving = true;
-            px = node.x;
-            py = node.y;
-          }
-
-          const particlesAlive = drawTrail(dt);
           syncCursorDOM();
 
           if (
-            (cursor.visible &&
-              (Math.abs(dx) > 0.12 ||
-                Math.abs(dy) > 0.12 ||
-                trailMoving ||
-                Math.hypot(cursor.vx, cursor.vy) > 18)) ||
-            particlesAlive
+            cursor.visible &&
+            (Math.abs(dx) > 0.15 ||
+              Math.abs(dy) > 0.15 ||
+              Math.hypot(cursor.vx, cursor.vy) > 24)
           ) {
             keepRunning = true;
           } else if (cursor.visible) {
@@ -705,7 +441,6 @@ export function Effects() {
       cursor.mx = 0;
       cursor.my = 0;
       cursor.locked = false;
-      trailCtx?.clearRect(0, 0, trailCanvas?.width ?? 0, trailCanvas?.height ?? 0);
       cursor.label = "";
       cursor.pressed = false;
       syncCursorDOM();
@@ -807,7 +542,6 @@ export function Effects() {
 
       if (e.pointerType === "mouse" && fine && cursor.visible) {
         cursor.pressed = true;
-        spawnCanvasPulse(e.clientX, e.clientY);
         syncCursorDOM();
         frameTask.wake();
       }
@@ -882,7 +616,6 @@ export function Effects() {
       visibility?.disconnect();
       scrollObserver?.disconnect();
       window.removeEventListener("resize", updateScrollMetrics);
-      window.removeEventListener("resize", sizeTrail);
       document.removeEventListener("visibilitychange", hidden);
       document.removeEventListener("pointerleave", releaseAllTilts);
       window.removeEventListener("blur", releaseAllTilts);
@@ -917,8 +650,7 @@ export function Effects() {
         aria-hidden="true"
       />
 
-      {/* Awwwards Dual-Layer Liquid-Gold Comet Trail + Horological Precision Magnetic Cursor */}
-      <canvas ref={trailRef} className="cursor-trail-canvas" aria-hidden="true" />
+      {/* Horological Precision Magnetic Cursor */}
       <div ref={cursorRingRef} className="magnetic-cursor-ring" aria-hidden="true">
         <span className="cursor-tick cursor-tick-n" />
         <span className="cursor-tick cursor-tick-s" />

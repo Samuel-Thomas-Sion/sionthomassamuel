@@ -1,4 +1,5 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { createPortal } from "react-dom";
 import { Chess, type Square as ChessJsSquare } from "chess.js";
 import { ArrowUpDown, CheckCircle2, Cpu, Eye, Lightbulb, RotateCcw, Undo2 } from "lucide-react";
 import {
@@ -18,15 +19,50 @@ import {
 } from "@/lib/chess";
 import {
   DIFFICULTY_PRESETS,
+  evaluatePositionSnapshot,
   getDifficultyPreset,
   StockfishController,
   type DifficultyId,
+  type EngineEvaluation,
 } from "@/lib/stockfish";
 import { soundEngine } from "@/lib/sound";
 
 type Mode = "puzzle" | "sandbox";
 type FeedbackTone = "neutral" | "hint" | "error" | "success";
 type PromotionChoice = "q" | "r" | "b" | "n";
+
+type DragState = {
+  from: Square;
+  piece: Piece;
+  startX: number;
+  startY: number;
+  x: number;
+  y: number;
+  active: boolean;
+  hoverSq: Square | null;
+};
+
+/** Maps centipawn/mate evaluation to White's visual share [0.04 .. 0.96] and concise label. */
+function formatEvalBar(ev: EngineEvaluation): { whiteShare: number; label: string; whiteFavored: boolean } {
+  if (ev.type === "mate") {
+    const whiteWins = ev.value > 0;
+    return {
+      whiteShare: whiteWins ? 0.97 : 0.03,
+      label: `M${Math.abs(ev.value)}`,
+      whiteFavored: whiteWins,
+    };
+  }
+  const pawns = ev.value / 100;
+  // Smooth sigmoid curve clamped cleanly for chess broadcast feel (±8 pawns saturates)
+  const share = 0.5 + 0.46 * Math.tanh(pawns / 3.4);
+  const absP = Math.abs(pawns);
+  const formatted = absP < 0.05 ? "0.0" : `${pawns > 0 ? "+" : "-"}${absP.toFixed(1)}`;
+  return {
+    whiteShare: Math.max(0.04, Math.min(0.96, share)),
+    label: formatted,
+    whiteFavored: ev.value >= 0,
+  };
+}
 
 const PieceSvg = memo(function PieceSvg({ piece }: { piece: Piece }) {
   const isWhite = piece.color === "w";
@@ -200,11 +236,15 @@ export const ChessBoard = memo(function ChessBoard() {
   const [checkedKingSq, setCheckedKingSq] = useState<Square | null>(null);
   const [pendingPromotion, setPendingPromotion] = useState<{ from: Square; to: Square } | null>(null);
   const [canUndo, setCanUndo] = useState(false);
+  const [evaluation, setEvaluation] = useState<EngineEvaluation>({ type: "mate", value: 2 });
+  const [dragState, setDragState] = useState<DragState | null>(null);
 
   const chessRef = useRef<Chess>(new Chess());
   const engineRef = useRef<StockfishController | null>(null);
   const timersRef = useRef<number[]>([]);
   const gameEpochRef = useRef(0);
+  const dragRef = useRef<DragState | null>(null);
+  const justDraggedRef = useRef(false);
 
   const getEngine = useCallback(() => {
     if (!engineRef.current) {
@@ -257,7 +297,11 @@ export const ChessBoard = memo(function ChessBoard() {
       const fen = chess.fen();
 
       void getEngine()
-        .findBestMove(fen, targetDifficulty)
+        .findBestMove(fen, targetDifficulty, (liveEval) => {
+          if (epoch === gameEpochRef.current) {
+            setEvaluation(liveEval);
+          }
+        })
         .then((best) => {
           if (epoch !== gameEpochRef.current) return;
           if (!best) {
@@ -299,6 +343,7 @@ export const ChessBoard = memo(function ChessBoard() {
             setCheckedKingSq(findCheckedKingSquare(liveChess));
             setMoveLog(liveChess.history());
             setCanUndo(liveChess.history().length > 0);
+            setEvaluation(best.evaluation ?? evaluatePositionSnapshot(liveChess.fen()));
             soundEngine.playChessSnap(Boolean(applied.captured));
 
             const status = describeSandboxState(liveChess, targetColor, targetDifficulty, applied.san);
@@ -344,6 +389,7 @@ export const ChessBoard = memo(function ChessBoard() {
       setPuzzleStep(0);
       setSandboxGameOver(false);
       setCanUndo(false);
+      setEvaluation({ type: "cp", value: 0 });
 
       if (nextColor === "w") {
         setEngineThinking(false);
@@ -379,6 +425,7 @@ export const ChessBoard = memo(function ChessBoard() {
         setSolved(false);
         setSandboxGameOver(false);
         setCanUndo(false);
+        setEvaluation({ type: "mate", value: 2 });
         setFeedback({ text: SIGNATURE_PUZZLE.prompt, tone: "neutral" });
       } else {
         startSandboxGame(playerColor, difficulty);
@@ -433,6 +480,7 @@ export const ChessBoard = memo(function ChessBoard() {
     setMoveLog(chess.history());
     setSandboxGameOver(false);
     setCanUndo(chess.history().length > 0);
+    setEvaluation(evaluatePositionSnapshot(chess.fen()));
 
     if ((chess.turn() as Color) !== playerColor) {
       // Edge case: user plays Black and undid back to move 0 — let Stockfish open again
@@ -466,6 +514,7 @@ export const ChessBoard = memo(function ChessBoard() {
       setCheckedKingSq(findCheckedKingSquare(chess));
       setMoveLog(chess.history());
       setCanUndo(true);
+      setEvaluation(evaluatePositionSnapshot(chess.fen()));
       soundEngine.playChessSnap(Boolean(moveResult.captured));
 
       const status = describeSandboxState(chess, playerColor, difficulty);
@@ -541,6 +590,7 @@ export const ChessBoard = memo(function ChessBoard() {
       setPuzzleStep(SIGNATURE_PUZZLE.steps.length);
       setSolved(true);
       setTurn("b");
+      setEvaluation({ type: "mate", value: 0 });
       setMoveLog([step0.playerSan, step0.replySan ?? "", step1.playerSan].filter(Boolean));
       setFeedback({ text: "Solution: 1. Qb8+! Nxb8 2. Rd8# — Checkmate.", tone: "success" });
     }, 1150);
@@ -548,32 +598,48 @@ export const ChessBoard = memo(function ChessBoard() {
     timersRef.current.push(t1, t2);
   };
 
-  const handleSquareClick = (sq: Square) => {
-    if (mode === "puzzle" && solved) return;
-    if (mode === "puzzle" && turn !== "w") return;
-    if (mode === "sandbox" && (sandboxGameOver || engineThinking || turn !== playerColor)) return;
-    if (pendingPromotion) setPendingPromotion(null);
+  useEffect(() => {
+    const onFreePlayEvent = () => resetForMode("sandbox");
+    window.addEventListener("sts:chess-freeplay", onFreePlayEvent);
+    return () => window.removeEventListener("sts:chess-freeplay", onFreePlayEvent);
+  }, [resetForMode]);
 
-    const clickedPiece = board[sq];
+  const getLegalTargetsFor = useCallback(
+    (sq: Square): Square[] => {
+      if (mode === "puzzle") {
+        if (solved) return [];
+        return getLegalMoves(board, sq, turn);
+      }
+      if (sandboxGameOver || engineThinking || turn !== playerColor) return [];
+      const moves = chessRef.current.moves({
+        square: sq as ChessJsSquare,
+        verbose: true,
+      });
+      return Array.from(new Set(moves.map((m) => m.to))) as Square[];
+    },
+    [board, engineThinking, mode, playerColor, sandboxGameOver, solved, turn],
+  );
 
-    if (selected && legalTargets.includes(sq)) {
+  const attemptMove = useCallback(
+    (fromSq: Square, toSq: Square) => {
       if (mode === "puzzle") {
         const expected = SIGNATURE_PUZZLE.steps[puzzleStep];
         if (!expected) return;
 
-        if (selected === expected.playerFrom && sq === expected.playerTo) {
+        if (fromSq === expected.playerFrom && toSq === expected.playerTo) {
           clearPendingTimers();
-          const isCapture = Boolean(board[sq]);
-          const afterPlayer = applyMove(board, selected, sq);
+          const isCapture = Boolean(board[toSq]);
+          const afterPlayer = applyMove(board, fromSq, toSq);
           setBoard(afterPlayer);
           setSelected(null);
           setHintSquare(null);
-          setLastMove({ from: selected, to: sq });
+          setLastMove({ from: fromSq, to: toSq });
           setMoveLog((prev) => [...prev, expected.playerSan]);
           soundEngine.playChessSnap(isCapture);
 
           if (expected.replyFrom && expected.replyTo) {
             setTurn("b");
+            setEvaluation({ type: "mate", value: 1 });
             setFeedback({ text: `${expected.playerSan} — Black must capture...`, tone: "success" });
             const replyFrom = expected.replyFrom;
             const replyTo = expected.replyTo;
@@ -599,6 +665,7 @@ export const ChessBoard = memo(function ChessBoard() {
             setPuzzleStep((prev) => prev + 1);
             setSolved(true);
             setTurn("b");
+            setEvaluation({ type: "mate", value: 0 });
             setFeedback({ text: expected.successText, tone: "success" });
             soundEngine.playDrawerChime();
           }
@@ -616,14 +683,32 @@ export const ChessBoard = memo(function ChessBoard() {
       }
 
       // Free Play vs Stockfish — check if move is a pawn promotion
-      const movingPiece = board[selected];
-      const targetRank = sq[1];
+      const movingPiece = board[fromSq];
+      const targetRank = toSq[1];
       if (movingPiece?.type === "p" && (targetRank === "8" || targetRank === "1")) {
-        setPendingPromotion({ from: selected, to: sq });
+        setPendingPromotion({ from: fromSq, to: toSq });
         return;
       }
 
-      commitSandboxMove(selected, sq);
+      commitSandboxMove(fromSq, toSq);
+    },
+    [board, clearPendingTimers, commitSandboxMove, mode, puzzleStep],
+  );
+
+  const handleSquareClick = (sq: Square) => {
+    if (justDraggedRef.current) {
+      justDraggedRef.current = false;
+      return;
+    }
+    if (mode === "puzzle" && solved) return;
+    if (mode === "puzzle" && turn !== "w") return;
+    if (mode === "sandbox" && (sandboxGameOver || engineThinking || turn !== playerColor)) return;
+    if (pendingPromotion) setPendingPromotion(null);
+
+    const clickedPiece = board[sq];
+
+    if (selected && legalTargets.includes(sq)) {
+      attemptMove(selected, sq);
       return;
     }
 
@@ -636,6 +721,88 @@ export const ChessBoard = memo(function ChessBoard() {
 
     setSelected(null);
   };
+
+  useEffect(() => {
+    const onPointerMove = (e: PointerEvent) => {
+      const current = dragRef.current;
+      if (!current) return;
+      const dist = Math.hypot(e.clientX - current.startX, e.clientY - current.startY);
+      const active = current.active || dist > 6;
+      let hoverSq: Square | null = current.hoverSq;
+      if (active) {
+        const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-square]");
+        hoverSq = (hit?.dataset["square"] as Square | undefined) ?? null;
+      }
+      const next: DragState = {
+        ...current,
+        x: e.clientX,
+        y: e.clientY,
+        active,
+        hoverSq,
+      };
+      dragRef.current = next;
+      if (active) {
+        setDragState(next);
+      }
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      const current = dragRef.current;
+      if (!current) return;
+      dragRef.current = null;
+      setDragState(null);
+      if (!current.active) return;
+
+      justDraggedRef.current = true;
+      window.setTimeout(() => {
+        justDraggedRef.current = false;
+      }, 60);
+
+      const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-square]");
+      const dropSq = (hit?.dataset["square"] as Square | undefined) ?? null;
+      if (!dropSq || dropSq === current.from) return;
+      const targets = getLegalTargetsFor(current.from);
+      if (targets.includes(dropSq)) {
+        attemptMove(current.from, dropSq);
+      } else {
+        setSelected(null);
+      }
+    };
+
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+    };
+  }, [attemptMove, getLegalTargetsFor]);
+
+  const handleSquarePointerDown = (sq: Square, event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0) return;
+    if (mode === "puzzle" && (solved || turn !== "w")) return;
+    if (mode === "sandbox" && (sandboxGameOver || engineThinking || turn !== playerColor)) return;
+
+    const piece = board[sq];
+    const selectableColor = mode === "sandbox" ? playerColor : turn;
+    if (!piece || piece.color !== selectableColor) return;
+
+    setSelected(sq);
+    const initial: DragState = {
+      from: sq,
+      piece,
+      startX: event.clientX,
+      startY: event.clientY,
+      x: event.clientX,
+      y: event.clientY,
+      active: false,
+      hoverSq: sq,
+    };
+    dragRef.current = initial;
+  };
+
+  const evalDisplay = useMemo(() => formatEvalBar(evaluation), [evaluation]);
 
   const displayRanks = flipped ? [...RANKS].reverse() : [...RANKS];
   const displayFiles = flipped ? [...FILES].reverse() : [...FILES];
@@ -822,9 +989,52 @@ export const ChessBoard = memo(function ChessBoard() {
         </div>
       </div>
 
-      {/* 8x8 Bespoke Smoked-Glass Collector's Board — Brushed Gold Coordinates (a-h, 1-8) & Obsidian/Champagne Squares */}
-      <div className="relative mt-5">
-        <div data-cursor="PLAY" className="chess-board-frame chess-tourbillon-case mx-auto max-w-[min(100%,512px)]">
+      {/* 8x8 Bespoke Smoked-Glass Collector's Board + Live Stockfish Evaluation Bar */}
+      <div className="relative mt-5 flex items-stretch justify-center gap-2.5 sm:gap-3.5">
+        {/* Vertical Horological Evaluation Bar */}
+        <div
+          role="meter"
+          aria-label="Position evaluation"
+          aria-valuemin={-10}
+          aria-valuemax={10}
+          aria-valuenow={
+            evaluation.type === "mate"
+              ? evaluation.value > 0
+                ? 10
+                : -10
+              : Math.max(-10, Math.min(10, Number((evaluation.value / 100).toFixed(1))))
+          }
+          aria-valuetext={`${evalDisplay.whiteFavored ? "White" : "Black"} ${evalDisplay.label}`}
+          title={`Engine Eval: ${evalDisplay.label}`}
+          className="relative flex w-6 shrink-0 flex-col items-center justify-between overflow-hidden rounded-lg border border-white/[0.1] bg-[#0B0B10] py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] sm:w-7"
+        >
+          {/* Black Fill / White Fill with smooth scaleY transition */}
+          <div className="relative h-full w-full overflow-hidden rounded-[5px] bg-[#141218]">
+            <div
+              className={`absolute inset-x-0 w-full bg-gradient-to-t from-[#E5C17B] via-[#EFE0BC] to-[#FAF6EE] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                flipped ? "top-0 origin-top" : "bottom-0 origin-bottom"
+              }`}
+              style={{
+                height: "100%",
+                transform: `scaleY(${evalDisplay.whiteShare.toFixed(3)})`,
+              }}
+            />
+            {/* Midline 0.0 hairline */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-1/2 z-10 h-px bg-primary/45"
+            />
+          </div>
+          <span
+            className={`pointer-events-none absolute z-20 rounded bg-[#07070B]/90 px-1 py-0.5 font-mono text-[8px] font-semibold tabular-nums tracking-tight ${
+              evalDisplay.whiteFavored ? "bottom-1.5 text-[#F5E5C2]" : "top-1.5 text-muted-foreground"
+            }`}
+          >
+            {evalDisplay.label}
+          </span>
+        </div>
+
+        <div data-cursor="PLAY" className="chess-board-frame chess-tourbillon-case flex-1 max-w-[min(100%,512px)]">
           {/* Corner Horological Screws */}
           <span className="tourbillon-screw tourbillon-screw-tl" aria-hidden="true" />
           <span className="tourbillon-screw tourbillon-screw-tr" aria-hidden="true" />
@@ -873,6 +1083,11 @@ export const ChessBoard = memo(function ChessBoard() {
                     const isLast = lastMove?.from === sq || lastMove?.to === sq;
                     const isHint = hintSquare === sq && !isSelected;
                     const isCheckedKing = mode === "sandbox" && checkedKingSq === sq;
+                    const isDragSource = dragState?.active && dragState.from === sq;
+                    const isDragHover =
+                      dragState?.active &&
+                      dragState.hoverSq === sq &&
+                      getLegalTargetsFor(dragState.from).includes(sq);
 
                     return (
                       <button
@@ -884,18 +1099,21 @@ export const ChessBoard = memo(function ChessBoard() {
                             ? `${sq}, ${pieceLabel(piece)}${isTarget ? ", capture target" : ""}`
                             : `${sq}, empty${isTarget ? ", legal move" : ""}`
                         }
+                        onPointerDown={(e) => handleSquarePointerDown(sq, e)}
                         onClick={() => handleSquareClick(sq)}
                         className={`chess-square relative flex aspect-square items-center justify-center p-0 transition-[transform,filter,background-color,box-shadow] duration-150 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring ${
                           isLight ? "chess-sq-light" : "chess-sq-dark"
                         } ${isLast ? "chess-sq-last" : ""} ${isSelected ? "chess-sq-selected" : ""} ${
                           isHint ? "chess-sq-hint" : ""
-                        } ${isCheckedKing ? "ring-2 ring-inset ring-[#e58b7b] shadow-[inset_0_0_14px_rgba(229,120,100,0.45)]" : ""}`}
+                        } ${isDragHover ? "ring-2 ring-inset ring-primary/90" : ""} ${
+                          isCheckedKing ? "ring-2 ring-inset ring-[#e58b7b] shadow-[inset_0_0_14px_rgba(229,120,100,0.45)]" : ""
+                        }`}
                       >
                         {piece && (
                           <span
                             key={lastMove?.to === sq ? `landed-${sq}-${moveLog.length}` : sq}
                             className={`flex h-full w-full items-center justify-center transition-transform duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                              isSelected ? "-translate-y-0.5 scale-[1.09]" : ""
+                              isDragSource ? "opacity-25 scale-90" : isSelected ? "-translate-y-0.5 scale-[1.09]" : ""
                             } ${lastMove?.to === sq ? "chess-piece-landed" : ""}`}
                           >
                             <PieceSvg piece={piece} />
@@ -1035,6 +1253,19 @@ export const ChessBoard = memo(function ChessBoard() {
           </div>
         )}
       </div>
+
+      {dragState?.active &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed left-0 top-0 z-[95] size-14 -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_12px_20px_rgba(0,0,0,0.75)]"
+            style={{ transform: `translate3d(${dragState.x}px, ${dragState.y}px, 0) translate(-50%, -50%) scale(1.12)` }}
+          >
+            <PieceSvg piece={dragState.piece} />
+          </div>,
+          document.body,
+        )}
     </div>
   );
 });

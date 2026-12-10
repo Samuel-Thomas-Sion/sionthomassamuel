@@ -172,7 +172,7 @@ export function RevealFlash({ active }: { active: boolean }) {
 }
 
 /**
- * 3D Haute-Horlogerie Gyroscope & Perspective Warp Preloader (1.0s non-blocking):
+ * 3D Haute-Horlogerie Gyroscope & Perspective Warp Preloader (6.0s non-blocking):
  * - Real-time 3D perspective starfield warp + rotating faceted 3D octahedron + electric gold arcs on 2D Canvas
  * - Multi-axis CSS 3D gyroscope gimbal rings, depth tunnel frames, orbiting prism shards & extruded BrandMark core
  * - Locks in at 100% and punches through in 3D Z-space into the RevealFlash lighting burst

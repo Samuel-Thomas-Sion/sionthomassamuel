@@ -1,19 +1,42 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { monogramContours } from '@/data/monogram';
 import { scrollPhysics } from '@/lib/scrollPhysics';
-import { containsPoint, damp } from './motion';
+import { damp } from './motion';
 import { usePortfolioMotion } from './MotionProvider';
-import { Quality } from './Quality';
-import { CinematicPass } from './CinematicPass';
 import { getGpuProfile, type GpuProfile } from './gpuTier';
 
 // Pre-allocated module-scope math helpers (zero GC pressure inside useFrame)
 const _camPos = new THREE.Vector3();
 const _camLook = new THREE.Vector3();
 const _warpDummy = new THREE.Object3D();
+
+type ChapterMoodKey = 'champagne' | 'platinum' | 'bronze' | 'copper';
+const CHAPTER_MOOD_PALETTES: Record<
+  ChapterMoodKey,
+  { primary: THREE.Color; secondary: THREE.Color; highlight: THREE.Color }
+> = {
+  champagne: {
+    primary: new THREE.Color('#E2C07D'),
+    secondary: new THREE.Color('#B59460'),
+    highlight: new THREE.Color('#FAFAFA'),
+  },
+  platinum: {
+    primary: new THREE.Color('#D5DCE6'),
+    secondary: new THREE.Color('#8D99AE'),
+    highlight: new THREE.Color('#FFFFFF'),
+  },
+  bronze: {
+    primary: new THREE.Color('#D4A359'),
+    secondary: new THREE.Color('#8E6230'),
+    highlight: new THREE.Color('#F7E3B8'),
+  },
+  copper: {
+    primary: new THREE.Color('#DF9D78'),
+    secondary: new THREE.Color('#9A5638'),
+    highlight: new THREE.Color('#FCE8DC'),
+  },
+};
 
 type Input = {
   x: number;
@@ -102,14 +125,11 @@ function Ready({ root }: { root: React.RefObject<HTMLDivElement | null> }) {
   return null;
 }
 
-/** Exposes R3F's invalidate() outside Canvas so demand-mode artifact canvases wake cleanly on user input or focus change. */
 function InvalidateBridge({
   onBind,
-  focus,
   active,
 }: {
   onBind: (fn: () => void) => void;
-  focus: number;
   active: boolean;
 }) {
   const invalidate = useThree((s) => s.invalidate);
@@ -118,7 +138,7 @@ function InvalidateBridge({
   }, [invalidate, onBind]);
   useEffect(() => {
     if (active) invalidate();
-  }, [focus, active, invalidate]);
+  }, [active, invalidate]);
   return null;
 }
 
@@ -501,7 +521,7 @@ function AmbientDepthLayer({
   reduce: boolean;
   profile: GpuProfile;
 }) {
-  const { camera, gl: renderer, scene } = useThree();
+  const { camera } = useThree();
   const prismRefs = useRef<Array<THREE.Group | null>>([]);
   const coreRefs = useRef<Array<THREE.Group | null>>([]);
   const collarRefs = useRef<Array<THREE.Mesh | null>>([]);
@@ -511,7 +531,6 @@ function AmbientDepthLayer({
   const floorRef = useRef<THREE.Mesh>(null);
   const warpMeshRef = useRef<THREE.InstancedMesh>(null);
   const cursorLightRef = useRef<THREE.PointLight>(null);
-  const rimLightRef = useRef<THREE.PointLight>(null);
 
   const timeRef = useRef(0);
   const scrollRef = useRef(0);
@@ -531,6 +550,9 @@ function AmbientDepthLayer({
     }),
     [],
   );
+  const liveMoodPrimary = useRef(colors.champagne.clone());
+  const liveMoodSecondary = useRef(colors.bronze.clone());
+  const liveMoodHighlight = useRef(colors.alabaster.clone());
 
   // Sculpted 8-chapter 3D flight spline for silky scroll-wheel navigation
   const cameraPath = useMemo(
@@ -552,21 +574,6 @@ function AmbientDepthLayer({
       ),
     [],
   );
-
-  // Zero-dependency procedural studio environment map for crisp faceted obsidian & brushed-gold reflections
-  useEffect(() => {
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const room = new RoomEnvironment();
-    const envRT = pmrem.fromScene(room, 0.04);
-    const prevEnv = scene.environment;
-    scene.environment = envRT.texture;
-    room.dispose();
-    pmrem.dispose();
-    return () => {
-      scene.environment = prevEnv;
-      envRT.dispose();
-    };
-  }, [renderer, scene]);
 
   // Cache max scroll height on resize/DOM size change so useFrame NEVER forces layout reflow
   useEffect(() => {
@@ -639,7 +646,7 @@ function AmbientDepthLayer({
 
   // Infinite Architectural Gold-Meridian Topography Floor assets
   const floorAssets = useMemo(() => {
-    const segs = profile.tier === 'high' ? 68 : profile.tier === 'medium' ? 48 : 32;
+    const segs = profile.tier === 'high' ? 44 : profile.tier === 'medium' ? 32 : 24;
     const geometry = new THREE.PlaneGeometry(116, 116, segs, segs);
     const uniforms = {
       uTime: { value: 0 },
@@ -664,7 +671,7 @@ function AmbientDepthLayer({
   }, [colors, profile.tier]);
 
   // Hyper-Speed Scroll-Velocity Warp Filaments (InstancedMesh)
-  const warpCount = profile.tier === 'high' ? 96 : profile.tier === 'medium' ? 64 : 36;
+  const warpCount = profile.tier === 'high' ? 64 : profile.tier === 'medium' ? 44 : 28;
   const warpSeeds = useMemo<WarpStreakSeed[]>(() => {
     const list: WarpStreakSeed[] = [];
     for (let i = 0; i < warpCount; i++) {
@@ -710,38 +717,31 @@ function AmbientDepthLayer({
     const gateTrimGeo = new THREE.BoxGeometry(0.032, 9.24, 0.032);
     const gateFinGeo = new THREE.BoxGeometry(1.65, 0.045, 0.24);
 
-    const obsidianFacetMat = new THREE.MeshPhysicalMaterial({
+    const obsidianFacetMat = new THREE.MeshStandardMaterial({
       color: '#0A0A0F',
-      metalness: 0.88,
-      roughness: 0.24,
-      clearcoat: 0.42,
-      clearcoatRoughness: 0.24,
+      metalness: 0.84,
+      roughness: 0.28,
       flatShading: true,
       emissive: '#1b1407',
-      emissiveIntensity: 0.16,
-      envMapIntensity: 0.9,
+      emissiveIntensity: 0.18,
       transparent: true,
       opacity: 0.86,
     });
 
-    const innerCrystalMat = new THREE.MeshPhysicalMaterial({
+    const innerCrystalMat = new THREE.MeshStandardMaterial({
       color: colors.champagne,
-      metalness: 0.82,
+      metalness: 0.78,
       roughness: 0.28,
       emissive: colors.champagne,
-      emissiveIntensity: 0.42,
-      envMapIntensity: 0.95,
+      emissiveIntensity: 0.48,
     });
 
-    const gateObsidianMat = new THREE.MeshPhysicalMaterial({
+    const gateObsidianMat = new THREE.MeshStandardMaterial({
       color: '#09090D',
-      metalness: 0.85,
-      roughness: 0.26,
-      clearcoat: 0.38,
-      clearcoatRoughness: 0.24,
+      metalness: 0.82,
+      roughness: 0.3,
       emissive: '#151006',
-      emissiveIntensity: 0.16,
-      envMapIntensity: 0.95,
+      emissiveIntensity: 0.18,
       transparent: true,
       opacity: 0.8,
     });
@@ -761,24 +761,20 @@ function AmbientDepthLayer({
       depthWrite: false,
     });
 
-    const goldCollarMat = new THREE.MeshPhysicalMaterial({
+    const goldCollarMat = new THREE.MeshStandardMaterial({
       color: colors.champagne,
-      metalness: 0.92,
-      roughness: 0.24,
-      clearcoat: 0.32,
+      metalness: 0.88,
+      roughness: 0.26,
       emissive: '#5a4315',
-      emissiveIntensity: 0.26,
-      envMapIntensity: 1.05,
+      emissiveIntensity: 0.28,
     });
 
-    const bronzeCollarMat = new THREE.MeshPhysicalMaterial({
+    const bronzeCollarMat = new THREE.MeshStandardMaterial({
       color: colors.bronze,
-      metalness: 0.88,
-      roughness: 0.28,
-      clearcoat: 0.24,
+      metalness: 0.84,
+      roughness: 0.3,
       emissive: '#3c2b0d',
-      emissiveIntensity: 0.2,
-      envMapIntensity: 0.95,
+      emissiveIntensity: 0.22,
     });
 
     const filamentMat = new THREE.MeshBasicMaterial({
@@ -840,7 +836,7 @@ function AmbientDepthLayer({
     };
   }, [camera, dustGeometry, floorAssets, warpAssets, prismAssets]);
 
-  useFrame(({ gl, size }, delta) => {
+  useFrame(({ gl, size, invalidate }, delta) => {
     if (reduce) return;
     const dt = Math.min(delta, 0.05);
     timeRef.current += dt;
@@ -879,6 +875,18 @@ function AmbientDepthLayer({
     const scrollProgress = scrollRef.current;
     const t = timeRef.current;
 
+    // 0. Smoothly synchronize WebGL lighting & shader palette with active CSS chapter mood
+    const moodAttr =
+      typeof document !== 'undefined'
+        ? (document.documentElement.dataset['chapterMood'] as ChapterMoodKey | undefined)
+        : undefined;
+    const targetPalette =
+      (moodAttr && CHAPTER_MOOD_PALETTES[moodAttr]) || CHAPTER_MOOD_PALETTES.champagne;
+    const moodBlend = 1 - Math.exp(-2.6 * dt);
+    liveMoodPrimary.current.lerp(targetPalette.primary, moodBlend);
+    liveMoodSecondary.current.lerp(targetPalette.secondary, moodBlend);
+    liveMoodHighlight.current.lerp(targetPalette.highlight, moodBlend);
+
     // 1. Update particle & architectural meridian floor shader uniforms
     dustUniforms.uTime.value = t;
     dustUniforms.uScroll.value = scrollProgress;
@@ -890,12 +898,22 @@ function AmbientDepthLayer({
     dustUniforms.uShockPos.value.set(input.current.shockX, input.current.shockY);
     dustUniforms.uAspect.value = size.width / Math.max(size.height, 1);
     dustUniforms.uPixelRatio.value = Math.min(gl.getPixelRatio(), profile.maxDpr);
+    dustUniforms.uChampagne.value.copy(liveMoodPrimary.current);
+    dustUniforms.uBronze.value.copy(liveMoodSecondary.current);
+    dustUniforms.uAlabaster.value.copy(liveMoodHighlight.current);
 
     floorAssets.uniforms.uTime.value = t;
     floorAssets.uniforms.uScroll.value = scrollProgress;
     floorAssets.uniforms.uScrollVel.value = scrollVelRef.current;
     floorAssets.uniforms.uShock.value = shock;
     floorAssets.uniforms.uPointer.value.copy(smoothPointer.current);
+    floorAssets.uniforms.uChampagne.value.copy(liveMoodPrimary.current);
+    floorAssets.uniforms.uBronze.value.copy(liveMoodSecondary.current);
+    floorAssets.uniforms.uAlabaster.value.copy(liveMoodHighlight.current);
+    warpAssets.material.color.copy(liveMoodPrimary.current);
+    prismAssets.gateGoldTrimMat.color.copy(liveMoodPrimary.current);
+    prismAssets.goldEdgeMat.color.copy(liveMoodPrimary.current);
+    cursorLightRef.current?.color.copy(liveMoodPrimary.current);
 
     // 2. Curved 3D Spline Camera Flight + Velocity-Driven FOV Warp & Banking
     const splineT = THREE.MathUtils.clamp(scrollProgress * 0.88, 0, 0.88);
@@ -937,22 +955,14 @@ function AmbientDepthLayer({
       dustPointsRef.current.position.set(camera.position.x, camera.position.y, camera.position.z - 8);
     }
 
-    // 3. Cursor-tracking champagne & bronze lights
+    // 3. Cursor-tracking champagne light
     if (cursorLightRef.current) {
       cursorLightRef.current.position.set(
         camera.position.x + px * 9.5 + 1.2,
         camera.position.y - py * 6.2 + 1.0 - scrollVelRef.current * 1.4,
         camera.position.z - 3.8,
       );
-      cursorLightRef.current.intensity = 14 + smoothSpeed.current * 6 + shock * 10 + absScrollVel * 5;
-    }
-    if (rimLightRef.current) {
-      rimLightRef.current.position.set(
-        camera.position.x - px * 7.5 - 2.0,
-        camera.position.y + py * 4.6 - 1.5,
-        camera.position.z - 18.0,
-      );
-      rimLightRef.current.intensity = 9 + absScrollVel * 5;
+      cursorLightRef.current.intensity = 15 + smoothSpeed.current * 6 + shock * 10 + absScrollVel * 5;
     }
 
     // 4. Scroll-Driven Kinetic Obsidian Portal Gates (parting smoothly open as you pass through)
@@ -1083,16 +1093,26 @@ function AmbientDepthLayer({
         collar.rotation.z = t * -0.12 + spec.phase;
       }
     }
+
+    // Demand-mode scheduling: keep full frame rate while interacting/settling, then drop to 0 FPS idle
+    const now = performance.now();
+    const stillActive =
+      now < input.current.activeUntil ||
+      shock > 0.005 ||
+      absScrollVel > 0.008 ||
+      smoothSpeed.current > 0.015 ||
+      Math.abs(targetScroll - scrollRef.current) > 0.002 ||
+      Math.abs(targetCamX - camera.position.x) > 0.005 ||
+      Math.abs(targetCamY - camera.position.y) > 0.005;
+    if (stillActive) invalidate();
   });
 
   return (
     <>
       <fogExp2 attach="fog" args={['#050507', 0.022]} />
-      <hemisphereLight args={['#F5E5C2', '#0D0C14', 0.72]} />
-      <directionalLight position={[5, 6, 8]} intensity={1.35} color="#FFF8EA" />
-      <directionalLight position={[-6, 2, 3]} intensity={1.0} color="#E2C07D" />
-      <pointLight ref={cursorLightRef} position={[2, 1, 4.2]} color={colors.champagne} intensity={14} distance={36} />
-      <pointLight ref={rimLightRef} position={[-3, -1.5, -14]} color={colors.bronze} intensity={9} distance={38} />
+      <hemisphereLight args={['#F5E5C2', '#0D0C14', 0.88]} />
+      <directionalLight position={[5, 6, 8]} intensity={1.55} color="#FFF8EA" />
+      <pointLight ref={cursorLightRef} position={[2, 1, 4.2]} color={colors.champagne} intensity={15} distance={36} />
 
       {/* 1. Infinite Architectural Gold-Meridian Topography Floor */}
       <mesh
@@ -1231,553 +1251,14 @@ function AmbientDepthLayer({
 }
 
 /* ============================================================================
-   2. OFFICIAL 3D MONOGRAM (Preserved Identity + Demand-Mode Idle Settling)
-   ============================================================================ */
-
-function Monogram({
-  input,
-  reduce,
-  paused,
-  root,
-}: {
-  input: React.RefObject<Input>;
-  reduce: boolean;
-  paused: boolean;
-  root: React.RefObject<HTMLDivElement | null>;
-}) {
-  const invalidate = useThree((s) => s.invalidate);
-  const group = useRef<THREE.Group>(null);
-  const rings = useRef<THREE.Group>(null);
-  const sparksRef = useRef<THREE.Points>(null);
-  const glintLight = useRef<THREE.PointLight>(null);
-  const time = useRef(0);
-  const colors = useMemo(
-    () => ({
-      green: tokenColor('--identity-green', '#E5C17B'),
-      silver: tokenColor('--identity-silver', '#F8F8FA'),
-      cyan: tokenColor('--smoked-bronze', '#B89867'),
-    }),
-    [],
-  );
-
-  const geometries = useMemo(
-    () =>
-      monogramContours.flatMap((part) => {
-        const contours = part.contours;
-        return contours.flatMap((contour, index) => {
-          const first = contour[0];
-          if (!first || contours.some((other, j) => j !== index && containsPoint(other, first))) return [];
-          const shape = new THREE.Shape(contour.map((point) => new THREE.Vector2(point[0], point[1])));
-          contours.forEach((other, j) => {
-            const point = other[0];
-            if (j !== index && point && containsPoint(contour, point)) {
-              shape.holes.push(new THREE.Path(other.map((p) => new THREE.Vector2(p[0], p[1]))));
-            }
-          });
-          const geometry = new THREE.ExtrudeGeometry(shape, {
-            depth: 0.42,
-            bevelEnabled: true,
-            bevelThickness: 0.026,
-            bevelSize: 0.018,
-            bevelSegments: 3,
-            steps: 1,
-            curveSegments: 1,
-          });
-          geometry.translate(0, 0, -0.21);
-          return [{ geometry, tone: part.tone }];
-        });
-      }),
-    [],
-  );
-
-  const sharedAssets = useMemo(() => {
-    const matGreen = new THREE.MeshStandardMaterial({
-      color: colors.green,
-      metalness: 0.94,
-      roughness: 0.14,
-      emissive: colors.green,
-      emissiveIntensity: 0.18,
-    });
-    const matSilver = new THREE.MeshStandardMaterial({
-      color: colors.silver,
-      metalness: 0.94,
-      roughness: 0.14,
-      emissive: colors.silver,
-      emissiveIntensity: 0.04,
-    });
-    const ringGeos = [0, 1, 2].map((i) => new THREE.TorusGeometry(2.12 + i * 0.2, 0.0085, 8, 64));
-    const ringMatGold = new THREE.MeshBasicMaterial({ color: colors.green, transparent: true, opacity: 0.26 });
-    const ringMatCyan = new THREE.MeshBasicMaterial({ color: colors.cyan, transparent: true, opacity: 0.44 });
-    const sparkMat = new THREE.PointsMaterial({
-      color: colors.green,
-      size: 0.032,
-      transparent: true,
-      opacity: 0.55,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      sizeAttenuation: true,
-    });
-    return { matGreen, matSilver, ringGeos, ringMatGold, ringMatCyan, sparkMat };
-  }, [colors]);
-
-  const sparkGeometry = useMemo(() => {
-    const count = 120;
-    const positions = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2 + (i % 7) * 0.14;
-      const r = 1.95 + ((i * 13.7) % 1) * 1.15;
-      const tilt = ((i * 5.3) % 1) * 2 - 1;
-      positions[i * 3] = Math.cos(a) * r;
-      positions[i * 3 + 1] = Math.sin(a) * r * 0.85 + tilt * 0.45;
-      positions[i * 3 + 2] = Math.sin(a * 2) * 0.55 + tilt * 0.4;
-    }
-    const geom = new THREE.BufferGeometry();
-    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    return geom;
-  }, []);
-
-  useEffect(
-    () => () => {
-      geometries.forEach((item) => item.geometry.dispose());
-      sparkGeometry.dispose();
-      sharedAssets.matGreen.dispose();
-      sharedAssets.matSilver.dispose();
-      sharedAssets.ringGeos.forEach((g) => g.dispose());
-      sharedAssets.ringMatGold.dispose();
-      sharedAssets.ringMatCyan.dispose();
-      sharedAssets.sparkMat.dispose();
-    },
-    [geometries, sparkGeometry, sharedAssets],
-  );
-
-  useFrame((_, delta) => {
-    if (!group.current || reduce || paused) return;
-    const dt = Math.min(delta, 0.05);
-    time.current += dt;
-    if (!input.current.dragging) {
-      input.current.yaw += input.current.velocity * dt;
-      input.current.velocity *= Math.exp(-dt * 3.4);
-      input.current.yaw = damp(input.current.yaw, input.current.x * 0.36, dt, 2.0);
-      input.current.pitch = damp(input.current.pitch, -input.current.y * 0.22, dt, 2.4);
-    }
-    const targetY = input.current.yaw + Math.sin(time.current * 0.42) * 0.16;
-    const targetX = input.current.pitch + Math.cos(time.current * 0.31) * 0.05;
-    group.current.rotation.y = damp(group.current.rotation.y, targetY, dt, 5.0);
-    group.current.rotation.x = damp(group.current.rotation.x, targetX, dt, 5.0);
-    group.current.position.y = Math.sin(time.current * 0.78) * 0.085;
-    if (rings.current) {
-      rings.current.rotation.z = time.current * 0.095;
-      rings.current.rotation.x = Math.sin(time.current * 0.24) * 0.14;
-    }
-    if (sparksRef.current) {
-      sparksRef.current.rotation.z = -time.current * 0.06;
-      sparksRef.current.rotation.y = time.current * 0.08;
-    }
-    if (glintLight.current) {
-      glintLight.current.position.set(Math.cos(time.current * 0.85) * 3.8, Math.sin(time.current * 0.65) * 2.4, 3.2);
-    }
-    if (import.meta.env.DEV && root.current) {
-      root.current.dataset['rotation'] = `${group.current.rotation.x.toFixed(3)},${group.current.rotation.y.toFixed(3)}`;
-    }
-    const stillMoving =
-      input.current.dragging ||
-      Math.abs(input.current.velocity) > 0.008 ||
-      Math.abs(group.current.rotation.y - targetY) > 0.004 ||
-      Math.abs(group.current.rotation.x - targetX) > 0.004 ||
-      performance.now() < input.current.activeUntil;
-    if (stillMoving) invalidate();
-  });
-
-  return (
-    <>
-      <hemisphereLight args={['#F3DFB3', '#121018', 0.85]} />
-      <directionalLight position={[3, 4, 5]} intensity={3.0} color="#FFF8E8" />
-      <directionalLight position={[-4, 1, 2]} intensity={1.8} color={colors.green} />
-      <pointLight ref={glintLight} position={[3.2, 1.8, 3.2]} color="#F3DFB3" intensity={22} distance={12} />
-      <group ref={group} rotation={[0.08, -0.22, 0]}>
-        {geometries.map((item, i) => (
-          <mesh
-            key={i}
-            geometry={item.geometry}
-            material={item.tone === 'green' ? sharedAssets.matGreen : sharedAssets.matSilver}
-          />
-        ))}
-        <group ref={rings}>
-          {sharedAssets.ringGeos.map((geo, i) => (
-            <mesh
-              key={i}
-              geometry={geo}
-              material={i === 1 ? sharedAssets.ringMatCyan : sharedAssets.ringMatGold}
-              rotation={[0.8 + i * 0.35, i * 0.6, i * 0.4]}
-            />
-          ))}
-        </group>
-        <points ref={sparksRef} geometry={sparkGeometry} material={sharedAssets.sparkMat} />
-      </group>
-    </>
-  );
-}
-
-/* ============================================================================
-   3. OLYMPIAD MEDALS & CHESS KING ARTIFACTS (Demand-Mode + Strict Disposal)
-   ============================================================================ */
-
-const labels: Record<Exclude<Mode, 'terrain'>, string> = {
-  monogram: 'Interactive three-dimensional Sion monogram',
-  king: 'Interactive three-dimensional chess king, drag to spin',
-  medals: 'Three-dimensional Olympiad medals for the selected grade',
-};
-
-function King({
-  input,
-  paused,
-  colors,
-  latheSegments,
-}: {
-  input: React.RefObject<Input>;
-  paused: boolean;
-  colors: Record<'green' | 'silver' | 'cyan' | 'orange', THREE.Color>;
-  latheSegments: number;
-}) {
-  const invalidate = useThree((s) => s.invalidate);
-  const group = useRef<THREE.Group>(null);
-  const glint = useRef<THREE.PointLight>(null);
-  const time = useRef(0);
-
-  const assets = useMemo(() => {
-    const profile = [
-      [0, -1.9],
-      [1.05, -1.9],
-      [1.05, -1.7],
-      [0.85, -1.6],
-      [0.82, -1.45],
-      [0.55, -1.3],
-      [0.42, -0.4],
-      [0.36, 0.5],
-      [0.62, 0.62],
-      [0.62, 0.74],
-      [0.38, 0.82],
-      [0.5, 1.25],
-      [0.58, 1.45],
-      [0.3, 1.55],
-      [0, 1.58],
-    ].map(([x, y]) => new THREE.Vector2(x ?? 0, y ?? 0));
-
-    const bodyGeo = new THREE.LatheGeometry(profile, latheSegments);
-    const wireGeo = new THREE.LatheGeometry(profile, 12);
-    const crossVGeo = new THREE.BoxGeometry(0.13, 0.62, 0.13);
-    const crossHGeo = new THREE.BoxGeometry(0.42, 0.13, 0.13);
-    const bodyMat = new THREE.MeshStandardMaterial({
-      color: colors.silver,
-      metalness: 0.88,
-      roughness: 0.18,
-      emissive: colors.orange,
-      emissiveIntensity: 0.05,
-    });
-    const wireMat = new THREE.MeshBasicMaterial({
-      color: colors.orange,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.18,
-    });
-    const crossMat = new THREE.MeshStandardMaterial({
-      color: colors.orange,
-      metalness: 0.9,
-      roughness: 0.18,
-      emissive: colors.orange,
-      emissiveIntensity: 0.35,
-    });
-    return { bodyGeo, wireGeo, crossVGeo, crossHGeo, bodyMat, wireMat, crossMat };
-  }, [colors, latheSegments]);
-
-  useEffect(
-    () => () => {
-      assets.bodyGeo.dispose();
-      assets.wireGeo.dispose();
-      assets.crossVGeo.dispose();
-      assets.crossHGeo.dispose();
-      assets.bodyMat.dispose();
-      assets.wireMat.dispose();
-      assets.crossMat.dispose();
-    },
-    [assets],
-  );
-
-  useFrame((_, delta) => {
-    if (!group.current || paused) return;
-    const dt = Math.min(delta, 0.05);
-    time.current += dt;
-    if (!input.current.dragging) {
-      input.current.yaw += input.current.velocity * dt;
-      input.current.velocity *= Math.exp(-dt * 3.2);
-      input.current.pitch = damp(input.current.pitch, -input.current.y * 0.2, dt, 2.4);
-    }
-    group.current.rotation.y = damp(group.current.rotation.y, input.current.yaw, dt, 6);
-    group.current.rotation.x = damp(group.current.rotation.x, input.current.pitch, dt, 4);
-    group.current.position.y = Math.sin(time.current * 0.8) * 0.06;
-    if (glint.current) {
-      glint.current.position.set(Math.cos(time.current * 1.1) * 3, 1.5, Math.sin(time.current * 1.1) * 3);
-    }
-    const stillMoving =
-      input.current.dragging ||
-      Math.abs(input.current.velocity) > 0.008 ||
-      Math.abs(group.current.rotation.y - input.current.yaw) > 0.004 ||
-      Math.abs(group.current.rotation.x - input.current.pitch) > 0.004 ||
-      performance.now() < input.current.activeUntil;
-    if (stillMoving) invalidate();
-  });
-
-  return (
-    <>
-      <hemisphereLight args={['#F3DFB3', '#121018', 0.55]} />
-      <directionalLight position={[3, 5, 4]} intensity={2.6} />
-      <pointLight ref={glint} color={colors.orange} intensity={18} distance={8} />
-      <group ref={group}>
-        <mesh geometry={assets.bodyGeo} material={assets.bodyMat} />
-        <mesh geometry={assets.wireGeo} material={assets.wireMat} />
-        <mesh geometry={assets.crossVGeo} material={assets.crossMat} position={[0, 1.88, 0]} />
-        <mesh geometry={assets.crossHGeo} material={assets.crossMat} position={[0, 1.94, 0]} />
-      </group>
-    </>
-  );
-}
-
-function Medals({
-  input,
-  paused,
-  colors,
-  focus,
-}: {
-  input: React.RefObject<Input>;
-  paused: boolean;
-  colors: Record<'green' | 'silver' | 'cyan' | 'orange', THREE.Color>;
-  focus: number;
-}) {
-  const invalidate = useThree((s) => s.invalidate);
-  const items = useRef<(THREE.Group | null)[]>([]);
-  const orbitGlint = useRef<THREE.PointLight>(null);
-  const dustRef = useRef<THREE.Points>(null);
-  const time = useRef(0);
-  const focusChangedUntil = useRef(0);
-  const tones = useMemo(() => [colors.green, colors.orange, colors.silver], [colors]);
-
-  useEffect(() => {
-    focusChangedUntil.current = performance.now() + 1400;
-    invalidate();
-  }, [focus, invalidate]);
-
-  const sharedGeo = useMemo(
-    () => ({
-      coin: new THREE.CylinderGeometry(0.86, 0.86, 0.14, 44),
-      bezel: new THREE.TorusGeometry(0.87, 0.068, 12, 44),
-      relief: new THREE.TorusGeometry(0.64, 0.018, 8, 40),
-      emblem: new THREE.OctahedronGeometry(0.24, 0),
-      haloA: new THREE.TorusGeometry(1.28, 0.008, 6, 56),
-      haloB: new THREE.TorusGeometry(1.44, 0.006, 6, 56),
-    }),
-    [],
-  );
-
-  // Reuse shared materials across all 3 medals and strictly dispose on unmount
-  const sharedMats = useMemo(() => {
-    const reliefMat = new THREE.MeshStandardMaterial({ color: colors.silver, metalness: 0.92, roughness: 0.16 });
-    const coinMats = tones.map(
-      (tone) =>
-        new THREE.MeshStandardMaterial({
-          color: tone,
-          metalness: 0.94,
-          roughness: 0.14,
-          emissive: tone,
-          emissiveIntensity: 0.12,
-        }),
-    );
-    const bezelMats = tones.map(
-      (tone) => new THREE.MeshStandardMaterial({ color: tone, metalness: 0.95, roughness: 0.12 }),
-    );
-    const emblemMats = tones.map(
-      (tone) =>
-        new THREE.MeshStandardMaterial({
-          color: colors.silver,
-          metalness: 0.94,
-          roughness: 0.12,
-          emissive: tone,
-          emissiveIntensity: 0.2,
-        }),
-    );
-    const haloAMats = tones.map((tone) => new THREE.MeshBasicMaterial({ color: tone, transparent: true, opacity: 0.36 }));
-    const haloBMat = new THREE.MeshBasicMaterial({ color: colors.cyan, transparent: true, opacity: 0.24 });
-    const dustMat = new THREE.PointsMaterial({
-      color: colors.green,
-      size: 0.036,
-      transparent: true,
-      opacity: 0.42,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      sizeAttenuation: true,
-    });
-    return { reliefMat, coinMats, bezelMats, emblemMats, haloAMats, haloBMat, dustMat };
-  }, [colors, tones]);
-
-  useEffect(() => {
-    sharedMats.coinMats.forEach((m, i) => {
-      m.emissiveIntensity = i === focus ? 0.22 : 0.04;
-    });
-    sharedMats.emblemMats.forEach((m, i) => {
-      m.emissiveIntensity = i === focus ? 0.35 : 0.08;
-    });
-    sharedMats.haloAMats.forEach((m, i) => {
-      m.opacity = i === focus ? 0.5 : 0.22;
-    });
-  }, [focus, sharedMats]);
-
-  const haloGeometry = useMemo(() => {
-    const count = 72;
-    const pos = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      pos[i * 3] = ((i * 0.6180339) % 1) * 9.5 - 4.75;
-      pos[i * 3 + 1] = ((i * 0.381966) % 1) * 2.8 - 1.4;
-      pos[i * 3 + 2] = ((i * 0.754877) % 1) * 3.0 - 1.8;
-    }
-    const geom = new THREE.BufferGeometry();
-    geom.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    return geom;
-  }, []);
-
-  useEffect(
-    () => () => {
-      haloGeometry.dispose();
-      sharedGeo.coin.dispose();
-      sharedGeo.bezel.dispose();
-      sharedGeo.relief.dispose();
-      sharedGeo.emblem.dispose();
-      sharedGeo.haloA.dispose();
-      sharedGeo.haloB.dispose();
-      sharedMats.reliefMat.dispose();
-      sharedMats.coinMats.forEach((m) => m.dispose());
-      sharedMats.bezelMats.forEach((m) => m.dispose());
-      sharedMats.emblemMats.forEach((m) => m.dispose());
-      sharedMats.haloAMats.forEach((m) => m.dispose());
-      sharedMats.haloBMat.dispose();
-      sharedMats.dustMat.dispose();
-    },
-    [haloGeometry, sharedGeo, sharedMats],
-  );
-
-  useFrame((_, delta) => {
-    if (paused) return;
-    const dt = Math.min(delta, 0.05);
-    time.current += dt;
-    if (!input.current.dragging) {
-      input.current.yaw += input.current.velocity * dt;
-      input.current.velocity *= Math.exp(-dt * 3.2);
-    }
-    if (orbitGlint.current) {
-      orbitGlint.current.position.set(
-        Math.sin(time.current * 1.1) * 3.6 + input.current.x * 1.8,
-        1.4 + Math.cos(time.current * 0.7) * 0.6 - input.current.y * 1.1,
-        3.2,
-      );
-    }
-    if (dustRef.current) {
-      dustRef.current.rotation.y = Math.sin(time.current * 0.12) * 0.15;
-    }
-
-    let maxDelta = 0;
-    items.current.forEach((g, i) => {
-      if (!g) return;
-      const on = i === focus;
-      const offset = i - focus;
-      const targetScale = on ? 1.32 : 0.74;
-      const targetX = offset * 2.45;
-      const targetZ = on ? 0.75 : -0.95 - Math.abs(offset) * 0.35;
-      const targetY = (on ? 0.08 : -0.1) + Math.sin(time.current * 1.25 + i * 1.4) * (on ? 0.09 : 0.05);
-      const targetRotY = (on ? input.current.yaw : offset * -0.45) + i * 0.65;
-      const targetRotX = on ? -input.current.y * 0.28 : 0.08;
-
-      const s = damp(g.scale.x, targetScale, dt, 5.5);
-      g.scale.setScalar(s);
-      g.position.x = damp(g.position.x, targetX, dt, 5.2);
-      g.position.z = damp(g.position.z, targetZ, dt, 5.2);
-      g.position.y = damp(g.position.y, targetY, dt, 5.2);
-      g.rotation.y = damp(g.rotation.y, targetRotY, dt, 5.8);
-      g.rotation.x = damp(g.rotation.x, targetRotX, dt, 5.2);
-
-      maxDelta = Math.max(
-        maxDelta,
-        Math.abs(g.scale.x - targetScale),
-        Math.abs(g.position.x - targetX),
-        Math.abs(g.rotation.y - targetRotY),
-      );
-    });
-
-    const now = performance.now();
-    const stillActive =
-      input.current.dragging ||
-      Math.abs(input.current.velocity) > 0.008 ||
-      maxDelta > 0.006 ||
-      now < input.current.activeUntil ||
-      now < focusChangedUntil.current;
-    if (stillActive) invalidate();
-  });
-
-  return (
-    <>
-      <hemisphereLight args={['#F3DFB3', '#121018', 0.9]} />
-      <directionalLight position={[2, 4, 5]} intensity={2.9} color="#FFF8E8" />
-      <directionalLight position={[-4, 0, 2]} intensity={1.7} color={colors.green} />
-      <pointLight ref={orbitGlint} position={[0, 1.5, 3.2]} color="#F3DFB3" intensity={24} distance={10} />
-
-      <points ref={dustRef} geometry={haloGeometry} material={sharedMats.dustMat} />
-
-      {tones.map((_, i) => {
-        const coinMat = sharedMats.coinMats[i];
-        const bezelMat = sharedMats.bezelMats[i];
-        const emblemMat = sharedMats.emblemMats[i];
-        const haloAMat = sharedMats.haloAMats[i];
-        if (!coinMat || !bezelMat || !emblemMat || !haloAMat) return null;
-        return (
-          <group
-            key={i}
-            ref={(el) => {
-              items.current[i] = el;
-            }}
-            position={[(i - focus) * 2.45, 0, 0]}
-          >
-            <mesh geometry={sharedGeo.coin} material={coinMat} rotation={[Math.PI / 2, 0, 0]} />
-            <mesh geometry={sharedGeo.bezel} material={bezelMat} />
-            <mesh geometry={sharedGeo.relief} material={sharedMats.reliefMat} position={[0, 0, 0.076]} />
-            <mesh geometry={sharedGeo.relief} material={sharedMats.reliefMat} position={[0, 0, -0.076]} />
-            <mesh geometry={sharedGeo.emblem} material={emblemMat} position={[0, 0, 0.082]} rotation={[0, 0, Math.PI / 4]} />
-            <mesh geometry={sharedGeo.haloA} material={haloAMat} rotation={[1.18, 0.32, 0]} />
-            <mesh geometry={sharedGeo.haloB} material={sharedMats.haloBMat} rotation={[-0.64, 1.05, 0]} />
-          </group>
-        );
-      })}
-    </>
-  );
-}
-
-/* ============================================================================
    MAIN WORLD CANVAS ORCHESTRATOR
-   - Adaptive GPU tiering (DPR [1, 1.5] mobile / [1, 2] desktop, AA off on HiDPI)
-   - Shader pre-compilation (gl.compile) on creation to eliminate first-scroll jank
-   - True frameloop="demand" with invalidate() for artifact canvases when idle
-   - IntersectionObserver + hidden-tab pause across all canvases
+   - Full native Retina DPR preserved, single-pass WebGL rendering (zero MSAA/bloom multi-pass stall)
+   - True demand-mode scheduling: smooth 60/120fps on scroll/pointer/click, 0 FPS at idle rest
+   - IntersectionObserver + hidden-tab pause
    ============================================================================ */
 
-export default function World({ mode, focus = 0 }: { mode: Mode; focus?: number }) {
-  const isBackground = mode === 'terrain';
-  const interactive = !isBackground;
+export default function World({ mode: _mode = 'terrain', focus: _focus = 0 }: { mode: Mode; focus?: number }) {
   const gpuProfile = useMemo(() => getGpuProfile(), []);
-  const artifactColors = useMemo(
-    () => ({
-      green: tokenColor('--green', '#E2C07D'),
-      silver: tokenColor('--identity-silver', '#FAFAFA'),
-      cyan: tokenColor('--cyan', '#BFC6CE'),
-      orange: tokenColor('--orange', '#C9A259'),
-    }),
-    [],
-  );
   const root = useRef<HTMLDivElement>(null);
   const invalidateRef = useRef<(() => void) | null>(null);
   const input = useRef<Input>({
@@ -1792,21 +1273,19 @@ export default function World({ mode, focus = 0 }: { mode: Mode; focus?: number 
     shock: 0,
     shockX: 0,
     shockY: -0.06,
-    activeUntil: 0,
+    activeUntil: typeof performance !== 'undefined' ? performance.now() + 1600 : 0,
   });
-  const last = useRef({ x: 0, y: 0 });
-  const { active, reduce } = useActivity(root, mode === 'terrain');
+  const { active, reduce } = useActivity(root, true);
   const motion = usePortfolioMotion();
   const stopped = motion.paused || reduce;
   const animated = active && !stopped;
 
-  const wakeDemandCanvas = (durationMs = 950) => {
-    input.current.activeUntil = performance.now() + durationMs;
-    invalidateRef.current?.();
-  };
-
   useEffect(() => {
-    if (!isBackground || stopped) return;
+    if (stopped) return;
+    const wake = (ms = 1800) => {
+      input.current.activeUntil = performance.now() + ms;
+      invalidateRef.current?.();
+    };
     const move = (e: PointerEvent) => {
       const nx = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
       const ny = (e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1;
@@ -1816,6 +1295,7 @@ export default function World({ mode, focus = 0 }: { mode: Mode; focus?: number 
       input.current.vy = THREE.MathUtils.clamp(input.current.vy * 0.48 - dy * 15, -3.2, 3.2);
       input.current.x = nx;
       input.current.y = ny;
+      wake(1800);
     };
     const down = (e: PointerEvent) => {
       move(e);
@@ -1825,100 +1305,41 @@ export default function World({ mode, focus = 0 }: { mode: Mode; focus?: number 
       if (import.meta.env.DEV && root.current) {
         root.current.dataset['shock'] = String(Number(root.current.dataset['shock'] ?? 0) + 1);
       }
+      wake(2200);
     };
+    const onScroll = () => wake(2000);
+    const moodObserver =
+      typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(() => wake(1500))
+        : null;
+    moodObserver?.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-chapter-mood'],
+    });
     window.addEventListener('pointermove', move, { passive: true });
     window.addEventListener('pointerdown', down, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
     return () => {
+      moodObserver?.disconnect();
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerdown', down);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
     };
-  }, [isBackground, stopped]);
-
-  const surfaceClass =
-    mode === 'terrain'
-      ? 'terrain-surface pointer-events-none'
-      : mode === 'monogram'
-        ? 'monogram-surface'
-        : `artifact-surface artifact-${mode}`;
-
-  const cameraConfig =
-    mode === 'terrain'
-      ? { position: [0, 0, 8] as [number, number, number], fov: 50 }
-      : mode === 'king'
-        ? { position: [0, 0.6, 7] as [number, number, number], fov: 40 }
-        : { position: [0, 0, 6.5] as [number, number, number], fov: 42 };
-
-  // Background atmosphere runs smoothly while visible (pauses immediately when hidden/reduced);
-  // Artifact canvases run in true demand mode (0 FPS when idle, waking smoothly on drag/hover/focus).
-  const frameloop: 'always' | 'demand' = isBackground && animated ? 'always' : 'demand';
+  }, [stopped]);
 
   return (
     <div
       ref={root}
       data-rendering={animated ? 'animated' : 'idle'}
-      className={surfaceClass}
-      role={interactive ? 'group' : undefined}
-      tabIndex={interactive ? 0 : undefined}
-      aria-label={interactive ? labels[mode] : undefined}
-      aria-hidden={isBackground ? true : undefined}
-      onKeyDown={(e) => {
-        if (!interactive || stopped || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home'].includes(e.key)) return;
-        e.preventDefault();
-        if (e.key === 'Home') {
-          input.current.yaw = -0.22;
-          input.current.pitch = 0.08;
-        } else {
-          input.current.yaw += e.key === 'ArrowLeft' ? -0.25 : e.key === 'ArrowRight' ? 0.25 : 0;
-          input.current.pitch = THREE.MathUtils.clamp(
-            input.current.pitch + (e.key === 'ArrowUp' ? -0.15 : e.key === 'ArrowDown' ? 0.15 : 0),
-            -0.6,
-            0.6,
-          );
-        }
-        wakeDemandCanvas(1100);
-      }}
-      onPointerDown={(e) => {
-        if (!interactive || stopped || (e.target as HTMLElement).closest('button')) return;
-        input.current.dragging = true;
-        input.current.shock = 1;
-        last.current = { x: e.clientX, y: e.clientY };
-        e.currentTarget.setPointerCapture(e.pointerId);
-        wakeDemandCanvas(1400);
-      }}
-      onPointerMove={(e) => {
-        if (!interactive || stopped) return;
-        const r = e.currentTarget.getBoundingClientRect();
-        input.current.x = ((e.clientX - r.left) / r.width) * 2 - 1;
-        input.current.y = ((e.clientY - r.top) / r.height) * 2 - 1;
-        if (input.current.dragging) {
-          const dx = e.clientX - last.current.x;
-          input.current.yaw += dx * 0.012;
-          input.current.pitch = THREE.MathUtils.clamp(input.current.pitch + (e.clientY - last.current.y) * 0.008, -0.6, 0.6);
-          input.current.velocity = dx * 0.18;
-          last.current = { x: e.clientX, y: e.clientY };
-        }
-        wakeDemandCanvas(900);
-      }}
-      onPointerLeave={() => {
-        if (!input.current.dragging) {
-          input.current.x = 0;
-          input.current.y = 0;
-          wakeDemandCanvas(900);
-        }
-      }}
-      onPointerUp={() => {
-        input.current.dragging = false;
-        wakeDemandCanvas(1500);
-      }}
-      onPointerCancel={() => {
-        input.current.dragging = false;
-        wakeDemandCanvas(900);
-      }}
+      className="terrain-surface pointer-events-none"
+      aria-hidden="true"
     >
       <Canvas
         dpr={[1, gpuProfile.maxDpr]}
-        frameloop={frameloop}
-        camera={cameraConfig}
+        frameloop="demand"
+        camera={{ position: [0, 0, 8], fov: 50 }}
         gl={{
           alpha: true,
           antialias: gpuProfile.antialias,
@@ -1932,7 +1353,6 @@ export default function World({ mode, focus = 0 }: { mode: Mode; focus?: number 
           gl.setPixelRatio(
             gpuProfile.isSoftware ? 1 : Math.max(1, window.devicePixelRatio || 1),
           );
-          // Pre-compile WebGL shaders on hardware GPUs to eliminate first-scroll / first-interaction stutter
           if (!gpuProfile.isSoftware) {
             try {
               gl.compile(scene, camera);
@@ -1940,31 +1360,17 @@ export default function World({ mode, focus = 0 }: { mode: Mode; focus?: number 
               // Safe fallback if a browser context defers shader compilation
             }
           }
+          invalidateRef.current?.();
         }}
       >
         <Ready root={root} />
-        {interactive && (
-          <InvalidateBridge
-            onBind={(fn) => {
-              invalidateRef.current = fn;
-            }}
-            focus={focus}
-            active={animated}
-          />
-        )}
-        <Quality animated={animated} root={root} />
-        {mode === 'terrain' && animated && (
-          <CinematicPass active={animated} profile={gpuProfile} />
-        )}
-        {mode === 'terrain' ? (
-          <AmbientDepthLayer input={input} reduce={stopped} profile={gpuProfile} />
-        ) : mode === 'monogram' ? (
-          <Monogram input={input} reduce={reduce} paused={stopped} root={root} />
-        ) : mode === 'king' ? (
-          <King input={input} paused={stopped} colors={artifactColors} latheSegments={gpuProfile.latheSegments} />
-        ) : (
-          <Medals input={input} paused={stopped} colors={artifactColors} focus={focus} />
-        )}
+        <InvalidateBridge
+          onBind={(fn) => {
+            invalidateRef.current = fn;
+          }}
+          active={animated}
+        />
+        <AmbientDepthLayer input={input} reduce={stopped} profile={gpuProfile} />
       </Canvas>
     </div>
   );

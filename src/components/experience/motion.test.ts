@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { INTRO_DURATION_MS, containsPoint, damp, introProgress } from './motion';
 
 describe('cinematic motion rules', () => {
-  it('uses the 1.0-second architectural preloader duration', () => {
-    expect(INTRO_DURATION_MS).toBe(1000);
-    expect(introProgress(500)).toBe(0.5);
-    expect(introProgress(1000)).toBe(1);
-    expect(introProgress(2000)).toBe(1);
+  it('uses the six-second cinematic preloader duration per AGENTS.md', () => {
+    expect(INTRO_DURATION_MS).toBe(6000);
+    expect(introProgress(3000)).toBe(0.5);
+    expect(introProgress(6000)).toBe(1);
+    expect(introProgress(9000)).toBe(1);
   });
   it('keeps logo holes distinct from the front silhouette', () => {
     const rectangle = [[0, 0], [2, 0], [2, 2], [0, 2]] as const;

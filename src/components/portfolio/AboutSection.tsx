@@ -1,6 +1,8 @@
 import { memo, useState, type CSSProperties } from "react";
-import { X } from "lucide-react";
-import { aboutBio, profile, stackProofs, techStack } from "@/data/portfolio";
+import { ArrowUpRight, X } from "lucide-react";
+import { aboutBio, aboutPillars, profile, stackProofs, techStack } from "@/data/portfolio";
+import { inertialScrollToId } from "@/lib/scrollPhysics";
+import { soundEngine } from "@/lib/sound";
 import { PipelineVisualizer } from "./PipelineVisualizer";
 import { ProjectShowcase } from "./ProjectShowcase";
 import { Reveal, Scramble, Section, SectionHeading, Typewriter, WordRise } from "./shared";
@@ -65,51 +67,78 @@ export const About = memo(function About() {
             </div>
           </Reveal>
 
-          {/* 3 Pillars Bento Strip */}
+          {/* 3 Pillars Bento Strip + Evidence Readout */}
           <Reveal variant="pop" delay={90}>
-            <div
-              data-tilt-max="2.5"
-              className="glass-card bento-spotlight luxury-frame tilt-specular relative grid grid-cols-1 divide-y divide-white/[0.08] overflow-hidden rounded-2xl text-center min-[420px]:grid-cols-3 min-[420px]:divide-x min-[420px]:divide-y-0"
-            >
-              <span className="flash-sweep" aria-hidden="true" />
-              {[
-                ["01", "Technology", "Building software", "gold"],
-                ["02", "Strategy", "Chess & olympiads", "purple"],
-                ["03", "Leadership", "Clubs & leagues", "cyan"],
-              ].map(([num, label, detail, tone], idx) => {
-                const isSelected = activePillar === idx;
-                return (
-                  <button
-                    key={label}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onMouseEnter={() => setActivePillar(idx)}
-                    onClick={() => setActivePillar(idx)}
-                    data-cursor="VIEW"
-                    style={{ "--i": idx, "--stagger-base": "90ms", "--stagger-step": "75ms" } as CSSProperties}
-                    className={`stagger-child stat-cell tactile-surface ripple group relative z-10 cursor-pointer p-5 text-center transition-[transform,background-color] duration-200 active:scale-[0.97] sm:p-6 ${
-                      isSelected ? "bg-[#E2C07D]/[0.07]" : "hover:bg-[#E2C07D]/[0.04]"
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-primary to-transparent transition-opacity duration-200 ${
-                        isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-75"
+            <div className="space-y-3">
+              <div
+                data-tilt-max="2.5"
+                className="glass-card bento-spotlight luxury-frame tilt-specular relative grid grid-cols-1 divide-y divide-white/[0.08] overflow-hidden rounded-2xl text-center min-[420px]:grid-cols-3 min-[420px]:divide-x min-[420px]:divide-y-0"
+              >
+                <span className="flash-sweep" aria-hidden="true" />
+                {aboutPillars.map((pillar, idx) => {
+                  const isSelected = activePillar === idx;
+                  return (
+                    <button
+                      key={pillar.label}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onMouseEnter={() => setActivePillar(idx)}
+                      onClick={() => setActivePillar(idx)}
+                      data-cursor="VIEW"
+                      style={{ "--i": idx, "--stagger-base": "90ms", "--stagger-step": "75ms" } as CSSProperties}
+                      className={`stagger-child stat-cell tactile-surface ripple group relative z-10 cursor-pointer p-5 text-center transition-[transform,background-color] duration-200 active:scale-[0.97] sm:p-6 ${
+                        isSelected ? "bg-[#E2C07D]/[0.07]" : "hover:bg-[#E2C07D]/[0.04]"
                       }`}
-                    />
-                    <p className="font-mono text-[10px] tabular-nums tracking-[0.2em] text-faint transition-colors group-hover:text-primary">
-                      <Scramble text={num ?? ""} />
-                    </p>
-                    <p
-                      className="mt-2 font-sans text-sm font-semibold transition-transform duration-200 group-hover:-translate-y-0.5 sm:text-base"
-                      style={{ color: `var(--${tone})` }}
                     >
-                      {label}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
-                  </button>
-                );
-              })}
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-primary to-transparent transition-opacity duration-200 ${
+                          isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-75"
+                        }`}
+                      />
+                      <p className="font-mono text-[10px] tabular-nums tracking-[0.2em] text-faint transition-colors group-hover:text-primary">
+                        <Scramble text={pillar.num} />
+                      </p>
+                      <p
+                        className="mt-2 font-sans text-sm font-semibold transition-transform duration-200 group-hover:-translate-y-0.5 sm:text-base"
+                        style={{ color: `var(--${pillar.tone})` }}
+                      >
+                        {pillar.label}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">{pillar.detail}</p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {aboutPillars[activePillar] && (
+                <div
+                  aria-live="polite"
+                  className="flex flex-col justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#08080D]/90 px-4 py-3 sm:flex-row sm:items-center"
+                >
+                  <p className="text-xs font-light leading-relaxed text-muted-foreground">
+                    <span className="mr-2 font-mono text-[10px] uppercase tracking-[0.18em] text-primary">
+                      {aboutPillars[activePillar].num} · {aboutPillars[activePillar].label}
+                    </span>
+                    {aboutPillars[activePillar].evidence}
+                  </p>
+                  <a
+                    href={`#${aboutPillars[activePillar].target}`}
+                    data-cursor="EXPLORE"
+                    data-sound-own="true"
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                      e.preventDefault();
+                      soundEngine.playMechanicalSwitch();
+                      inertialScrollToId(aboutPillars[activePillar]!.target);
+                    }}
+                    className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] uppercase tracking-[0.18em] text-primary transition-colors hover:text-[#FFF2CE]"
+                  >
+                    <span>{aboutPillars[activePillar].targetLabel}</span>
+                    <ArrowUpRight className="size-3" aria-hidden="true" />
+                  </a>
+                </div>
+              )}
             </div>
           </Reveal>
         </div>
